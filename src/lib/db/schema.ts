@@ -1,10 +1,21 @@
 import { relations } from "drizzle-orm";
-import { boolean, index, pgTable, text, timestamp } from "drizzle-orm/pg-core";
+import {
+  boolean,
+  index,
+  integer,
+  jsonb,
+  pgTable,
+  text,
+  timestamp,
+} from "drizzle-orm/pg-core";
+
+// Relative path: drizzle-kit loads this file without the `@/` alias.
+import type { CritiqueIssue } from "../critic/types";
 
 /*
- * Better Auth's core tables (user, session, account, verification).
- * Field names match what Better Auth 1.7 expects; change them only together
- * with the auth config. Product tables arrive with their phases.
+ * Better Auth's core tables (user, session, account, verification), then the
+ * product tables. Auth field names match what Better Auth 1.7 expects; change
+ * them only together with the auth config.
  */
 
 const createdAt = () => timestamp("created_at").defaultNow().notNull();
@@ -76,9 +87,93 @@ export const verification = pgTable(
   (table) => [index("verification_identifier_idx").on(table.identifier)],
 );
 
+/* Product tables (phase 4: critic). */
+
+export const project = pgTable(
+  "project",
+  {
+    id: text("id").primaryKey(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    name: text("name").notNull(),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (table) => [index("project_user_id_idx").on(table.userId)],
+);
+
+export const critique = pgTable(
+  "critique",
+  {
+    id: text("id").primaryKey(),
+    projectId: text("project_id")
+      .notNull()
+      .references(() => project.id, { onDelete: "cascade" }),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    source: text("source", { enum: ["upload", "url"] }).notNull(),
+    sourceUrl: text("source_url"),
+    status: text("status", { enum: ["running", "done", "failed"] })
+      .default("running")
+      .notNull(),
+    model: text("model").notNull(),
+    score: integer("score"),
+    summary: text("summary"),
+    issues: jsonb("issues").$type<CritiqueIssue[]>(),
+    error: text("error"),
+    createdAt: createdAt(),
+  },
+  (table) => [
+    index("critique_project_id_idx").on(table.projectId),
+    index("critique_user_id_idx").on(table.userId),
+  ],
+);
+
+export const critiqueImage = pgTable(
+  "critique_image",
+  {
+    id: text("id").primaryKey(),
+    critiqueId: text("critique_id")
+      .notNull()
+      .references(() => critique.id, { onDelete: "cascade" }),
+    viewport: text("viewport", {
+      enum: ["upload", "desktop", "mobile"],
+    }).notNull(),
+    blobPathname: text("blob_pathname").notNull(),
+    contentType: text("content_type").notNull(),
+    width: integer("width").notNull(),
+    height: integer("height").notNull(),
+    position: integer("position").notNull(),
+  },
+  (table) => [index("critique_image_critique_id_idx").on(table.critiqueId)],
+);
+
 export const userRelations = relations(user, ({ many }) => ({
   sessions: many(session),
   accounts: many(account),
+  projects: many(project),
+}));
+
+export const projectRelations = relations(project, ({ one, many }) => ({
+  user: one(user, { fields: [project.userId], references: [user.id] }),
+  critiques: many(critique),
+}));
+
+export const critiqueRelations = relations(critique, ({ one, many }) => ({
+  project: one(project, {
+    fields: [critique.projectId],
+    references: [project.id],
+  }),
+  images: many(critiqueImage),
+}));
+
+export const critiqueImageRelations = relations(critiqueImage, ({ one }) => ({
+  critique: one(critique, {
+    fields: [critiqueImage.critiqueId],
+    references: [critique.id],
+  }),
 }));
 
 export const sessionRelations = relations(session, ({ one }) => ({

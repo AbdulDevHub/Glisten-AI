@@ -1,10 +1,52 @@
 import type { Metadata } from "next";
 
-import ComingSoon from "@/components/app/ComingSoon";
-import { comingSoon } from "@/content/app";
+import Notice from "@/components/Notice";
+import CritiqueForm from "@/components/critic/CritiqueForm";
+import CritiqueList from "@/components/critic/CritiqueList";
+import { critic } from "@/content/app";
+import { canUseHostedCritic } from "@/lib/critic/access";
+import { listProjects, listRecentCritiques } from "@/lib/critic/queries";
+import { requireSession } from "@/lib/session";
 
-export const metadata: Metadata = { title: comingSoon.critic.title };
+export const metadata: Metadata = { title: critic.title };
 
-export default function Page() {
-  return <ComingSoon {...comingSoon.critic} />;
+export default async function CriticPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ project?: string }>;
+}) {
+  const { user } = await requireSession("/app/critic");
+  const [{ project }, projectRows, recent] = await Promise.all([
+    searchParams,
+    listProjects(user.id),
+    listRecentCritiques(user.id),
+  ]);
+  const allowed = canUseHostedCritic(user.email);
+
+  return (
+    <section>
+      <h1 className="text-3xl font-medium md:text-4xl">{critic.title}</h1>
+      <p className="mt-3 max-w-2xl text-slate-300">{critic.body}</p>
+
+      <div className="mt-8 max-w-3xl">
+        {allowed ? (
+          <CritiqueForm
+            projects={projectRows.map(({ id, name }) => ({ id, name }))}
+            defaultProjectId={project}
+          />
+        ) : (
+          <Notice>{critic.closed}</Notice>
+        )}
+      </div>
+
+      {recent.length > 0 && (
+        <div className="mt-12 max-w-3xl">
+          <h2 className="text-xl font-medium">Recent critiques</h2>
+          <div className="mt-4">
+            <CritiqueList items={recent} />
+          </div>
+        </div>
+      )}
+    </section>
+  );
 }

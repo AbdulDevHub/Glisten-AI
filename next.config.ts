@@ -6,6 +6,11 @@ const nextConfig: NextConfig = {
     // Next 16 only allows quality 75 by default; the design uses 90 and 100.
     qualities: [75, 90, 100],
   },
+  // The URL capture's Chromium binary is loaded at runtime, so file tracing
+  // misses it; ship it with the critic route.
+  outputFileTracingIncludes: {
+    "/api/critic": ["./node_modules/@sparticuz/chromium/bin/**"],
+  },
   async redirects() {
     return [
       // The old placeholder case studies became use-case stories in phase 2.
