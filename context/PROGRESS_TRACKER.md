@@ -9,20 +9,23 @@ When old log entries stop being useful, fold them into "Earlier history" instead
 ## Current state
 
 - **Phase 2 merged** (PR #6) and live at https://glisten-ai-dark.vercel.app.
-- **Phase 3 built** on branch `phase-3-auth-db` (PR pending): self-hosted Better Auth 1.7 + Drizzle on Neon. Magic-link sign-in (link printed to the dev server console when `RESEND_API_KEY` is unset; in production it answers "not connected yet"), GitHub/Google buttons appear only when their env vars are set. Migration `drizzle/0000_*.sql` applied to Neon (tables: user, session, account, verification).
+- **Phase 4 (critic) built** on branch `phase-4-critic`: screenshot upload/paste/drop or a public URL (headless Chromium captures 1440 px desktop + 390 px mobile, up to 2 screens tall) → Claude (`claude-sonnet-5-5`, Opus 5.5 for Max quality; structured output via zod, server-side refusal fallback) → score, summary and pinned issues saved to a project. Images live in a **private** Vercel Blob store and are served only through `/api/critic/image/[id]` after an ownership check. New tables `project`, `critique`, `critique_image` (migration `0001` applied to Neon). Pages: `/app/critic`, `/app/critic/[id]`, `/app/projects`, `/app/projects/[id]` (version history), dashboard lists recent critiques.
+- **Access gate (user's choice):** only emails in `CRITIC_ALLOWED_EMAILS` can run hosted critiques; no credit ledger until phase 6 (billing). Others see a Notice.
+- **Phase 3 merged** (PR #7): self-hosted Better Auth 1.7 + Drizzle on Neon. Magic-link sign-in (link printed to the dev server console when `RESEND_API_KEY` is unset; in production it answers "not connected yet"), GitHub/Google buttons appear only when their env vars are set. Migration `drizzle/0000_*.sql` applied to Neon (tables: user, session, account, verification).
 - Marketing pages moved into `src/app/(marketing)` (URLs unchanged; homepage pixel diff vs production ≤0.01%). New `/sign-in` and protected `/app` shell (dashboard, placeholder projects/critic/generator, settings). "Get Started" now points to `/sign-in`.
 - Still placeholder: hero/bento/showcase images and the agency use-case image (phase 8). The 404 page now has no header/footer since the root layout lost the site chrome (phase 8 adds error pages).
 
 ## In progress
 
-- Phase 3 PR: review, merge, then add the env vars in Vercel and check production sign-in.
+- Phase 4 PR: needs the user's keys for an end-to-end run, then review and merge.
 
 ## Next steps
 
-1. **User to-do before merge:** in Vercel, add `DATABASE_URL`, `DATABASE_URL_POOLED`, `BETTER_AUTH_SECRET` (a new one for production), `BETTER_AUTH_URL=https://glisten-ai-dark.vercel.app`. Add `RESEND_API_KEY` for production magic links (`onboarding@resend.dev` only delivers to the Resend account owner until a domain is verified).
-2. **User to-do:** create GitHub and Google OAuth apps (callbacks `<site>/api/auth/callback/github` and `/google`) and add their IDs/secrets locally and in Vercel. Reset the Neon password (it was pasted in chat on 2026-11-17).
-3. **User to-do (from phase 2):** read the legal pages and sign off the refund numbers.
-4. Phase 4 (critic) on a new branch: needs an Anthropic API key (with a Console spend limit) and a Vercel Blob token.
+1. **User to-do (phase 4):** add `ANTHROPIC_API_KEY` (with a Console spend limit) to `.env.local` and Vercel; create a **private** Vercel Blob store, connect it to the project and put `BLOB_READ_WRITE_TOKEN` in `.env.local`; add `CRITIC_ALLOWED_EMAILS` in Vercel (already set locally). Then run one upload and one URL critique end to end.
+2. **User to-do:** add `RESEND_API_KEY` in Vercel for production magic links (`onboarding@resend.dev` only delivers to the Resend account owner until a domain is verified). The 4 auth/DB vars were added on 2026-11-19.
+3. **User to-do:** create GitHub and Google OAuth apps (callbacks `<site>/api/auth/callback/github` and `/google`) and add their IDs/secrets locally and in Vercel. Reset the Neon password (it was pasted in chat on 2026-11-17).
+4. **User to-do (from phase 2):** read the legal pages and sign off the refund numbers.
+5. Phase 5 (generator) on a new branch after phase 4 merges. Phase 6 must add the credit ledger (debit before the call, refund on failure) and replace the email allowlist.
 
 ## Notes for the next session
 
@@ -33,6 +36,11 @@ When old log entries stop being useful, fold them into "Earlier history" instead
 - Working-tree files use CRLF (`core.autocrlf`). Use whole-file writes or normalize `\r\n` before scripted string replacements.
 
 ## Session log
+
+### 2026-11-19
+
+- Phase 3 confirmed merged (PR #7); user added the 4 auth/DB env vars in Vercel.
+- Phase 4: user chose headless Chromium for URL capture (`@sparticuz/chromium` on Vercel, local Chrome/Edge in dev; `outputFileTracingIncludes` ships its binary with `/api/critic`) and an email allowlist with no credits until phase 6. URL guard blocks non-http(s), localhost and private IPs (DNS-resolved). Local capture of the live site: ~20 s for both widths.
 
 ### 2026-11-17
 

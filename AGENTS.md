@@ -14,7 +14,8 @@ Glisten AI: a dark, animated Next.js marketing site that is becoming a paid SaaS
 ## Tech stack
 
 Next.js App Router (TypeScript, `src/` dir, `@/*` → `src/*`) · Tailwind CSS 3.4 + `@tailwindcss/typography` · GSAP + `@gsap/react` · react-icons · clsx · MDX via `@next/mdx` + `remark-gfm` (plugins as strings for Turbopack). Email (contact form, magic links) goes through Resend's HTTP API with `fetch` (no SDK; `src/lib/email.ts`). Auth: self-hosted Better Auth 1.7 (magic link; GitHub/Google switch on when their env vars exist) with Drizzle on Neon Postgres (`drizzle-orm/neon-serverless` Pool over `DATABASE_URL_POOLED`; drizzle-kit migrates over `DATABASE_URL`).
-Planned: Vercel Blob, Stripe, `@anthropic-ai/sdk` + `openai`. No CMS (Prismic was removed in phase 1).
+Critic (phase 4, `src/lib/critic/`): `@anthropic-ai/sdk` (`beta.messages.parse` + zod output schema), private Vercel Blob (`@vercel/blob`) for images, `puppeteer-core` + `@sparticuz/chromium` for URL capture (local Chrome/Edge in dev).
+Planned: Stripe, `openai` (BYOK). No CMS (Prismic was removed in phase 1).
 
 ## Commands
 
@@ -33,7 +34,8 @@ Planned: Vercel Blob, Stripe, `@anthropic-ai/sdk` + `openai`. No CMS (Prismic wa
 - Content lives in the repo (typed TS in `src/content/`, MDX for long-form). No CMS. MDX collections (docs, blog, legal) keep metadata in a typed registry (`docs.ts`, `blog.ts`, `legal.ts`) and the body in `src/content/<collection>/<slug>.mdx`; add both when adding a page.
 - The product isn't launched: pages describing planned features show `<Notice />`, and use cases are labelled as examples, not customer stories.
 - Copy must be honest: no fake customer logos, endorsements or integrations we don't support.
-- AI calls: hosted runs use `claude-sonnet-5-5`; "Max quality" uses `claude-opus-5-5`. Debit credits atomically **before** the call and refund on failure. BYOK keys are encrypted at rest and never logged.
+- AI calls: hosted runs use `claude-sonnet-5-5`; "Max quality" uses `claude-opus-5-5`. Debit credits atomically **before** the call and refund on failure (the ledger arrives in phase 6; until then `CRITIC_ALLOWED_EMAILS` gates hosted runs). BYOK keys are encrypted at rest and never logged.
+- Critique images are private blobs: serve them only through `/api/critic/image/[id]` (ownership check), never as raw blob URLs. URL capture must go through `assertPublicUrl` in `src/lib/critic/capture.ts`.
 - Work on feature branches with one PR per phase; commits use the gitmoji-commit style.
 - Route groups: `(marketing)` (Header/Footer layout), `(auth)` (sign-in card), `(app)/app` (signed-in shell). `src/proxy.ts` only checks for a session cookie; every signed-in page must still call `requireSession()` from `src/lib/session.ts`.
 - Sign-in redirects only go through `safeNextPath` (`src/lib/auth-providers.ts`), which allows `/app` paths only.
