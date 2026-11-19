@@ -17,7 +17,12 @@ When old log entries stop being useful, fold them into "Earlier history" instead
 
 ## In progress
 
-- Phase 4 PR: needs the user's keys for an end-to-end run, then review and merge.
+- **Phase 4 committed locally, not pushed** (`f88f5f3` feat, `a6478d8` docs, plus this notes commit on `phase-4-critic`). Remaining before the PR:
+  1. **Blocker for local sign-in:** the dev server logs `[Better Auth]: Invalid origin: http://localhost:3000`, so `.env.local`'s `BETTER_AUTH_URL` is probably no longer `http://localhost:3000` (the user may have set it to production). The user checks it (agents aren't allowed to read `.env.local`).
+  2. With keys in place: run one upload and one URL critique end to end on `next dev -p 3000`, and check that the image route returns 404 for another user's image id.
+  3. Screenshot `/app`, `/app/critic` (both modes), a result page with pins, `/app/projects` and a project page at 1440 and 390 widths (this was never done; sign-in failed first).
+  4. Push the branch, open the phase 4 PR and run `npm run verify` first.
+- Open review findings, accepted for now (owner-only access): DNS rebinding can still beat `assertPublicUrl`, since Chromium re-resolves the host. Upload width/height and MIME type are trusted from the browser. A failed run leaves its blobs behind. There are no unit tests for `isPrivateAddress` yet.
 
 ## Next steps
 
@@ -41,6 +46,8 @@ When old log entries stop being useful, fold them into "Earlier history" instead
 
 - Phase 3 confirmed merged (PR #7); user added the 4 auth/DB env vars in Vercel.
 - Phase 4: user chose headless Chromium for URL capture (`@sparticuz/chromium` on Vercel, local Chrome/Edge in dev; `outputFileTracingIncludes` ships its binary with `/api/critic`) and an email allowlist with no credits until phase 6. URL guard blocks non-http(s), localhost and private IPs (DNS-resolved). Local capture of the live site: ~20 s for both widths.
+- reviewer-agent found SSRF holes, now fixed and tested: IPv4-mapped IPv6 (`[::ffff:7f00:1]`) is checked with `net.BlockList`, and request interception runs `assertPublicUrl` on every request (redirects, subresources). Also fixed: the Anthropic client times out at 150 s with 1 retry, `running` rows older than 6 minutes read as failed, captures over 3.5 MB switch to JPEG, and the upload cap is 3.6 MB. Capture is now ~9 s. Standalone capture test: run `node --conditions=react-server --experimental-strip-types <script.mts>` importing `src/lib/critic/capture.ts` by file URL. `example.com` doesn't resolve on this machine's DNS, so test with another host.
+- Typecheck, lint and build pass. Migration `0001` is applied to Neon. `CRITIC_ALLOWED_EMAILS` is set in `.env.local`; `ANTHROPIC_API_KEY` and `BLOB_READ_WRITE_TOKEN` are not set yet.
 
 ### 2026-11-17
 
