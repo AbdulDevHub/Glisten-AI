@@ -1,10 +1,10 @@
 # 💫 Glisten AI: A Dark, Modern Animated Website
 
-[<img src="Prismic-Course-Images/Screenshot.png" alt="Glisten AI home page: a dark hero section with a glowing product preview" width="100%">](https://glisten-ai-dark.vercel.app/)
+[<img src=".github/readme-header.webp" alt="Glisten AI home page: a dark hero section with a glowing product preview" width="100%">](https://glisten-ai-dark.vercel.app/)
 
-[![Live Site](https://img.shields.io/badge/live-site-2ea44f?style=for-the-badge)](https://glisten-ai-dark.vercel.app/)
-![Next.js 16](https://img.shields.io/badge/Next.js-16-000000?logo=nextdotjs&style=for-the-badge)
-[![License: MIT](https://img.shields.io/badge/license-MIT-blue?style=for-the-badge)](LICENSE)
+[<picture><source media="(prefers-color-scheme: dark)" srcset="https://shieldcn.dev/badge/live-site.svg?variant=secondary&amp;split=true&amp;mode=dark&amp;logo=ri:LuGlobe"><img src="https://shieldcn.dev/badge/live-site.svg?variant=secondary&amp;split=true&amp;mode=light&amp;logo=ri:LuGlobe" alt="Live Site"></picture>](https://glisten-ai-dark.vercel.app/)
+<picture><source media="(prefers-color-scheme: dark)" srcset="https://shieldcn.dev/badge/framework-Next.js%2016.svg?variant=secondary&amp;split=true&amp;mode=dark&amp;logo=nextdotjs"><img src="https://shieldcn.dev/badge/framework-Next.js%2016.svg?variant=secondary&amp;split=true&amp;mode=light&amp;logo=nextdotjs" alt="Next.js 16"></picture>
+[<picture><source media="(prefers-color-scheme: dark)" srcset="https://shieldcn.dev/badge/license-MIT.svg?variant=secondary&amp;split=true&amp;mode=dark&amp;logo=ri:LuScale"><img src="https://shieldcn.dev/badge/license-MIT.svg?variant=secondary&amp;split=true&amp;mode=light&amp;logo=ri:LuScale" alt="License: MIT"></picture>](LICENSE)
 
 ---
 
