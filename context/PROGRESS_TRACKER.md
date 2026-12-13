@@ -17,8 +17,8 @@ When old log entries stop being useful, fold them into "Earlier history" instead
 
 ## In progress
 
-- **Phase 4 tested end to end on 2026-12-13 with Gemini (free tier), not pushed yet.** Remaining:
-  1. Commit the test-mode and phone-layout changes, push `phase-4-critic` and open the phase 4 PR.
+- **Phase 4 tested end to end on 2026-12-13 with Gemini (free tier); PR #8 is open.** Remaining:
+  1. User merges PR #8.
   2. Once `ANTHROPIC_API_KEY` exists: one upload and one URL critique on Claude (the Claude request path has never run for real).
 - Open review findings, accepted for now (owner-only access): DNS rebinding can still beat `assertPublicUrl`, since Chromium re-resolves the host. Upload width/height and MIME type are trusted from the browser. A failed run leaves its blobs behind. There are no unit tests for `isPrivateAddress` yet.
 
@@ -47,6 +47,7 @@ When old log entries stop being useful, fold them into "Earlier history" instead
 - Added a dev-only Gemini stand-in (`gemini-3.8-flash`, free tier) so the critic can be tested before the user buys Anthropic credits.
 - End-to-end run on `next dev -p 3000`: sign-in works (the `Invalid origin` blocker is gone), upload and URL critiques both finish, pins land on the right elements, and another user gets 404 (signed out: 401) for images. Screenshots of `/app`, critic, results, projects at 1440/390.
 - Fixed: `CritiqueList` overflowed phones by 96 px on long URLs (implicit grid column; now `grid-cols-1`), and a stray "·" after "Version N". Critic headings use Title Case.
+- PR #8 opened. Its first Vercel preview failed (`invalid_max_duration`: 300 s needs Fluid compute on Hobby); fixed with `vercel.json`.
 - Test recipe: start dev with `RESEND_API_KEY="" CRITIC_ALLOWED_EMAILS="<test emails>"` so links print to the log and test accounts pass the gate. Wait for `img.decode()` before screenshots. Test users, critiques and blobs were deleted.
 
 ### 2026-11-19
