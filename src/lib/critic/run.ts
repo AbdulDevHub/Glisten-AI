@@ -3,9 +3,9 @@ import "server-only";
 import { and, eq } from "drizzle-orm";
 
 import { CaptureError, captureUrl } from "@/lib/critic/capture";
-import { CRITIC_MODELS, ReviewError, reviewImages } from "@/lib/critic/review";
+import { criticModel, reviewImages } from "@/lib/critic/review";
 import { storeImage } from "@/lib/critic/storage";
-import type { CapturedImage } from "@/lib/critic/types";
+import { ReviewError, type CapturedImage } from "@/lib/critic/types";
 import { db, schema } from "@/lib/db";
 
 export type CritiqueInput = {
@@ -26,7 +26,7 @@ export class InputError extends Error {}
  */
 export async function runCritique(input: CritiqueInput) {
   const projectId = await resolveProject(input);
-  const model = input.maxQuality ? CRITIC_MODELS.max : CRITIC_MODELS.standard;
+  const model = criticModel(input.maxQuality);
 
   const critiqueId = crypto.randomUUID();
   await db.insert(schema.critique).values({

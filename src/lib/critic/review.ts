@@ -4,7 +4,13 @@ import Anthropic from "@anthropic-ai/sdk";
 import { betaZodOutputFormat } from "@anthropic-ai/sdk/helpers/beta/zod";
 
 import {
+  GEMINI_TEST_MODEL,
+  reviewWithGemini,
+  geminiStandsIn,
+} from "@/lib/critic/gemini";
+import {
   critiqueOutputSchema,
+  ReviewError,
   type CapturedImage,
   type CritiqueOutput,
 } from "@/lib/critic/types";
@@ -15,7 +21,11 @@ export const CRITIC_MODELS = {
   max: "claude-opus-5-5",
 } as const;
 
-export class ReviewError extends Error {}
+/** The model a run will use; Gemini only stands in during development. */
+export function criticModel(maxQuality: boolean) {
+  if (geminiStandsIn()) return GEMINI_TEST_MODEL;
+  return maxQuality ? CRITIC_MODELS.max : CRITIC_MODELS.standard;
+}
 
 const SYSTEM_PROMPT = `You are a senior product designer reviewing a user interface from screenshots, the way a design lead reviews a teammate's work before it ships.
 
@@ -57,14 +67,23 @@ export async function reviewImages(
     pageUrl,
   }: { maxQuality?: boolean; pageUrl?: string } = {},
 ): Promise<{ output: CritiqueOutput; model: string }> {
-  const model = maxQuality ? CRITIC_MODELS.max : CRITIC_MODELS.standard;
+  const model = criticModel(maxQuality);
+  const labelled = images.map((image, index) => ({
+    label: `Image ${index}: ${viewportLabel[image.viewport]}, ${image.width}x${image.height} px.`,
+    image,
+  }));
+  const instruction = pageUrl
+    ? `These are captures of ${pageUrl}. Review the design.`
+    : "Review this design.";
+
+  if (model === GEMINI_TEST_MODEL) {
+    const output = await reviewWithGemini(SYSTEM_PROMPT, labelled, instruction);
+    return { output: clean(output, images.length), model };
+  }
 
   const content: Anthropic.Beta.BetaContentBlockParam[] = [];
-  images.forEach((image, index) => {
-    content.push({
-      type: "text",
-      text: `Image ${index}: ${viewportLabel[image.viewport]}, ${image.width}x${image.height} px.`,
-    });
+  labelled.forEach(({ label, image }) => {
+    content.push({ type: "text", text: label });
     content.push({
       type: "image",
       source: {
@@ -74,12 +93,7 @@ export async function reviewImages(
       },
     });
   });
-  content.push({
-    type: "text",
-    text: pageUrl
-      ? `These are captures of ${pageUrl}. Review the design.`
-      : "Review this design.",
-  });
+  content.push({ type: "text", text: instruction });
 
   try {
     const response = await getClient().beta.messages.parse({

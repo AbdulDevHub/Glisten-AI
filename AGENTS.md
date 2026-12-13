@@ -35,6 +35,7 @@ Planned: Stripe, `openai` (BYOK). No CMS (Prismic was removed in phase 1).
 - The product isn't launched: pages describing planned features show `<Notice />`, and use cases are labelled as examples, not customer stories.
 - Copy must be honest: no fake customer logos, endorsements or integrations we don't support.
 - AI calls: hosted runs use `claude-sonnet-5-5`; "Max quality" uses `claude-opus-5-5`. Debit credits atomically **before** the call and refund on failure (the ledger arrives in phase 6; until then `CRITIC_ALLOWED_EMAILS` gates hosted runs). BYOK keys are encrypted at rest and never logged.
+- Critic test mode: under `next dev` with `GEMINI_API_KEY` set and `ANTHROPIC_API_KEY` empty, critiques run on Gemini's free tier (`src/lib/critic/gemini.ts`). Never enable it in production: Google may use free-tier input to improve its products.
 - Critique images are private blobs: serve them only through `/api/critic/image/[id]` (ownership check), never as raw blob URLs. URL capture must go through `assertPublicUrl` in `src/lib/critic/capture.ts`.
 - Work on feature branches with one PR per phase; commits use the gitmoji-commit style.
 - Route groups: `(marketing)` (Header/Footer layout), `(auth)` (sign-in card), `(app)/app` (signed-in shell). `src/proxy.ts` only checks for a session cookie; every signed-in page must still call `requireSession()` from `src/lib/session.ts`.

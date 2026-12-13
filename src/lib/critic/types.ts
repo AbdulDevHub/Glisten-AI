@@ -2,6 +2,9 @@ import { z } from "zod";
 
 /** Shapes shared by the critic's server code, database and UI. */
 
+/** A review failure whose message is safe to show the user. */
+export class ReviewError extends Error {}
+
 export const issueCategories = [
   "spacing",
   "alignment",

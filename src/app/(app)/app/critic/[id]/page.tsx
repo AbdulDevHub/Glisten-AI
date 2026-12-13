@@ -13,6 +13,7 @@ export const metadata: Metadata = { title: "Critique" };
 const modelNames: Record<string, string> = {
   "claude-sonnet-5-5": "Claude Sonnet",
   "claude-opus-5-5": "Claude Opus",
+  "gemini-3.8-flash": "Gemini Flash (test run)",
 };
 
 export default async function CritiquePage({
@@ -45,7 +46,7 @@ export default async function CritiquePage({
       <h1 className="mt-2 break-words text-3xl font-medium md:text-4xl">
         {critique.source === "url" && critique.sourceUrl
           ? critique.sourceUrl
-          : "Screenshot critique"}
+          : "Screenshot Critique"}
       </h1>
 
       {critique.status === "failed" && (
