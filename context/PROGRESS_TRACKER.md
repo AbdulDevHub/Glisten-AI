@@ -9,20 +9,28 @@ When old log entries stop being useful, fold them into "Earlier history" instead
 ## Current state
 
 - **Phase 2 merged** (PR #6) and live at https://glisten-ai-dark.vercel.app.
-- **Phase 3 built** on branch `phase-3-auth-db` (PR pending): self-hosted Better Auth 1.7 + Drizzle on Neon. Magic-link sign-in (link printed to the dev server console when `RESEND_API_KEY` is unset; in production it answers "not connected yet"), GitHub/Google buttons appear only when their env vars are set. Migration `drizzle/0000_*.sql` applied to Neon (tables: user, session, account, verification).
+- **Phase 4 (critic) built** on branch `phase-4-critic`: screenshot upload/paste/drop or a public URL (headless Chromium captures 1440 px desktop + 390 px mobile, up to 2 screens tall) → Claude (`claude-sonnet-5-5`, Opus 5.5 for Max quality; structured output via zod, server-side refusal fallback) → score, summary and pinned issues saved to a project. Images live in a **private** Vercel Blob store and are served only through `/api/critic/image/[id]` after an ownership check. New tables `project`, `critique`, `critique_image` (migration `0001` applied to Neon). Pages: `/app/critic`, `/app/critic/[id]`, `/app/projects`, `/app/projects/[id]` (version history), dashboard lists recent critiques.
+- **Access gate (user's choice):** only emails in `CRITIC_ALLOWED_EMAILS` can run hosted critiques; no credit ledger until phase 6 (billing). Others see a Notice.
+- **Phase 3 merged** (PR #7): self-hosted Better Auth 1.7 + Drizzle on Neon. Magic-link sign-in (link printed to the dev server console when `RESEND_API_KEY` is unset; in production it answers "not connected yet"), GitHub/Google buttons appear only when their env vars are set. Migration `drizzle/0000_*.sql` applied to Neon (tables: user, session, account, verification).
 - Marketing pages moved into `src/app/(marketing)` (URLs unchanged; homepage pixel diff vs production ≤0.01%). New `/sign-in` and protected `/app` shell (dashboard, placeholder projects/critic/generator, settings). "Get Started" now points to `/sign-in`.
 - Still placeholder: hero/bento/showcase images and the agency use-case image (phase 8). The 404 page now has no header/footer since the root layout lost the site chrome (phase 8 adds error pages).
 
 ## In progress
 
-- Phase 3 PR: review, merge, then add the env vars in Vercel and check production sign-in.
+- **Phase 4 tested end to end on 2026-12-13 with Gemini (free tier); PR #8 is open.** Remaining:
+  1. User merges PR #8.
+  2. Once `ANTHROPIC_API_KEY` exists: one upload and one URL critique on Claude (the Claude request path has never run for real).
+- Open review findings, accepted for now (owner-only access): DNS rebinding can still beat `assertPublicUrl`, since Chromium re-resolves the host. Upload width/height and MIME type are trusted from the browser. A failed run leaves its blobs behind. There are no unit tests for `isPrivateAddress` yet.
 
 ## Next steps
 
-1. **User to-do before merge:** in Vercel, add `DATABASE_URL`, `DATABASE_URL_POOLED`, `BETTER_AUTH_SECRET` (a new one for production), `BETTER_AUTH_URL=https://glisten-ai-dark.vercel.app`. Add `RESEND_API_KEY` for production magic links (`onboarding@resend.dev` only delivers to the Resend account owner until a domain is verified).
-2. **User to-do:** create GitHub and Google OAuth apps (callbacks `<site>/api/auth/callback/github` and `/google`) and add their IDs/secrets locally and in Vercel. Reset the Neon password (it was pasted in chat on 2026-11-17).
-3. **User to-do (from phase 2):** read the legal pages and sign off the refund numbers.
-4. Phase 4 (critic) on a new branch: needs an Anthropic API key (with a Console spend limit) and a Vercel Blob token.
+1. **User to-do (phase 4):** when buying API credits, add `ANTHROPIC_API_KEY` (with a Console spend limit) to `.env.local` and Vercel, and make sure `CRITIC_ALLOWED_EMAILS` is set in Vercel. The private Blob store and `GEMINI_API_KEY` are set up locally (2026-12-13). Hosted critiques on the live site stay off until the Anthropic key exists.
+2. **User to-do:** add `RESEND_API_KEY` in Vercel for production magic links (`onboarding@resend.dev` only delivers to the Resend account owner until a domain is verified). The 4 auth/DB vars were added on 2026-11-19.
+3. **User to-do:** create GitHub and Google OAuth apps (callbacks `<site>/api/auth/callback/github` and `/google`) and add their IDs/secrets locally and in Vercel. Reset the Neon password (it was pasted in chat on 2026-11-17).
+4. **User to-do (from phase 2):** read the legal pages and sign off the refund numbers.
+5. Phase 5 (generator) on a new branch after phase 4 merges. Phase 6 must add the credit ledger (debit before the call, refund on failure) and replace the email allowlist.
+
+6. **SEO, at launch (phase 8; parked 2026-12-12 while the site is a work in progress):** the live homepage has no canonical link, `og:image` or JSON-LD, and its title is only "Glisten.AI". `robots.txt` and the sitemap already work. Fix those first, then **user to-do:** add the site to Google Search Console and submit `/sitemap.xml`.
 
 ## Notes for the next session
 
@@ -33,6 +41,21 @@ When old log entries stop being useful, fold them into "Earlier history" instead
 - Working-tree files use CRLF (`core.autocrlf`). Use whole-file writes or normalize `\r\n` before scripted string replacements.
 
 ## Session log
+
+### 2026-12-13
+
+- Added a dev-only Gemini stand-in (`gemini-3.8-flash`, free tier) so the critic can be tested before the user buys Anthropic credits.
+- End-to-end run on `next dev -p 3000`: sign-in works (the `Invalid origin` blocker is gone), upload and URL critiques both finish, pins land on the right elements, and another user gets 404 (signed out: 401) for images. Screenshots of `/app`, critic, results, projects at 1440/390.
+- Fixed: `CritiqueList` overflowed phones by 96 px on long URLs (implicit grid column; now `grid-cols-1`), and a stray "·" after "Version N". Critic headings use Title Case.
+- PR #8 opened. Its first Vercel preview failed (`invalid_max_duration`: 300 s needs Fluid compute on Hobby); fixed with `vercel.json`.
+- Test recipe: start dev with `RESEND_API_KEY="" CRITIC_ALLOWED_EMAILS="<test emails>"` so links print to the log and test accounts pass the gate. Wait for `img.decode()` before screenshots. Test users, critiques and blobs were deleted.
+
+### 2026-11-19
+
+- Phase 3 confirmed merged (PR #7); user added the 4 auth/DB env vars in Vercel.
+- Phase 4: user chose headless Chromium for URL capture (`@sparticuz/chromium` on Vercel, local Chrome/Edge in dev; `outputFileTracingIncludes` ships its binary with `/api/critic`) and an email allowlist with no credits until phase 6. URL guard blocks non-http(s), localhost and private IPs (DNS-resolved). Local capture of the live site: ~20 s for both widths.
+- reviewer-agent found SSRF holes, now fixed and tested: IPv4-mapped IPv6 (`[::ffff:7f00:1]`) is checked with `net.BlockList`, and request interception runs `assertPublicUrl` on every request (redirects, subresources). Also fixed: the Anthropic client times out at 150 s with 1 retry, `running` rows older than 6 minutes read as failed, captures over 3.5 MB switch to JPEG, and the upload cap is 3.6 MB. Capture is now ~9 s. Standalone capture test: run `node --conditions=react-server --experimental-strip-types <script.mts>` importing `src/lib/critic/capture.ts` by file URL. `example.com` doesn't resolve on this machine's DNS, so test with another host.
+- Typecheck, lint and build pass. Migration `0001` is applied to Neon. `CRITIC_ALLOWED_EMAILS` is set in `.env.local`; `ANTHROPIC_API_KEY` and `BLOB_READ_WRITE_TOKEN` are not set yet.
 
 ### 2026-11-17
 
