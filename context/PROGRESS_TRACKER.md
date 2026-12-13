@@ -17,20 +17,20 @@ When old log entries stop being useful, fold them into "Earlier history" instead
 
 ## In progress
 
-- **Phase 4 committed locally, not pushed** (`f88f5f3` feat, `a6478d8` docs, plus this notes commit on `phase-4-critic`). Remaining before the PR:
-  1. **Blocker for local sign-in:** the dev server logs `[Better Auth]: Invalid origin: http://localhost:3000`, so `.env.local`'s `BETTER_AUTH_URL` is probably no longer `http://localhost:3000` (the user may have set it to production). The user checks it (agents aren't allowed to read `.env.local`).
-  2. With keys in place: run one upload and one URL critique end to end on `next dev -p 3000`, and check that the image route returns 404 for another user's image id.
-  3. Screenshot `/app`, `/app/critic` (both modes), a result page with pins, `/app/projects` and a project page at 1440 and 390 widths (this was never done; sign-in failed first).
-  4. Push the branch, open the phase 4 PR and run `npm run verify` first.
+- **Phase 4 tested end to end on 2026-12-13 with Gemini (free tier), not pushed yet.** Remaining:
+  1. Commit the test-mode and phone-layout changes, push `phase-4-critic` and open the phase 4 PR.
+  2. Once `ANTHROPIC_API_KEY` exists: one upload and one URL critique on Claude (the Claude request path has never run for real).
 - Open review findings, accepted for now (owner-only access): DNS rebinding can still beat `assertPublicUrl`, since Chromium re-resolves the host. Upload width/height and MIME type are trusted from the browser. A failed run leaves its blobs behind. There are no unit tests for `isPrivateAddress` yet.
 
 ## Next steps
 
-1. **User to-do (phase 4):** add `ANTHROPIC_API_KEY` (with a Console spend limit) to `.env.local` and Vercel; create a **private** Vercel Blob store, connect it to the project and put `BLOB_READ_WRITE_TOKEN` in `.env.local`; add `CRITIC_ALLOWED_EMAILS` in Vercel (already set locally). Then run one upload and one URL critique end to end.
+1. **User to-do (phase 4):** when buying API credits, add `ANTHROPIC_API_KEY` (with a Console spend limit) to `.env.local` and Vercel, and make sure `CRITIC_ALLOWED_EMAILS` is set in Vercel. The private Blob store and `GEMINI_API_KEY` are set up locally (2026-12-13). Hosted critiques on the live site stay off until the Anthropic key exists.
 2. **User to-do:** add `RESEND_API_KEY` in Vercel for production magic links (`onboarding@resend.dev` only delivers to the Resend account owner until a domain is verified). The 4 auth/DB vars were added on 2026-11-19.
 3. **User to-do:** create GitHub and Google OAuth apps (callbacks `<site>/api/auth/callback/github` and `/google`) and add their IDs/secrets locally and in Vercel. Reset the Neon password (it was pasted in chat on 2026-11-17).
 4. **User to-do (from phase 2):** read the legal pages and sign off the refund numbers.
 5. Phase 5 (generator) on a new branch after phase 4 merges. Phase 6 must add the credit ledger (debit before the call, refund on failure) and replace the email allowlist.
+
+6. **SEO, at launch (phase 8; parked 2026-12-12 while the site is a work in progress):** the live homepage has no canonical link, `og:image` or JSON-LD, and its title is only "Glisten.AI". `robots.txt` and the sitemap already work. Fix those first, then **user to-do:** add the site to Google Search Console and submit `/sitemap.xml`.
 
 ## Notes for the next session
 
@@ -41,6 +41,13 @@ When old log entries stop being useful, fold them into "Earlier history" instead
 - Working-tree files use CRLF (`core.autocrlf`). Use whole-file writes or normalize `\r\n` before scripted string replacements.
 
 ## Session log
+
+### 2026-12-13
+
+- Added a dev-only Gemini stand-in (`gemini-3.8-flash`, free tier) so the critic can be tested before the user buys Anthropic credits.
+- End-to-end run on `next dev -p 3000`: sign-in works (the `Invalid origin` blocker is gone), upload and URL critiques both finish, pins land on the right elements, and another user gets 404 (signed out: 401) for images. Screenshots of `/app`, critic, results, projects at 1440/390.
+- Fixed: `CritiqueList` overflowed phones by 96 px on long URLs (implicit grid column; now `grid-cols-1`), and a stray "·" after "Version N". Critic headings use Title Case.
+- Test recipe: start dev with `RESEND_API_KEY="" CRITIC_ALLOWED_EMAILS="<test emails>"` so links print to the log and test accounts pass the gate. Wait for `img.decode()` before screenshots. Test users, critiques and blobs were deleted.
 
 ### 2026-11-19
 
