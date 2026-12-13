@@ -67,7 +67,7 @@ export default async function ProjectPage({
       </Link>
 
       <div className="mt-10 max-w-3xl">
-        <h2 className="text-xl font-medium">Version history</h2>
+        <h2 className="text-xl font-medium">Version History</h2>
         <div className="mt-4">
           {project.critiques.length > 0 ? (
             <CritiqueList

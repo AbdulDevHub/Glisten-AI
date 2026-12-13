@@ -45,7 +45,7 @@ export default async function DashboardPage() {
 
       {recent.length > 0 && (
         <div className="mt-12 max-w-3xl">
-          <h2 className="text-xl font-medium">Recent critiques</h2>
+          <h2 className="text-xl font-medium">Recent Critiques</h2>
           <div className="mt-4">
             <CritiqueList items={recent} />
           </div>

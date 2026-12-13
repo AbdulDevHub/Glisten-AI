@@ -29,7 +29,7 @@ export default function CritiqueList({
   numbered?: boolean;
 }) {
   return (
-    <ul className="grid gap-3">
+    <ul className="grid grid-cols-1 gap-3">
       {items.map((item, index) => (
         <li key={item.id}>
           <Link
@@ -44,17 +44,22 @@ export default function CritiqueList({
               <p className="truncate text-white">
                 {numbered && (
                   <span className="text-slate-400">
-                    Version {items.length - index} ·{" "}
+                    Version {items.length - index}
+                    {showProject && item.project ? " · " : null}
                   </span>
                 )}
                 {showProject && item.project ? item.project.name : null}
                 {!showProject && !numbered ? "Critique" : null}
               </p>
-              <p className="mt-1 truncate text-sm text-slate-400">
-                {item.source === "url" && item.sourceUrl
-                  ? item.sourceUrl
-                  : "Screenshot"}{" "}
-                · {dateFormat.format(item.createdAt)}
+              <p className="mt-1 flex gap-1 text-sm text-slate-400">
+                <span className="truncate">
+                  {item.source === "url" && item.sourceUrl
+                    ? item.sourceUrl
+                    : "Screenshot"}
+                </span>
+                <span className="shrink-0">
+                  · {dateFormat.format(item.createdAt)}
+                </span>
               </p>
             </div>
           </Link>
