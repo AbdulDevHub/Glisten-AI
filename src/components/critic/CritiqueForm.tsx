@@ -5,14 +5,16 @@ import { useRouter } from "next/navigation";
 import clsx from "clsx";
 
 import { buttonClass, cardClass, inputClass } from "@/components/critic/styles";
+import {
+  ACCEPTED_IMAGES as ACCEPTED,
+  MAX_IMAGE_EDGE,
+  prepareImage,
+  type PreparedImage,
+} from "@/lib/prepare-image";
 
 type Project = { id: string; name: string };
-type Prepared = { blob: Blob; width: number; height: number; preview: string };
 
 const NEW_PROJECT = "__new";
-const MAX_EDGE = 2400;
-const MAX_UPLOAD_BYTES = 3.5 * 1024 * 1024;
-const ACCEPTED = ["image/png", "image/jpeg", "image/webp"];
 
 /**
  * New critique: a screenshot (drop, pick or paste) or a public URL, a project
@@ -31,7 +33,7 @@ export default function CritiqueForm({
   const fileInput = useRef<HTMLInputElement>(null);
 
   const [mode, setMode] = useState<"upload" | "url">("upload");
-  const [image, setImage] = useState<Prepared | null>(null);
+  const [image, setImage] = useState<PreparedImage | null>(null);
   const [url, setUrl] = useState("");
   const [projectId, setProjectId] = useState(
     defaultProjectId && projects.some((p) => p.id === defaultProjectId)
@@ -199,7 +201,8 @@ export default function CritiqueForm({
                   Drop a screenshot, click to choose one, or paste it
                 </span>
                 <span className="text-sm text-slate-400">
-                  PNG, JPEG or WebP. Large images are scaled to {MAX_EDGE}px.
+                  PNG, JPEG or WebP. Large images are scaled to {MAX_IMAGE_EDGE}
+                  px.
                 </span>
               </>
             )}
@@ -305,41 +308,4 @@ export default function CritiqueForm({
 function normaliseUrl(value: string) {
   const trimmed = value.trim();
   return /^https?:\/\//i.test(trimmed) ? trimmed : `https://${trimmed}`;
-}
-
-/** Keeps small images as they are; scales big ones down to JPEG. */
-async function prepareImage(file: File): Promise<Prepared> {
-  const bitmap = await createImageBitmap(file);
-  const { width, height } = bitmap;
-  const scale = Math.min(1, MAX_EDGE / Math.max(width, height));
-
-  if (scale === 1 && file.size <= MAX_UPLOAD_BYTES) {
-    bitmap.close();
-    return { blob: file, width, height, preview: URL.createObjectURL(file) };
-  }
-
-  const canvas = document.createElement("canvas");
-  canvas.width = Math.round(width * scale);
-  canvas.height = Math.round(height * scale);
-  const context = canvas.getContext("2d");
-  if (!context) throw new Error("Canvas unavailable");
-  context.fillStyle = "#ffffff";
-  context.fillRect(0, 0, canvas.width, canvas.height);
-  context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
-  bitmap.close();
-
-  const blob = await new Promise<Blob>((resolve, reject) =>
-    canvas.toBlob(
-      (result) =>
-        result ? resolve(result) : reject(new Error("Encode failed")),
-      "image/jpeg",
-      0.9,
-    ),
-  );
-  return {
-    blob,
-    width: canvas.width,
-    height: canvas.height,
-    preview: URL.createObjectURL(blob),
-  };
 }

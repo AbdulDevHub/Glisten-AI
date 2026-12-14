@@ -1,31 +1,17 @@
 import "server-only";
 
-import Anthropic from "@anthropic-ai/sdk";
+import type Anthropic from "@anthropic-ai/sdk";
 import { betaZodOutputFormat } from "@anthropic-ai/sdk/helpers/beta/zod";
 
-import {
-  GEMINI_TEST_MODEL,
-  reviewWithGemini,
-  geminiStandsIn,
-} from "@/lib/critic/gemini";
+import { claudeError, getClaude } from "@/lib/ai/claude";
+import { AiError } from "@/lib/ai/errors";
+import { aiModel, GEMINI_TEST_MODEL } from "@/lib/ai/models";
+import { reviewWithGemini } from "@/lib/critic/gemini";
 import {
   critiqueOutputSchema,
-  ReviewError,
   type CapturedImage,
   type CritiqueOutput,
 } from "@/lib/critic/types";
-
-/** Hosted runs use Sonnet; "Max quality" switches to Opus (AGENTS.md). */
-export const CRITIC_MODELS = {
-  standard: "claude-sonnet-5-5",
-  max: "claude-opus-5-5",
-} as const;
-
-/** The model a run will use; Gemini only stands in during development. */
-export function criticModel(maxQuality: boolean) {
-  if (geminiStandsIn()) return GEMINI_TEST_MODEL;
-  return maxQuality ? CRITIC_MODELS.max : CRITIC_MODELS.standard;
-}
 
 const SYSTEM_PROMPT = `You are a senior product designer reviewing a user interface from screenshots, the way a design lead reviews a teammate's work before it ships.
 
@@ -48,18 +34,6 @@ const viewportLabel: Record<CapturedImage["viewport"], string> = {
   mobile: "Mobile width (390 CSS px, 2x pixel density)",
 };
 
-let client: Anthropic | undefined;
-function getClient() {
-  if (!process.env.ANTHROPIC_API_KEY) {
-    throw new ReviewError(
-      "The AI service isn't connected yet (ANTHROPIC_API_KEY is missing).",
-    );
-  }
-  // Fail well before the route's 300 s limit so the row is always closed.
-  client ??= new Anthropic({ timeout: 150_000, maxRetries: 1 });
-  return client;
-}
-
 export async function reviewImages(
   images: CapturedImage[],
   {
@@ -67,7 +41,7 @@ export async function reviewImages(
     pageUrl,
   }: { maxQuality?: boolean; pageUrl?: string } = {},
 ): Promise<{ output: CritiqueOutput; model: string }> {
-  const model = criticModel(maxQuality);
+  const model = aiModel(maxQuality);
   const labelled = images.map((image, index) => ({
     label: `Image ${index}: ${viewportLabel[image.viewport]}, ${image.width}x${image.height} px.`,
     image,
@@ -96,7 +70,7 @@ export async function reviewImages(
   content.push({ type: "text", text: instruction });
 
   try {
-    const response = await getClient().beta.messages.parse({
+    const response = await getClaude().beta.messages.parse({
       model,
       max_tokens: 16000,
       betas: ["server-side-fallback-2026-07-01"],
@@ -111,15 +85,13 @@ export async function reviewImages(
     });
 
     if (response.stop_reason === "refusal") {
-      throw new ReviewError("The AI declined to review this image.");
+      throw new AiError("The AI declined to review this image.");
     }
     if (response.stop_reason === "max_tokens") {
-      throw new ReviewError(
-        "The review ran too long and was cut off. Try again.",
-      );
+      throw new AiError("The review ran too long and was cut off. Try again.");
     }
     if (!response.parsed_output) {
-      throw new ReviewError("The AI's answer couldn't be read. Try again.");
+      throw new AiError("The AI's answer couldn't be read. Try again.");
     }
 
     return {
@@ -127,22 +99,7 @@ export async function reviewImages(
       model: response.model,
     };
   } catch (error) {
-    if (error instanceof ReviewError) throw error;
-    if (error instanceof Anthropic.AuthenticationError) {
-      throw new ReviewError("The AI service rejected the API key.");
-    }
-    if (error instanceof Anthropic.RateLimitError) {
-      throw new ReviewError("The AI service is busy. Try again in a minute.");
-    }
-    if (error instanceof Anthropic.BadRequestError) {
-      console.error("[critic] bad request:", error.message);
-      throw new ReviewError("The AI service couldn't process this image.");
-    }
-    if (error instanceof Anthropic.APIError) {
-      console.error("[critic] API error:", error.status, error.message);
-      throw new ReviewError("The AI service had a problem. Try again.");
-    }
-    throw error;
+    throw claudeError(error);
   }
 }
 

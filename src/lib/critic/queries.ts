@@ -1,6 +1,6 @@
 import "server-only";
 
-import { and, asc, count, desc, eq, max } from "drizzle-orm";
+import { and, asc, countDistinct, desc, eq } from "drizzle-orm";
 
 import { db, schema } from "@/lib/db";
 
@@ -31,11 +31,15 @@ export async function listProjects(userId: string) {
       id: schema.project.id,
       name: schema.project.name,
       updatedAt: schema.project.updatedAt,
-      critiques: count(schema.critique.id),
-      lastRunAt: max(schema.critique.createdAt),
+      critiques: countDistinct(schema.critique.id),
+      generations: countDistinct(schema.generation.id),
     })
     .from(schema.project)
     .leftJoin(schema.critique, eq(schema.critique.projectId, schema.project.id))
+    .leftJoin(
+      schema.generation,
+      eq(schema.generation.projectId, schema.project.id),
+    )
     .where(eq(schema.project.userId, userId))
     .groupBy(schema.project.id)
     .orderBy(desc(schema.project.updatedAt));
