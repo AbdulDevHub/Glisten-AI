@@ -30,9 +30,12 @@ const linkClass =
 
 /** Adds and deletes people's own API keys, and picks what runs use. */
 export default function KeySettings({
+  team,
   saved,
   runWith,
 }: {
+  /** The team that's open. Each workspace has its own Run With choice. */
+  team?: { id: string; name: string };
   /** Last four characters of each saved key. */
   saved: Partial<Record<KeyProvider, string>>;
   runWith: RunSource;
@@ -45,7 +48,10 @@ export default function KeySettings({
     setError("");
     setChoice(next);
     try {
-      await sendJson("/api/keys", "PATCH", { runWith: next });
+      await sendJson("/api/keys", "PATCH", {
+        teamId: team?.id,
+        runWith: next,
+      });
       router.refresh();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Something went wrong.");
@@ -56,8 +62,10 @@ export default function KeySettings({
   const options: { id: RunSource; label: string; hint: string }[] = [
     {
       id: "credits",
-      label: "Glisten credits",
-      hint: "Monthly and top-up credits from your plan.",
+      label: team ? "Team credits" : "Glisten credits",
+      hint: team
+        ? "The credits everyone in the team shares."
+        : "Monthly and top-up credits from your plan.",
     },
     ...providers.map(({ id, name }) => ({
       id,
@@ -78,6 +86,11 @@ export default function KeySettings({
         <h2 aria-hidden className="text-xl font-medium">
           Run With
         </h2>
+        {team && (
+          <p className="mt-1 break-words text-sm text-slate-400">
+            For your runs in {team.name}. Your keys stay private to you.
+          </p>
+        )}
         <div className="mt-3 grid gap-1">
           {options.map(({ id, label, hint }) => {
             const missing = id !== "credits" && !saved[id];

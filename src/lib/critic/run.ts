@@ -15,9 +15,10 @@ import { storeImage } from "@/lib/critic/storage";
 import type { CapturedImage } from "@/lib/critic/types";
 import { db, schema } from "@/lib/db";
 import { resolveProject } from "@/lib/projects";
+import type { Workspace } from "@/lib/workspaces";
 
 export type CritiqueInput = {
-  userId: string;
+  workspace: Workspace;
   projectId?: string;
   projectName?: string;
   maxQuality: boolean;
@@ -33,9 +34,9 @@ type Review = { model: string; tokens?: TokenCount };
  */
 export async function runCritique(input: CritiqueInput) {
   const critiqueId = crypto.randomUUID();
-  const runner = await resolveRunner(input.userId, input.maxQuality);
+  const runner = await resolveRunner(input.workspace, input.maxQuality);
   const usageId = await holdCredits({
-    userId: input.userId,
+    workspace: input.workspace,
     action: "critique",
     runId: critiqueId,
     maxQuality: input.maxQuality,
@@ -61,8 +62,8 @@ async function critique(
   input: CritiqueInput,
   runner: Runner,
 ): Promise<Review | undefined> {
-  const projectId = await resolveProject({
-    userId: input.userId,
+  const { userId } = input.workspace;
+  const projectId = await resolveProject(input.workspace, {
     projectId: input.projectId,
     projectName: input.projectName,
     fallbackName:
@@ -72,7 +73,7 @@ async function critique(
   await db.insert(schema.critique).values({
     id: critiqueId,
     projectId,
-    userId: input.userId,
+    userId,
     source: input.source,
     sourceUrl: input.source === "url" ? input.url : null,
     model: runner.model,
@@ -90,7 +91,7 @@ async function critique(
       images.map(async (image, position) => {
         const extension = image.contentType.split("/")[1];
         const blobPathname = await storeImage(
-          `critiques/${input.userId}/${critiqueId}/${image.viewport}.${extension}`,
+          `critiques/${userId}/${critiqueId}/${image.viewport}.${extension}`,
           image.data,
           image.contentType,
         );

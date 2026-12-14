@@ -1,17 +1,23 @@
 import "server-only";
 
-import { and, eq, gt, inArray, isNull, lte, notInArray, or } from "drizzle-orm";
+import { and, eq, gt, inArray, isNull, lt, notInArray, or } from "drizzle-orm";
 import type Stripe from "stripe";
 
-import { PRO, TOP_UP } from "@/lib/billing/costs";
-import { lockUser, type Tx } from "@/lib/billing/credits";
+import {
+  lockAccount,
+  ownedBy,
+  ownerColumns,
+  type Account,
+  type Tx,
+} from "@/lib/billing/account";
+import { PRO, proratedCredits, TEAM, TOP_UP } from "@/lib/billing/costs";
 import { stripeIsLive } from "@/lib/billing/mode";
 import { getStripe } from "@/lib/billing/stripe";
 import { db, schema } from "@/lib/db";
 
 /**
  * Applies Stripe events. Stripe can send them late, twice or out of order, so
- * each handler reads the current object from Stripe while holding the user's
+ * each handler reads the current object from Stripe while holding the account's
  * lock, and a payment's ID can only grant credits once.
  */
 
@@ -27,12 +33,12 @@ export async function handleStripeEvent(event: Stripe.Event) {
     case "checkout.session.async_payment_succeeded":
       return grantTopUp(event.data.object);
     case "invoice.paid":
-      return grantMonth(event.data.object);
+      return grantPlanCredits(event.data.object);
     case "customer.subscription.created":
     case "customer.subscription.updated":
     case "customer.subscription.deleted":
-      return withUser(event.data.object.customer, (tx, userId) =>
-        syncSubscription(tx, userId, event.data.object.id),
+      return withAccount(event.data.object.customer, (tx, account) =>
+        syncSubscription(tx, account, event.data.object.id),
       );
     case "charge.refunded":
       return removeTopUp(event.data.object);
@@ -40,9 +46,9 @@ export async function handleStripeEvent(event: Stripe.Event) {
 }
 
 /** Runs a change for a Stripe customer under their lock; skips strangers. */
-async function withUser(
+async function withAccount(
   customer: string | { id: string } | null,
-  change: (tx: Tx, userId: string) => Promise<void>,
+  change: (tx: Tx, account: Account) => Promise<void>,
 ) {
   const customerId = idOf(customer);
   if (!customerId) return;
@@ -50,17 +56,22 @@ async function withUser(
     const owner = await tx.query.billingCustomer.findFirst({
       where: eq(schema.billingCustomer.stripeCustomerId, customerId),
     });
-    if (!owner || !(await lockUser(tx, owner.userId))) {
+    const account: Account | null = owner?.organizationId
+      ? { teamId: owner.organizationId }
+      : owner?.userId
+        ? { userId: owner.userId }
+        : null;
+    if (!account || !(await lockAccount(tx, account))) {
       console.warn("[billing] event for an unknown customer:", customerId);
       return;
     }
-    await change(tx, owner.userId);
+    await change(tx, account);
   });
 }
 
 async function grantTopUp({ id, customer, mode }: Stripe.Checkout.Session) {
   if (mode !== "payment") return;
-  await withUser(customer, async (tx, userId) => {
+  await withAccount(customer, async (tx, account) => {
     const session = await getStripe().checkout.sessions.retrieve(id, {
       expand: ["payment_intent.latest_charge"],
     });
@@ -77,7 +88,7 @@ async function grantTopUp({ id, customer, mode }: Stripe.Checkout.Session) {
       .insert(schema.creditGrant)
       .values({
         id: crypto.randomUUID(),
-        userId,
+        ...ownerColumns(account),
         livemode: session.livemode,
         kind: "topup",
         amount: TOP_UP.credits,
@@ -93,7 +104,7 @@ async function grantTopUp({ id, customer, mode }: Stripe.Checkout.Session) {
 async function removeTopUp({ customer, payment_intent }: Stripe.Charge) {
   const paymentIntentId = idOf(payment_intent);
   if (!paymentIntentId) return;
-  await withUser(customer, async (tx) => {
+  await withAccount(customer, async (tx) => {
     const payment = await getStripe().paymentIntents.retrieve(paymentIntentId, {
       expand: ["latest_charge"],
     });
@@ -105,10 +116,13 @@ async function removeTopUp({ customer, payment_intent }: Stripe.Charge) {
   });
 }
 
-/** Gives a paid month its credits and ends the previous month's. */
-async function grantMonth({ id, customer }: Stripe.Invoice) {
+/**
+ * Gives a paid month its credits and ends the previous month's. Seats a team
+ * adds mid-month get the share of a month's credits that was paid for.
+ */
+async function grantPlanCredits({ id, customer }: Stripe.Invoice) {
   if (!id) return;
-  await withUser(customer, async (tx, userId) => {
+  await withAccount(customer, async (tx, account) => {
     const invoice = await getStripe().invoices.retrieve(id);
     const subscriptionId = idOf(
       invoice.parent?.subscription_details?.subscription,
@@ -116,9 +130,12 @@ async function grantMonth({ id, customer }: Stripe.Invoice) {
     const newPeriod =
       invoice.billing_reason === "subscription_create" ||
       invoice.billing_reason === "subscription_cycle";
-    if (invoice.status !== "paid" || !subscriptionId || !newPeriod) return;
+    const newSeats =
+      "teamId" in account && invoice.billing_reason === "subscription_update";
+    if (invoice.status !== "paid" || !subscriptionId) return;
+    if (!newPeriod && !newSeats) return;
 
-    await syncSubscription(tx, userId, subscriptionId);
+    await syncSubscription(tx, account, subscriptionId);
     const ended = await tx.query.subscription.findFirst({
       where: and(
         eq(schema.subscription.id, subscriptionId),
@@ -131,8 +148,15 @@ async function grantMonth({ id, customer }: Stripe.Invoice) {
       ...invoice.lines.data.map(({ period }) => period.end),
     );
     const expiresAt = new Date(periodEnd * 1000 + GRACE_MS);
+    const amount = newSeats
+      ? proratedCredits(invoice.subtotal)
+      : "teamId" in account
+        ? seatsOn(invoice) * TEAM.monthlyCredits
+        : PRO.monthlyCredits;
+    if (amount === 0) return;
+
     const monthly = and(
-      eq(schema.creditGrant.userId, userId),
+      ownedBy(schema.creditGrant, account),
       eq(schema.creditGrant.livemode, invoice.livemode),
       eq(schema.creditGrant.kind, "plan"),
     );
@@ -146,36 +170,47 @@ async function grantMonth({ id, customer }: Stripe.Invoice) {
       .insert(schema.creditGrant)
       .values({
         id: crypto.randomUUID(),
-        userId,
+        ...ownerColumns(account),
         livemode: invoice.livemode,
         kind: "plan",
-        amount: PRO.monthlyCredits,
-        remaining: PRO.monthlyCredits,
+        amount,
+        remaining: amount,
         expiresAt,
         stripeRef: id,
       })
       .onConflictDoNothing()
       .returning({ id: schema.creditGrant.id });
-    if (!granted) return;
+    if (!granted || newSeats) return;
+    // Only earlier months: seats added to this one end on the same date.
     await tx
       .update(schema.creditGrant)
       .set({ expiresAt: new Date() })
       .where(
         and(
           monthly,
-          notInArray(schema.creditGrant.id, [granted.id]),
           gt(schema.creditGrant.expiresAt, new Date()),
-          lte(schema.creditGrant.expiresAt, expiresAt),
+          lt(schema.creditGrant.expiresAt, expiresAt),
         ),
       );
   });
 }
 
-/** Copies a subscription from Stripe; ends monthly credits with the plan. */
-async function syncSubscription(tx: Tx, userId: string, id: string) {
+/** The seats a month's invoice paid for. */
+function seatsOn(invoice: Stripe.Invoice) {
+  return invoice.lines.data
+    .filter((line) => !line.parent?.subscription_item_details?.proration)
+    .reduce((seats, { quantity }) => seats + (quantity ?? 0), 0);
+}
+
+/**
+ * Copies a subscription from Stripe; ends monthly credits with the plan. Call
+ * it with the account locked.
+ */
+export async function syncSubscription(tx: Tx, account: Account, id: string) {
   const subscription = await getStripe().subscriptions.retrieve(id);
   const values = {
     status: subscription.status,
+    seats: subscription.items.data[0]?.quantity ?? 1,
     periodEnd: new Date(
       Math.max(
         ...subscription.items.data.map((item) => item.current_period_end),
@@ -189,9 +224,9 @@ async function syncSubscription(tx: Tx, userId: string, id: string) {
     .insert(schema.subscription)
     .values({
       id,
-      userId,
+      ...ownerColumns(account),
       livemode: subscription.livemode,
-      plan: "pro",
+      plan: "teamId" in account ? "team" : "pro",
       ...values,
     })
     .onConflictDoUpdate({ target: schema.subscription.id, set: values });
@@ -199,7 +234,7 @@ async function syncSubscription(tx: Tx, userId: string, id: string) {
 
   const another = await tx.query.subscription.findFirst({
     where: and(
-      eq(schema.subscription.userId, userId),
+      ownedBy(schema.subscription, account),
       eq(schema.subscription.livemode, subscription.livemode),
       notInArray(schema.subscription.status, [...ENDED, "incomplete"]),
     ),
@@ -210,7 +245,7 @@ async function syncSubscription(tx: Tx, userId: string, id: string) {
     .set({ expiresAt: new Date() })
     .where(
       and(
-        eq(schema.creditGrant.userId, userId),
+        ownedBy(schema.creditGrant, account),
         eq(schema.creditGrant.livemode, subscription.livemode),
         eq(schema.creditGrant.kind, "plan"),
         or(

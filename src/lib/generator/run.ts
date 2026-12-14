@@ -19,7 +19,13 @@ import { db, schema } from "@/lib/db";
 import { firstParts, SYSTEM_PROMPT, tweakParts } from "@/lib/generator/prompt";
 import { getGeneration, type GenerationDetail } from "@/lib/generator/queries";
 import { hasComponent, parseReply } from "@/lib/generator/reply";
-import { InputError, resolveProject } from "@/lib/projects";
+import { InputError } from "@/lib/errors";
+import { resolveProject } from "@/lib/projects";
+import {
+  findWorkspace,
+  workspaceForRun,
+  type Workspace,
+} from "@/lib/workspaces";
 
 /** Ends before the route's 300 s limit, so the version is always closed. */
 const RUN_TIMEOUT_MS = 270_000;
@@ -36,6 +42,8 @@ const requestedModel = (maxQuality: boolean) =>
 /** Saves a new generation with version 1 queued; runVersion then builds it. */
 export async function createGeneration(input: {
   userId: string;
+  /** The team it was started in, for a new project. */
+  teamId?: string;
   prompt: string;
   maxQuality: boolean;
   projectId?: string;
@@ -43,22 +51,25 @@ export async function createGeneration(input: {
   critiqueId?: string;
   reference?: CapturedImage | null;
 }) {
-  const { source } = await resolveRunner(input.userId, input.maxQuality);
-  await assertCanPay(input.userId, "generate", input.maxQuality, source);
-
   const critique = input.critiqueId
     ? await getCritique(input.critiqueId, input.userId)
     : undefined;
   if (input.critiqueId && critique?.status !== "done") {
     throw new InputError("That critique doesn't exist or isn't finished.");
   }
+  const chosen = critique?.project.id ?? input.projectId;
+  const workspace = await workspaceForRun(input.userId, {
+    projectId: chosen,
+    teamId: input.teamId,
+  });
+  const { source } = await resolveRunner(workspace, input.maxQuality);
+  await assertCanPay(workspace, "generate", input.maxQuality, source);
 
   const title = makeTitle(
     critique ? `Fix: ${critique.project.name}` : input.prompt,
   );
-  const projectId = await resolveProject({
-    userId: input.userId,
-    projectId: critique?.project.id ?? input.projectId,
+  const projectId = await resolveProject(workspace, {
+    projectId: chosen,
     projectName: input.projectName,
     fallbackName: title,
   });
@@ -83,6 +94,7 @@ export async function createGeneration(input: {
     await tx.insert(schema.generationVersion).values({
       id: crypto.randomUUID(),
       generationId: id,
+      userId: input.userId,
       number: 1,
       prompt: input.prompt,
       status: "queued",
@@ -115,9 +127,10 @@ export async function createVersion(input: {
     if (!base?.code)
       throw new InputError("That version has no code to change.");
   }
-  const { source } = await resolveRunner(input.userId, input.maxQuality);
+  const workspace = await workspaceOf(generation, input.userId);
+  const { source } = await resolveRunner(workspace, input.maxQuality);
   await assertCanPay(
-    input.userId,
+    workspace,
     input.baseNumber === null ? "generate" : "tweak",
     input.maxQuality,
     source,
@@ -142,6 +155,7 @@ export async function createVersion(input: {
     .values({
       id: crypto.randomUUID(),
       generationId: generation.id,
+      userId: input.userId,
       number,
       baseNumber: input.baseNumber,
       prompt: input.prompt,
@@ -165,6 +179,16 @@ export async function createVersion(input: {
   return created.number;
 }
 
+/** The workspace a generation is in, which pays for its next version. */
+async function workspaceOf(
+  { project }: GenerationDetail,
+  userId: string,
+): Promise<Workspace> {
+  const workspace = await findWorkspace(userId, project.organizationId);
+  if (!workspace) throw new InputError("You're no longer in that team.", 403);
+  return workspace;
+}
+
 function busy() {
   return new InputError("Wait for the current version to finish first.", 409);
 }
@@ -172,6 +196,8 @@ function busy() {
 /**
  * Takes a queued version, once (a second request for it gets null), and the
  * credits for it. Without enough credits the version fails with an InputError.
+ * Only the person who asked for a version can start it, so a teammate opening
+ * the page never runs it on their own key.
  */
 export async function claimVersion(
   generationId: string,
@@ -181,6 +207,7 @@ export async function claimVersion(
   const generation = await getGeneration(generationId, userId);
   const version = generation?.versions.find((v) => v.number === number);
   if (!generation || !version) return null;
+  if ((version.userId ?? generation.userId) !== userId) return null;
 
   const [claimed] = await db
     .update(schema.generationVersion)
@@ -196,20 +223,21 @@ export async function claimVersion(
 
   try {
     const maxQuality = version.model === requestedModel(true);
-    const runner = await resolveRunner(userId, maxQuality);
+    const workspace = await workspaceOf(generation, userId);
+    const runner = await resolveRunner(workspace, maxQuality);
     await db
       .update(schema.generationVersion)
       .set({ model: runner.model })
       .where(eq(schema.generationVersion.id, version.id));
     const usageId = await holdCredits({
-      userId,
+      workspace,
       action: version.baseNumber === null ? "generate" : "tweak",
       runId: version.id,
       maxQuality,
       source: runner.source,
       model: runner.model,
     });
-    return { generation, version, runner, usageId };
+    return { generation, version, userId, runner, usageId };
   } catch (error) {
     await db
       .update(schema.generationVersion)
@@ -239,11 +267,13 @@ export async function* runVersion(
   {
     generation,
     version,
+    userId,
     runner,
     usageId,
   }: {
     generation: GenerationDetail;
     version: Version;
+    userId: string;
     runner: Runner;
     usageId: string;
   },
@@ -269,7 +299,7 @@ export async function* runVersion(
   let reply = "";
   let tokens: TokenCount | undefined;
   try {
-    const parts = await buildParts(generation, version);
+    const parts = await buildParts(generation, version, userId);
     stopped.throwIfAborted();
     for await (const text of streamText({
       runner,
@@ -319,6 +349,7 @@ export async function* runVersion(
 async function buildParts(
   generation: GenerationDetail,
   version: Version,
+  userId: string,
 ): Promise<AiPart[]> {
   const base = generation.versions.find(
     ({ number }) => number === version.baseNumber,
@@ -332,7 +363,7 @@ async function buildParts(
   }
 
   const critique = generation.critiqueId
-    ? await getCritique(generation.critiqueId, generation.userId)
+    ? await getCritique(generation.critiqueId, userId)
     : undefined;
   return firstParts({
     prompt: version.prompt,

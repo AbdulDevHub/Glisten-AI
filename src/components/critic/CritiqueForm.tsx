@@ -26,10 +26,13 @@ const NEW_PROJECT = "__new";
  * the browser so uploads stay under the server's body limit.
  */
 export default function CritiqueForm({
+  teamId,
   projects,
   defaultProjectId,
   payment,
 }: {
+  /** The workspace it was opened in; null for the personal one. */
+  teamId: string | null;
   projects: Project[];
   defaultProjectId?: string;
   payment: Payment;
@@ -113,6 +116,7 @@ export default function CritiqueForm({
     if (projectId === NEW_PROJECT) body.set("projectName", projectName);
     else body.set("projectId", projectId);
     body.set("maxQuality", String(maxQuality));
+    if (teamId) body.set("teamId", teamId);
 
     setStatus("running");
     try {

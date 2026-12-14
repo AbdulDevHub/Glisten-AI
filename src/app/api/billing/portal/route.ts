@@ -1,7 +1,11 @@
-import { settingsRoute } from "@/lib/api";
+import { billingWorkspaceFrom, settingsRoute } from "@/lib/api";
+import { accountOf } from "@/lib/billing/account";
 import { createPortal } from "@/lib/billing/stripe";
 
 /** Returns Stripe's page for managing the plan, card and invoices. */
-export const POST = settingsRoute(async (user, _body, request) => ({
-  url: await createPortal(user.id, request.nextUrl.origin),
+export const POST = settingsRoute(async (user, body, request) => ({
+  url: await createPortal(
+    accountOf(await billingWorkspaceFrom(user, body)),
+    request.nextUrl.origin,
+  ),
 }));

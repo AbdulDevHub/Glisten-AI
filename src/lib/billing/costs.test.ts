@@ -1,7 +1,14 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { allocateCredits, runCost } from "./costs.ts";
+import {
+  allocateCredits,
+  priceLabel,
+  proratedCredits,
+  runCost,
+  TEAM,
+  toSeats,
+} from "./costs.ts";
 
 const soon = new Date("2027-01-10");
 const later = new Date("2027-02-10");
@@ -50,4 +57,26 @@ test("skips empty grants, and several top-ups add up", () => {
 
 test("a free run needs no grants", () => {
   assert.deepEqual(allocateCredits([], 0), []);
+});
+
+test("seats added mid-month get the share of credits that was paid for", () => {
+  assert.equal(proratedCredits(TEAM.priceCents), TEAM.monthlyCredits);
+  assert.equal(proratedCredits(3 * TEAM.priceCents), 3 * TEAM.monthlyCredits);
+  assert.equal(proratedCredits(TEAM.priceCents / 2), TEAM.monthlyCredits / 2);
+  assert.equal(proratedCredits(0), 0);
+  assert.equal(proratedCredits(-500), 0);
+});
+
+test("accepts only a whole number of seats that can be bought", () => {
+  assert.equal(toSeats("3"), 3);
+  assert.equal(toSeats(TEAM.maxSeats), TEAM.maxSeats);
+  for (const bad of [0, -1, 1.5, TEAM.maxSeats + 1, "", "x", null, undefined]) {
+    assert.equal(toSeats(bad), null);
+  }
+});
+
+test("prices show cents only when there are any", () => {
+  assert.equal(priceLabel({ priceCents: 2900 }), "$29");
+  assert.equal(priceLabel({ priceCents: 1450 }), "$14.50");
+  assert.equal(priceLabel({ priceCents: 0 }), "$0");
 });

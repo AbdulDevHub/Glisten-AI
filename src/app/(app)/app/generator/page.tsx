@@ -3,12 +3,15 @@ import type { Metadata } from "next";
 import GenerationList from "@/components/generator/GenerationList";
 import GeneratorForm from "@/components/generator/GeneratorForm";
 import Notice from "@/components/Notice";
+import OpenItemWorkspace from "@/components/team/OpenItemWorkspace";
+import TeamPlanNotice from "@/components/team/TeamPlanNotice";
 import { generator } from "@/content/app";
 import { canUseAi } from "@/lib/ai/access";
 import { getPayment } from "@/lib/billing/credits";
 import { getCritique, listProjects } from "@/lib/critic/queries";
-import { listGenerations } from "@/lib/generator/queries";
+import { listRecentGenerations } from "@/lib/generator/queries";
 import { requireSession } from "@/lib/session";
+import { getWorkspace, workspaceOfProject } from "@/lib/workspaces";
 
 export const metadata: Metadata = { title: generator.title };
 
@@ -19,22 +22,31 @@ export default async function GeneratorPage({
 }) {
   const { user } = await requireSession("/app/generator");
   const { project, critique: critiqueId } = await searchParams;
-  const [projects, recent, critique] = await Promise.all([
-    listProjects(user.id),
-    listGenerations(user.id),
-    critiqueId ? getCritique(critiqueId, user.id) : undefined,
+  const critique = critiqueId
+    ? await getCritique(critiqueId, user.id)
+    : undefined;
+  const source = critique?.project.id ?? project;
+  const workspace =
+    (source && (await workspaceOfProject(user.id, source))) ||
+    (await getWorkspace());
+  const allowed = canUseAi(user.email);
+  const [projects, recent, payment] = await Promise.all([
+    listProjects(workspace),
+    listRecentGenerations(workspace),
+    allowed ? getPayment(workspace) : null,
   ]);
-  const payment = canUseAi(user.email) && (await getPayment(user.id));
 
   return (
     <section>
+      <OpenItemWorkspace teamId={workspace.teamId} />
       <h1 className="text-3xl font-medium md:text-4xl">{generator.title}</h1>
       <p className="mt-3 max-w-2xl text-slate-300">{generator.body}</p>
 
       <div className="mt-8 max-w-3xl">
         {payment ? (
           <GeneratorForm
-            key={critique?.id ?? "prompt"}
+            key={`${workspace.teamId} ${critique?.id}`}
+            teamId={workspace.teamId}
             projects={projects.map(({ id, name }) => ({ id, name }))}
             defaultProjectId={project}
             payment={payment}
@@ -48,6 +60,8 @@ export default async function GeneratorPage({
                 : undefined
             }
           />
+        ) : allowed ? (
+          <TeamPlanNotice role={workspace.role} />
         ) : (
           <Notice>{generator.closed}</Notice>
         )}
@@ -57,7 +71,10 @@ export default async function GeneratorPage({
         <div className="mt-12 max-w-3xl">
           <h2 className="text-xl font-medium">Recent Generations</h2>
           <div className="mt-4">
-            <GenerationList items={recent} />
+            <GenerationList
+              items={recent}
+              showAuthor={workspace.teamId !== null}
+            />
           </div>
         </div>
       )}

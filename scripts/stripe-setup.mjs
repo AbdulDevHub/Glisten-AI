@@ -6,7 +6,7 @@
  */
 import Stripe from "stripe";
 
-import { PRO, TOP_UP } from "../src/lib/billing/costs.ts";
+import { PRO, TEAM, TOP_UP } from "../src/lib/billing/costs.ts";
 
 const key = process.env.STRIPE_SECRET_KEY ?? "";
 if (!/^(sk|rk)_test_/.test(key)) {
@@ -28,6 +28,15 @@ const items = [
     recurring: { interval: "month" },
   },
   {
+    id: "glisten_team",
+    name: "Glisten Team",
+    description: `${TEAM.monthlyCredits} shared credits per seat every month`,
+    item: TEAM,
+    recurring: { interval: "month" },
+    // Checkout then says "5 seats" instead of "Qty 5".
+    unit_label: "seat",
+  },
+  {
     id: "glisten_topup",
     name: "Glisten Credits",
     description: `${TOP_UP.credits} credits that don't expire`,
@@ -35,15 +44,20 @@ const items = [
   },
 ];
 
-for (const { id, name, description, item, recurring } of items) {
+for (const { id, name, description, item, recurring, unit_label } of items) {
   const exists = await stripe.products.retrieve(id).catch((error) => {
     if (error.code === "resource_missing") return null;
     throw error;
   });
   if (exists) {
-    await stripe.products.update(id, { name, description, active: true });
+    await stripe.products.update(id, {
+      name,
+      description,
+      unit_label,
+      active: true,
+    });
   } else {
-    await stripe.products.create({ id, name, description });
+    await stripe.products.create({ id, name, description, unit_label });
   }
 
   const { data } = await stripe.prices.list({

@@ -5,7 +5,8 @@ import { and, eq } from "drizzle-orm";
 import type { KeyProvider, RunSource } from "@/lib/ai/runner";
 import { db, schema } from "@/lib/db";
 import { decrypt, encrypt } from "@/lib/keys/crypto";
-import { InputError } from "@/lib/projects";
+import { InputError } from "@/lib/errors";
+import type { Workspace } from "@/lib/workspaces";
 
 function encryptionSecret() {
   const secret = process.env.KEY_ENCRYPTION_SECRET;
@@ -51,7 +52,7 @@ export async function saveKey(
     });
 }
 
-/** Deletes a key. Runs that used it go back to credits. */
+/** Deletes a key. Runs that used it go back to credits, in every workspace. */
 export async function deleteKey(userId: string, provider: KeyProvider) {
   await db.transaction(async (tx) => {
     await tx.delete(schema.apiKey).where(ownKey(userId, provider));
@@ -62,6 +63,15 @@ export async function deleteKey(userId: string, provider: KeyProvider) {
         and(
           eq(schema.userSettings.userId, userId),
           eq(schema.userSettings.runWith, provider),
+        ),
+      );
+    await tx
+      .update(schema.member)
+      .set({ runWith: "credits" })
+      .where(
+        and(
+          eq(schema.member.userId, userId),
+          eq(schema.member.runWith, provider),
         ),
       );
   });
@@ -84,20 +94,42 @@ export async function readKey(userId: string, provider: KeyProvider) {
   }
 }
 
-export async function getRunWith(userId: string): Promise<RunSource> {
-  const row = await db.query.userSettings.findFirst({
-    where: eq(schema.userSettings.userId, userId),
-  });
+const membership = (userId: string, teamId: string) =>
+  and(
+    eq(schema.member.userId, userId),
+    eq(schema.member.organizationId, teamId),
+  );
+
+/** What someone's runs use. Each workspace remembers its own choice. */
+export async function getRunWith({
+  userId,
+  teamId,
+}: Workspace): Promise<RunSource> {
+  const row = teamId
+    ? await db.query.member.findFirst({ where: membership(userId, teamId) })
+    : await db.query.userSettings.findFirst({
+        where: eq(schema.userSettings.userId, userId),
+      });
   return row?.runWith ?? "credits";
 }
 
-export async function setRunWith(userId: string, runWith: RunSource) {
+export async function setRunWith(
+  { userId, teamId }: Workspace,
+  runWith: RunSource,
+) {
   if (runWith !== "credits") {
     const key = await db.query.apiKey.findFirst({
       where: ownKey(userId, runWith),
       columns: { provider: true },
     });
     if (!key) throw new InputError("Add that key first.");
+  }
+  if (teamId) {
+    await db
+      .update(schema.member)
+      .set({ runWith })
+      .where(membership(userId, teamId));
+    return;
   }
   await db
     .insert(schema.userSettings)

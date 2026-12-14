@@ -12,19 +12,19 @@ export const legalPages: Record<LegalPage["slug"], LegalPage> = {
     slug: "terms",
     title: "Terms of Service",
     description: "The terms for using Glisten AI.",
-    updated: "2026-11-08",
+    updated: "2026-12-13",
   },
   privacy: {
     slug: "privacy",
     title: "Privacy Policy",
     description:
       "What data Glisten AI collects, why, and who it's shared with.",
-    updated: "2026-11-08",
+    updated: "2026-12-13",
   },
   refunds: {
     slug: "refunds",
     title: "Refund Policy",
     description: "How refunds work for Glisten AI plans, credits and top-ups.",
-    updated: "2026-11-08",
+    updated: "2026-12-13",
   },
 };

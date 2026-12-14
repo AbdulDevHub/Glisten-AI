@@ -9,6 +9,7 @@ type Item = {
   updatedAt: Date;
   versions: number;
   project?: { name: string } | null;
+  user: { name: string; email: string };
 };
 
 const dateFormat = new Intl.DateTimeFormat("en", {
@@ -20,9 +21,12 @@ const dateFormat = new Intl.DateTimeFormat("en", {
 export default function GenerationList({
   items,
   showProject = true,
+  showAuthor = false,
 }: {
   items: Item[];
   showProject?: boolean;
+  /** For teams: who started it. */
+  showAuthor?: boolean;
 }) {
   return (
     <ul className="grid grid-cols-1 gap-3">
@@ -52,6 +56,11 @@ export default function GenerationList({
                 · {dateFormat.format(item.updatedAt)}
               </span>
             </p>
+            {showAuthor && (
+              <p className="mt-1 truncate text-sm text-slate-400">
+                By {item.user.name || item.user.email}
+              </p>
+            )}
           </Link>
         </li>
       ))}

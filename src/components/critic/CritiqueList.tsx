@@ -11,6 +11,7 @@ type Item = {
   sourceUrl: string | null;
   createdAt: Date;
   project?: { name: string } | null;
+  user: { name: string; email: string };
 };
 
 const dateFormat = new Intl.DateTimeFormat("en", {
@@ -22,10 +23,13 @@ const dateFormat = new Intl.DateTimeFormat("en", {
 export default function CritiqueList({
   items,
   showProject = true,
+  showAuthor = false,
   numbered = false,
 }: {
   items: Item[];
   showProject?: boolean;
+  /** For teams: who ran it. */
+  showAuthor?: boolean;
   numbered?: boolean;
 }) {
   return (
@@ -61,6 +65,11 @@ export default function CritiqueList({
                   · {dateFormat.format(item.createdAt)}
                 </span>
               </p>
+              {showAuthor && (
+                <p className="mt-1 truncate text-sm text-slate-400">
+                  By {item.user.name || item.user.email}
+                </p>
+              )}
             </div>
           </Link>
         </li>

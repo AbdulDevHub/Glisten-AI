@@ -101,7 +101,7 @@ export const useCases: UseCase[] = [
         <h2>Which plan fits</h2>
         <p>
           The <Link href="/pricing">Team plan</Link> will pool credits across
-          seats and share projects across your workspace.
+          seats and give everyone you invite the same projects.
         </p>
       </>
     ),
