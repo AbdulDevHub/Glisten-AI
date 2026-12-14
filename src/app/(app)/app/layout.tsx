@@ -11,7 +11,10 @@ export const metadata: Metadata = {
   robots: { index: false },
 };
 
-/** Signed-in shell: top bar with the account, sidebar nav, page content. */
+/**
+ * Signed-in shell: top bar with the account, sidebar nav, page content.
+ * A page holding a `data-wide` element gets more width.
+ */
 export default async function AppLayout({
   children,
 }: Readonly<{
@@ -20,9 +23,9 @@ export default async function AppLayout({
   const { user } = await requireSession();
 
   return (
-    <div className="min-h-dvh">
+    <div className="group/shell min-h-dvh">
       <header className="border-b border-slate-100/10">
-        <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-3 md:px-6">
+        <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-3 group-has-[[data-wide]]/shell:max-w-[96rem] md:px-6">
           <Link
             href="/app"
             aria-label="Glisten AI dashboard"
@@ -38,7 +41,7 @@ export default async function AppLayout({
           </div>
         </div>
       </header>
-      <div className="mx-auto grid max-w-6xl gap-6 px-4 py-6 md:grid-cols-[12rem_1fr] md:gap-10 md:px-6 md:py-10">
+      <div className="mx-auto grid max-w-6xl gap-6 px-4 py-6 group-has-[[data-wide]]/shell:max-w-[96rem] md:grid-cols-[12rem_1fr] md:gap-10 md:px-6 md:py-10">
         <aside className="min-w-0">
           <AppNav />
         </aside>

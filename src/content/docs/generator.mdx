@@ -12,16 +12,20 @@ You can start from:
 
 ## The preview
 
-Code streams into the editor as it's written, and a live preview renders beside it. The preview runs in a sandboxed frame on a separate origin, so generated code can't reach your account or other pages.
+You see the code as it's written, and the live preview opens when the file is complete. Switch between desktop and phone widths, or go full screen. The preview runs in a sandboxed frame with its own origin, so generated code can't reach your account or other pages.
+
+If a component crashes, the preview shows the error and a **Fix this error** button that sends it back to the generator.
 
 ## Iterating in chat
 
-Ask for changes in plain language, such as "make the header sticky" or "use a two-column layout on desktop". Each tweak creates a new version, and you can step back to any earlier one.
+Ask for changes in plain language, such as "make the header sticky" or "use a two-column layout on desktop". Each tweak creates a new version. Select an earlier version to look at it again, and your next request builds on the version you have selected.
+
+Press **Stop** to cancel a version while it's being written. Leaving the page stops it too.
 
 ## Exporting
 
-- **TSX:** one component with Tailwind classes, ready to paste into a React or Next.js project that already uses Tailwind.
-- **HTML:** a standalone file that loads Tailwind from a CDN, handy for quick prototypes.
+- **TSX:** one component with Tailwind classes and no other packages, ready to paste into a React or Next.js project that already uses Tailwind.
+- **HTML:** a standalone file that loads React and Tailwind from a CDN, handy for quick prototypes.
 
 ## Good prompts
 

@@ -9,6 +9,11 @@ import { requireSession } from "@/lib/session";
 
 export const metadata: Metadata = { title: copy.title };
 
+function countLabel(count: number, noun: string) {
+  if (count === 0) return "";
+  return count === 1 ? `1 ${noun}` : `${count} ${noun}s`;
+}
+
 export default async function ProjectsPage() {
   const { user } = await requireSession("/app/projects");
   const rows = await listProjects(user.id);
@@ -21,12 +26,17 @@ export default async function ProjectsPage() {
       {rows.length === 0 ? (
         <div className={clsx(cardClass, "mt-8 max-w-2xl p-5")}>
           <p className="text-slate-300">{copy.empty}</p>
-          <Link href="/app/critic" className={clsx(buttonClass, "mt-4")}>
-            Open the critic
-          </Link>
+          <div className="mt-4 flex flex-wrap gap-3">
+            <Link href="/app/critic" className={buttonClass}>
+              Open the critic
+            </Link>
+            <Link href="/app/generator" className={buttonClass}>
+              Open the generator
+            </Link>
+          </div>
         </div>
       ) : (
-        <ul className="mt-8 grid max-w-3xl gap-3 sm:grid-cols-2">
+        <ul className="mt-8 grid max-w-3xl grid-cols-1 gap-3 sm:grid-cols-2">
           {rows.map((project) => (
             <li key={project.id}>
               <Link
@@ -40,11 +50,15 @@ export default async function ProjectsPage() {
                   {project.name}
                 </h2>
                 <p className="mt-2 text-sm text-slate-400">
-                  {project.critiques === 1
-                    ? "1 critique"
-                    : `${project.critiques} critiques`}
-                  {project.lastRunAt &&
-                    ` · last ${new Date(project.lastRunAt).toLocaleDateString("en", { dateStyle: "medium" })}`}
+                  {[
+                    countLabel(project.critiques, "critique"),
+                    countLabel(project.generations, "generation"),
+                    project.updatedAt.toLocaleDateString("en", {
+                      dateStyle: "medium",
+                    }),
+                  ]
+                    .filter(Boolean)
+                    .join(" · ")}
                 </p>
               </Link>
             </li>

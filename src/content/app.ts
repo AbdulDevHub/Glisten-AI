@@ -16,13 +16,14 @@ export const critic = {
 
 export const projects = {
   title: "Projects",
-  body: "Each project keeps every critique of a design, so you can see how its score changes between versions.",
-  empty: "No projects yet. Run your first critique to create one.",
+  body: "Each project keeps the critiques and generated components for one design, so you can see how it improves between versions.",
+  empty:
+    "No projects yet. Run your first critique or generation to create one.",
 } as const;
 
-export const comingSoon = {
-  generator: {
-    title: "Generator",
-    body: "Describe a component or start from a critique, and get a streamed React + Tailwind file with a live preview. It ships after the critic.",
-  },
+export const generator = {
+  title: "Generator",
+  body: "Describe a component, add a reference image or start from a critique. You get one React + Tailwind file with a live preview, and you can ask for changes in chat.",
+  closed:
+    "Hosted generations open when billing launches. Until then, the generator is limited to the team building Glisten AI.",
 } as const;

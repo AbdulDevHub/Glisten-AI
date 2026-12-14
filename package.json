@@ -9,8 +9,9 @@
     "start": "next start",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
+    "test": "node --test \"src/**/*.test.ts\"",
     "format": "prettier --write .",
-    "verify": "npm run lint && npm run typecheck && npm run build",
+    "verify": "npm run lint && npm run typecheck && npm test && npm run build",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "drizzle-kit migrate",
     "db:studio": "drizzle-kit studio"
@@ -35,6 +36,7 @@
     "react-icons": "^5.7.0",
     "remark-gfm": "^4.0.1",
     "server-only": "^0.0.1",
+    "sucrase": "^3.35.1",
     "zod": "^4.6.7"
   },
   "devDependencies": {
