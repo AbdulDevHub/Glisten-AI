@@ -1,12 +1,13 @@
 import type { Metadata } from "next";
 
+import AddKeyNotice from "@/components/billing/AddKeyNotice";
 import Notice from "@/components/Notice";
 import CritiqueForm from "@/components/critic/CritiqueForm";
 import CritiqueList from "@/components/critic/CritiqueList";
 import OpenItemWorkspace from "@/components/team/OpenItemWorkspace";
 import TeamPlanNotice from "@/components/team/TeamPlanNotice";
 import { critic } from "@/content/app";
-import { canUseAi } from "@/lib/ai/access";
+import { canUseTools } from "@/lib/ai/access";
 import { getPayment } from "@/lib/billing/credits";
 import { listProjects, listRecentCritiques } from "@/lib/critic/queries";
 import { requireSession } from "@/lib/session";
@@ -24,11 +25,11 @@ export default async function CriticPage({
   const workspace =
     (project && (await workspaceOfProject(user.id, project))) ||
     (await getWorkspace());
-  const allowed = canUseAi(user.email);
+  const allowed = canUseTools(user.email);
   const [projectRows, recent, payment] = await Promise.all([
     listProjects(workspace),
     listRecentCritiques(workspace),
-    allowed ? getPayment(workspace) : null,
+    allowed ? getPayment(workspace, user.email) : null,
   ]);
 
   return (
@@ -38,7 +39,9 @@ export default async function CriticPage({
       <p className="mt-3 max-w-2xl text-slate-300">{critic.body}</p>
 
       <div className="mt-8 max-w-3xl">
-        {payment ? (
+        {payment?.needsKey ? (
+          <AddKeyNotice />
+        ) : payment ? (
           <CritiqueForm
             key={workspace.teamId}
             teamId={workspace.teamId}

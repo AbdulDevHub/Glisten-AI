@@ -2,14 +2,16 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
+import DeleteWork from "@/components/app/DeleteWork";
+import AddKeyNotice from "@/components/billing/AddKeyNotice";
 import GeneratorWorkspace from "@/components/generator/GeneratorWorkspace";
 import OpenItemWorkspace from "@/components/team/OpenItemWorkspace";
 import TeamPlanNotice from "@/components/team/TeamPlanNotice";
-import { canUseAi } from "@/lib/ai/access";
+import { canUseTools } from "@/lib/ai/access";
 import { getPayment } from "@/lib/billing/credits";
 import { getGeneration } from "@/lib/generator/queries";
 import { requireSession } from "@/lib/session";
-import { findWorkspace, personName } from "@/lib/workspaces";
+import { canDelete, findWorkspace, personName } from "@/lib/workspaces";
 
 export const metadata: Metadata = { title: "Generation" };
 
@@ -25,8 +27,8 @@ export default async function GenerationPage({
     generation &&
     (await findWorkspace(user.id, generation.project.organizationId));
   if (!generation || !workspace) notFound();
-  const allowed = canUseAi(user.email);
-  const payment = allowed ? await getPayment(workspace) : null;
+  const allowed = canUseTools(user.email);
+  const payment = allowed ? await getPayment(workspace, user.email) : null;
 
   const linkClass = "text-blue-200 underline hover:text-yellow-300";
 
@@ -62,10 +64,15 @@ export default async function GenerationPage({
           <TeamPlanNotice role={workspace.role} />
         </div>
       )}
+      {payment?.needsKey && (
+        <div className="mt-6 max-w-3xl">
+          <AddKeyNotice />
+        </div>
+      )}
       <GeneratorWorkspace
         generationId={generation.id}
         title={generation.title}
-        payment={payment}
+        payment={payment?.needsKey ? null : payment}
         initialVersions={generation.versions.map((version) => ({
           number: version.number,
           baseNumber: version.baseNumber,
@@ -75,11 +82,17 @@ export default async function GenerationPage({
           status: version.status,
           error: version.error,
           hasReference: version.referencePathname !== null,
-          mine: (version.userId ?? generation.userId) === user.id,
-          author:
-            workspace.teamId && version.user ? personName(version.user) : null,
+          mine: version.userId === user.id,
+          author: workspace.teamId ? personName(version.user) : null,
         }))}
       />
+      {canDelete(workspace, generation.userId) && (
+        <DeleteWork
+          kind="generation"
+          id={generation.id}
+          next={`/app/projects/${generation.project.id}`}
+        />
+      )}
     </section>
   );
 }

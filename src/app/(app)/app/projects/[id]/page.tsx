@@ -3,16 +3,17 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import clsx from "clsx";
 
+import DeleteWork from "@/components/app/DeleteWork";
 import CritiqueList from "@/components/critic/CritiqueList";
 import { buttonClass, scoreTone } from "@/components/critic/styles";
 import GenerationList from "@/components/generator/GenerationList";
 import MoveToTeam from "@/components/team/MoveToTeam";
 import OpenItemWorkspace from "@/components/team/OpenItemWorkspace";
-import { canUseAi } from "@/lib/ai/access";
+import { canUseTools } from "@/lib/ai/access";
 import { getProject } from "@/lib/critic/queries";
 import { listProjectGenerations } from "@/lib/generator/queries";
 import { requireSession } from "@/lib/session";
-import { listTeams } from "@/lib/workspaces";
+import { canDelete, findWorkspace, listTeams } from "@/lib/workspaces";
 
 export const metadata: Metadata = { title: "Project" };
 
@@ -27,9 +28,12 @@ export default async function ProjectPage({
     getProject(id, user.id),
     listProjectGenerations(id, user.id),
   ]);
-  if (!project) notFound();
+  const workspace =
+    project && (await findWorkspace(user.id, project.organizationId));
+  if (!project || !workspace) notFound();
   const inTeam = project.organizationId !== null;
-  const teams = inTeam || !canUseAi(user.email) ? [] : await listTeams(user.id);
+  const teams =
+    inTeam || !canUseTools(user.email) ? [] : await listTeams(user.id);
 
   const scored = project.critiques.filter(
     (c) => c.status === "done" && c.score !== null,
@@ -120,6 +124,9 @@ export default async function ProjectPage({
       </div>
 
       {teams.length > 0 && <MoveToTeam projectId={project.id} teams={teams} />}
+      {canDelete(workspace, project.userId) && (
+        <DeleteWork kind="project" id={project.id} next="/app/projects" />
+      )}
     </section>
   );
 }

@@ -94,6 +94,60 @@ async function getOrCreateCustomer(workspace: Workspace, email: string) {
   return (await findCustomer(account)) ?? customer.id;
 }
 
+/** Deletes an account's customer, which ends its plan now without a refund. */
+export async function deleteCustomer(account: Account) {
+  const customer = await findCustomer(account);
+  if (!customer) return;
+  try {
+    await getStripe().customers.del(customer);
+  } catch (error) {
+    // Already deleted by an earlier try.
+    if (
+      !(error instanceof Stripe.errors.StripeError) ||
+      error.code !== "resource_missing"
+    ) {
+      throw error;
+    }
+  }
+}
+
+/**
+ * Prepares a team's customer for a new owner, who hasn't agreed to pay: the
+ * plan ends with the month that's paid for, and the old owner's card goes.
+ */
+export async function handOverCustomer(teamId: string, email: string) {
+  const customer = await findCustomer({ teamId });
+  if (!customer) return;
+  const stripe = getStripe();
+  const [subscriptions, checkouts, cards] = await Promise.all([
+    stripe.subscriptions.list({ customer, expand: ["data.latest_invoice"] }),
+    stripe.checkout.sessions.list({ customer, status: "open" }),
+    stripe.paymentMethods.list({ customer, limit: 100 }),
+  ]);
+  for (const { id } of checkouts.data) {
+    await stripe.checkout.sessions.expire(id);
+  }
+  for (const subscription of subscriptions.data) {
+    // Seats still waiting to be paid would go on the old owner's card.
+    const latest = subscription.latest_invoice as Stripe.Invoice | null;
+    if (subscription.pending_update && latest?.id && latest.status === "open") {
+      await stripe.invoices.voidInvoice(latest.id);
+    }
+    if (!subscription.cancel_at_period_end && subscription.cancel_at === null) {
+      await stripe.subscriptions.update(subscription.id, {
+        cancel_at_period_end: true,
+      });
+    }
+  }
+  for (const { id } of cards.data) await stripe.paymentMethods.detach(id);
+  await stripe.customers.update(customer, {
+    email,
+    address: "",
+    phone: "",
+    shipping: "",
+  });
+}
+
 async function findPrice(lookupKey: string) {
   const { data } = await getStripe().prices.list({
     lookup_keys: [lookupKey],

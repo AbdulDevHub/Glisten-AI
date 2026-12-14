@@ -24,6 +24,7 @@ export async function GET(
   return new Response(result.stream, {
     headers: {
       "Content-Type": image.contentType,
+      "X-Content-Type-Options": "nosniff",
       // Images never change once stored; keep them in this browser only.
       "Cache-Control": "private, max-age=31536000, immutable",
     },

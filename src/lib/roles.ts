@@ -19,7 +19,7 @@ export function canManageBilling(role: Role) {
   return role === "owner";
 }
 
-/** Roles that can be given out. A team keeps the owner who created it. */
+/** Roles that can be given out. Ownership moves with handOver (teams.ts). */
 export function toAssignableRole(value: unknown): AssignableRole | null {
   return value === "admin" || value === "member" ? value : null;
 }

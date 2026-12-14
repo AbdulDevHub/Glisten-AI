@@ -3,13 +3,14 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import clsx from "clsx";
 
+import DeleteWork from "@/components/app/DeleteWork";
 import CritiqueViewer from "@/components/critic/CritiqueViewer";
 import { buttonClass, cardClass, scoreTone } from "@/components/critic/styles";
 import OpenItemWorkspace from "@/components/team/OpenItemWorkspace";
 import { modelName } from "@/lib/ai/models";
 import { getCritique } from "@/lib/critic/queries";
 import { requireSession } from "@/lib/session";
-import { personName } from "@/lib/workspaces";
+import { canDelete, findWorkspace, personName } from "@/lib/workspaces";
 
 export const metadata: Metadata = { title: "Critique" };
 
@@ -21,7 +22,9 @@ export default async function CritiquePage({
   const { id } = await params;
   const { user } = await requireSession(`/app/critic/${id}`);
   const critique = await getCritique(id, user.id);
-  if (!critique) notFound();
+  const workspace =
+    critique && (await findWorkspace(user.id, critique.project.organizationId));
+  if (!critique || !workspace) notFound();
 
   const date = critique.createdAt.toLocaleString("en", {
     dateStyle: "medium",
@@ -120,6 +123,15 @@ export default async function CritiquePage({
           </div>
         </>
       )}
+
+      {critique.status !== "running" &&
+        canDelete(workspace, critique.userId) && (
+          <DeleteWork
+            kind="critique"
+            id={critique.id}
+            next={`/app/projects/${critique.project.id}`}
+          />
+        )}
     </section>
   );
 }

@@ -6,5 +6,5 @@ export const POST = settingsRoute(
     await leaveTeam(request.headers, await workspaceFrom(user, body));
     return {};
   },
-  { open: true },
+  { access: "anyone" },
 );

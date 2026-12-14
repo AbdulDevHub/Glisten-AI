@@ -6,10 +6,16 @@ import { and, asc, count, eq, gt } from "drizzle-orm";
 import { auth } from "@/lib/auth";
 import { getSubscription, lockAccount, type Tx } from "@/lib/billing/account";
 import { countUsedSeats, openInvites } from "@/lib/billing/seats";
+import { handOverCustomer } from "@/lib/billing/stripe";
+import { syncSubscription } from "@/lib/billing/webhook";
 import { db, schema } from "@/lib/db";
 import { sendEmail } from "@/lib/email";
 import { InputError } from "@/lib/errors";
-import { canManagePeople, type AssignableRole } from "@/lib/roles";
+import {
+  canManageBilling,
+  canManagePeople,
+  type AssignableRole,
+} from "@/lib/roles";
 import { personName, type Workspace } from "@/lib/workspaces";
 
 /**
@@ -272,6 +278,54 @@ export async function leaveTeam(headers: Headers, { teamId }: Workspace) {
   await call(
     auth.api.leaveOrganization({ headers, body: { organizationId: teamId } }),
   );
+}
+
+/**
+ * Makes a member the owner, and the old owner an admin. The new owner is never
+ * charged for it (see handOverCustomer); they can renew the plan themselves.
+ */
+export async function handOver(
+  { userId, teamId, role }: Workspace,
+  memberId: string,
+) {
+  if (!teamId || !canManageBilling(role)) {
+    throw new InputError("Only the team's owner can do that.", 403);
+  }
+  const inTeam = eq(schema.member.organizationId, teamId);
+  const next = await db.query.member.findFirst({
+    where: and(eq(schema.member.id, memberId), inTeam),
+    with: { user: { columns: { email: true } } },
+  });
+  if (!next || next.userId === userId) {
+    throw new InputError(MESSAGES.MEMBER_NOT_FOUND, 404);
+  }
+  await db.transaction(async (tx) => {
+    // The person first, so they can't delete their account at the same time.
+    await lockAccount(tx, { userId: next.userId });
+    await lockAccount(tx, { teamId });
+    const [owner] = await tx
+      .update(schema.member)
+      .set({ role: "admin" })
+      .where(
+        and(
+          inTeam,
+          eq(schema.member.userId, userId),
+          eq(schema.member.role, "owner"),
+        ),
+      )
+      .returning({ id: schema.member.id });
+    const [promoted] = await tx
+      .update(schema.member)
+      .set({ role: "owner" })
+      .where(and(inTeam, eq(schema.member.id, memberId)))
+      .returning({ id: schema.member.id });
+    if (!owner || !promoted) {
+      throw new InputError("The team has changed. Reload the page.", 409);
+    }
+    await handOverCustomer(teamId, next.user.email);
+    const plan = await getSubscription({ teamId }, tx);
+    if (plan) await syncSubscription(tx, { teamId }, plan.id);
+  });
 }
 
 /** Everyone in a team, and for its managers the invites still open. */

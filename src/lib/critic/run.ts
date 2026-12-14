@@ -9,9 +9,10 @@ import {
   settleUsage,
   type TokenCount,
 } from "@/lib/billing/credits";
+import { IMAGES } from "@/lib/billing/limits";
 import { CaptureError, captureUrl } from "@/lib/critic/capture";
 import { reviewImages } from "@/lib/critic/review";
-import { storeImage } from "@/lib/critic/storage";
+import { deleteImages, storeImage } from "@/lib/critic/storage";
 import type { CapturedImage } from "@/lib/critic/types";
 import { db, schema } from "@/lib/db";
 import { resolveProject } from "@/lib/projects";
@@ -42,6 +43,7 @@ export async function runCritique(input: CritiqueInput) {
     maxQuality: input.maxQuality,
     source: runner.source,
     model: runner.model,
+    images: input.source === "url" ? IMAGES.website : IMAGES.upload,
   });
   let review: Review | undefined;
   try {
@@ -83,11 +85,13 @@ async function critique(
     .set({ updatedAt: new Date() })
     .where(eq(schema.project.id, projectId));
 
+  const stored: string[] = [];
   try {
     const images =
       input.source === "url" ? await captureUrl(input.url) : [input.image];
 
-    await Promise.all(
+    // Settled, not all: a failure must not leave the other upload behind.
+    const saves = await Promise.allSettled(
       images.map(async (image, position) => {
         const extension = image.contentType.split("/")[1];
         const blobPathname = await storeImage(
@@ -95,6 +99,7 @@ async function critique(
           image.data,
           image.contentType,
         );
+        stored.push(blobPathname);
         await db.insert(schema.critiqueImage).values({
           id: crypto.randomUUID(),
           critiqueId,
@@ -107,6 +112,7 @@ async function critique(
         });
       }),
     );
+    for (const save of saves) if (save.status === "rejected") throw save.reason;
 
     const { output, model, tokens } = await reviewImages(images, {
       runner,
@@ -136,5 +142,15 @@ async function critique(
           : "Something went wrong on our side. Try again.",
       })
       .where(eq(schema.critique.id, critiqueId));
+    // A failed critique shows no images, so don't keep them.
+    await deleteImages(stored)
+      .then(() =>
+        db
+          .delete(schema.critiqueImage)
+          .where(eq(schema.critiqueImage.critiqueId, critiqueId)),
+      )
+      .catch((error: unknown) =>
+        console.error("[critic] couldn't delete a failed run's images:", error),
+      );
   }
 }

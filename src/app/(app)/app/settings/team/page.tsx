@@ -3,11 +3,12 @@ import Link from "next/link";
 import clsx from "clsx";
 
 import { cardClass } from "@/components/critic/styles";
+import DeleteForm from "@/components/app/DeleteForm";
 import Notice from "@/components/Notice";
 import TeamName from "@/components/team/TeamName";
 import TeamPeople from "@/components/team/TeamPeople";
 import { team as copy } from "@/content/app";
-import { canUseAi } from "@/lib/ai/access";
+import { canBuy, canUseTools } from "@/lib/ai/access";
 import { priceLabel, TEAM } from "@/lib/billing/costs";
 import { canManageBilling, canManagePeople } from "@/lib/roles";
 import { requireSession } from "@/lib/session";
@@ -19,11 +20,10 @@ export const metadata: Metadata = { title: "Team" };
 export default async function TeamPage() {
   const { user } = await requireSession("/app/settings/team");
   const workspace = await getWorkspace();
-  const allowed = canUseAi(user.email);
   const team = await readTeam(workspace);
 
   if (!team || !workspace.teamId) {
-    if (!allowed) return <Notice>{copy.closed}</Notice>;
+    if (!canBuy(user.email)) return <Notice>{copy.closed}</Notice>;
     return (
       <div className={clsx(cardClass, "p-5")}>
         <h2 className="text-xl font-medium">Create a Team</h2>
@@ -37,7 +37,7 @@ export default async function TeamPage() {
   }
 
   const { teamId, name, role } = workspace;
-  const canManage = allowed && canManagePeople(role);
+  const canManage = canUseTools(user.email) && canManagePeople(role);
   const full = team.usedSeats >= team.seats;
   return (
     <>
@@ -79,6 +79,16 @@ export default async function TeamPage() {
         canManage={canManage}
         canInvite={canManage && !full}
       />
+
+      {canManageBilling(role) && (
+        <DeleteForm key={name} expected={name} teamId={teamId}>
+          <p>
+            Deletes the team with all its projects, for everyone and for good.
+            {team.seats > 0 &&
+              " Its plan ends now without a refund, and unused credits are lost."}
+          </p>
+        </DeleteForm>
+      )}
     </>
   );
 }

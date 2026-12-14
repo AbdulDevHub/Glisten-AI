@@ -7,13 +7,15 @@ import { MODELS } from "@/lib/ai/models";
 import { resolveRunner, type Runner } from "@/lib/ai/runner";
 import { streamText, type AiPart, type ImageType } from "@/lib/ai/stream";
 import {
-  assertCanPay,
+  dropHold,
   holdCredits,
   settleUsage,
+  takeHold,
   type TokenCount,
 } from "@/lib/billing/credits";
+import { IMAGES } from "@/lib/billing/limits";
 import { getCritique } from "@/lib/critic/queries";
-import { readImage, storeImage } from "@/lib/critic/storage";
+import { deleteImages, readImage, storeImage } from "@/lib/critic/storage";
 import type { CapturedImage } from "@/lib/critic/types";
 import { db, schema } from "@/lib/db";
 import { firstParts, SYSTEM_PROMPT, tweakParts } from "@/lib/generator/prompt";
@@ -39,7 +41,10 @@ type Version = GenerationDetail["versions"][number];
 const requestedModel = (maxQuality: boolean) =>
   maxQuality ? MODELS.max : MODELS.standard;
 
-/** Saves a new generation with version 1 queued; runVersion then builds it. */
+/**
+ * Saves a new generation with version 1 queued; runVersion then builds it. Its
+ * credits are held first, so the limits also cover the image stored here.
+ */
 export async function createGeneration(input: {
   userId: string;
   /** The team it was started in, for a new project. */
@@ -62,51 +67,65 @@ export async function createGeneration(input: {
     projectId: chosen,
     teamId: input.teamId,
   });
-  const { source } = await resolveRunner(workspace, input.maxQuality);
-  await assertCanPay(workspace, "generate", input.maxQuality, source);
-
-  const title = makeTitle(
-    critique ? `Fix: ${critique.project.name}` : input.prompt,
-  );
-  const projectId = await resolveProject(workspace, {
-    projectId: chosen,
-    projectName: input.projectName,
-    fallbackName: title,
+  const versionId = crypto.randomUUID();
+  await holdCredits({
+    workspace,
+    action: "generate",
+    runId: versionId,
+    maxQuality: input.maxQuality,
+    images: input.reference ? IMAGES.upload : IMAGES.none,
+    ...(await resolveRunner(workspace, input.maxQuality)),
   });
-
-  const id = crypto.randomUUID();
-  const referencePathname = input.reference
-    ? await storeImage(
-        `generations/${input.userId}/${id}/reference.${input.reference.contentType.split("/")[1]}`,
-        input.reference.data,
-        input.reference.contentType,
-      )
-    : null;
-
-  await db.transaction(async (tx) => {
-    await tx.insert(schema.generation).values({
-      id,
-      projectId,
-      userId: input.userId,
-      critiqueId: critique?.id,
-      title,
+  let referencePathname: string | null = null;
+  try {
+    const title = makeTitle(
+      critique ? `Fix: ${critique.project.name}` : input.prompt,
+    );
+    const projectId = await resolveProject(workspace, {
+      projectId: chosen,
+      projectName: input.projectName,
+      fallbackName: title,
     });
-    await tx.insert(schema.generationVersion).values({
-      id: crypto.randomUUID(),
-      generationId: id,
-      userId: input.userId,
-      number: 1,
-      prompt: input.prompt,
-      status: "queued",
-      model: requestedModel(input.maxQuality),
-      referencePathname,
+
+    const id = crypto.randomUUID();
+    if (input.reference) {
+      const { data, contentType } = input.reference;
+      referencePathname = await storeImage(
+        `generations/${input.userId}/${id}/reference.${contentType.split("/")[1]}`,
+        data,
+        contentType,
+      );
+    }
+
+    await db.transaction(async (tx) => {
+      await tx.insert(schema.generation).values({
+        id,
+        projectId,
+        userId: input.userId,
+        critiqueId: critique?.id,
+        title,
+      });
+      await tx.insert(schema.generationVersion).values({
+        id: versionId,
+        generationId: id,
+        userId: input.userId,
+        number: 1,
+        prompt: input.prompt,
+        status: "queued",
+        model: requestedModel(input.maxQuality),
+        referencePathname,
+      });
+      await tx
+        .update(schema.project)
+        .set({ updatedAt: new Date() })
+        .where(eq(schema.project.id, projectId));
     });
-    await tx
-      .update(schema.project)
-      .set({ updatedAt: new Date() })
-      .where(eq(schema.project.id, projectId));
-  });
-  return id;
+    return id;
+  } catch (error) {
+    await dropHold(versionId);
+    if (referencePathname) await deleteImages([referencePathname]);
+    throw error;
+  }
 }
 
 /** Queues a new version that changes `baseNumber` (or retries version 1). */
@@ -128,16 +147,9 @@ export async function createVersion(input: {
       throw new InputError("That version has no code to change.");
   }
   const workspace = await workspaceOf(generation, input.userId);
-  const { source } = await resolveRunner(workspace, input.maxQuality);
-  await assertCanPay(
-    workspace,
-    input.baseNumber === null ? "generate" : "tweak",
-    input.maxQuality,
-    source,
-  );
 
   // A version whose start failed is still queued; this one replaces it.
-  await db
+  const replaced = await db
     .update(schema.generationVersion)
     .set({ status: "stopped" })
     .where(
@@ -145,7 +157,19 @@ export async function createVersion(input: {
         eq(schema.generationVersion.generationId, generation.id),
         eq(schema.generationVersion.status, "queued"),
       ),
-    );
+    )
+    .returning({ id: schema.generationVersion.id });
+  for (const { id } of replaced) await dropHold(id);
+
+  const versionId = crypto.randomUUID();
+  await holdCredits({
+    workspace,
+    action: input.baseNumber === null ? "generate" : "tweak",
+    runId: versionId,
+    maxQuality: input.maxQuality,
+    images: IMAGES.none,
+    ...(await resolveRunner(workspace, input.maxQuality)),
+  });
 
   const number = (versions.at(-1)?.number ?? 0) + 1;
   const now = new Date();
@@ -153,7 +177,7 @@ export async function createVersion(input: {
   const [created] = await db
     .insert(schema.generationVersion)
     .values({
-      id: crypto.randomUUID(),
+      id: versionId,
       generationId: generation.id,
       userId: input.userId,
       number,
@@ -166,8 +190,15 @@ export async function createVersion(input: {
         input.baseNumber === null ? versions[0]?.referencePathname : null,
     })
     .onConflictDoNothing()
-    .returning({ number: schema.generationVersion.number });
-  if (!created) throw busy();
+    .returning({ number: schema.generationVersion.number })
+    .catch(async (error: unknown) => {
+      await dropHold(versionId);
+      throw error;
+    });
+  if (!created) {
+    await dropHold(versionId);
+    throw busy();
+  }
   await db
     .update(schema.generation)
     .set({ updatedAt: now })
@@ -194,8 +225,8 @@ function busy() {
 }
 
 /**
- * Takes a queued version, once (a second request for it gets null), and the
- * credits for it. Without enough credits the version fails with an InputError.
+ * Takes a queued version, once (a second request for it gets null), with the
+ * credits held for it. If it can't run any more, it fails with an InputError.
  * Only the person who asked for a version can start it, so a teammate opening
  * the page never runs it on their own key.
  */
@@ -207,7 +238,7 @@ export async function claimVersion(
   const generation = await getGeneration(generationId, userId);
   const version = generation?.versions.find((v) => v.number === number);
   if (!generation || !version) return null;
-  if ((version.userId ?? generation.userId) !== userId) return null;
+  if (version.userId !== userId) return null;
 
   const [claimed] = await db
     .update(schema.generationVersion)
@@ -229,16 +260,20 @@ export async function claimVersion(
       .update(schema.generationVersion)
       .set({ model: runner.model })
       .where(eq(schema.generationVersion.id, version.id));
-    const usageId = await holdCredits({
-      workspace,
-      action: version.baseNumber === null ? "generate" : "tweak",
-      runId: version.id,
-      maxQuality,
-      source: runner.source,
-      model: runner.model,
-    });
+    const usageId =
+      (await takeHold(version.id, runner.source)) ??
+      (await holdCredits({
+        workspace,
+        action: version.baseNumber === null ? "generate" : "tweak",
+        runId: version.id,
+        maxQuality,
+        images: IMAGES.none,
+        source: runner.source,
+        model: runner.model,
+      }));
     return { generation, version, userId, runner, usageId };
   } catch (error) {
+    await dropHold(version.id);
     await db
       .update(schema.generationVersion)
       .set({

@@ -2,11 +2,12 @@ import type { Metadata } from "next";
 
 import GenerationList from "@/components/generator/GenerationList";
 import GeneratorForm from "@/components/generator/GeneratorForm";
+import AddKeyNotice from "@/components/billing/AddKeyNotice";
 import Notice from "@/components/Notice";
 import OpenItemWorkspace from "@/components/team/OpenItemWorkspace";
 import TeamPlanNotice from "@/components/team/TeamPlanNotice";
 import { generator } from "@/content/app";
-import { canUseAi } from "@/lib/ai/access";
+import { canUseTools } from "@/lib/ai/access";
 import { getPayment } from "@/lib/billing/credits";
 import { getCritique, listProjects } from "@/lib/critic/queries";
 import { listRecentGenerations } from "@/lib/generator/queries";
@@ -29,11 +30,11 @@ export default async function GeneratorPage({
   const workspace =
     (source && (await workspaceOfProject(user.id, source))) ||
     (await getWorkspace());
-  const allowed = canUseAi(user.email);
+  const allowed = canUseTools(user.email);
   const [projects, recent, payment] = await Promise.all([
     listProjects(workspace),
     listRecentGenerations(workspace),
-    allowed ? getPayment(workspace) : null,
+    allowed ? getPayment(workspace, user.email) : null,
   ]);
 
   return (
@@ -43,7 +44,9 @@ export default async function GeneratorPage({
       <p className="mt-3 max-w-2xl text-slate-300">{generator.body}</p>
 
       <div className="mt-8 max-w-3xl">
-        {payment ? (
+        {payment?.needsKey ? (
+          <AddKeyNotice />
+        ) : payment ? (
           <GeneratorForm
             key={`${workspace.teamId} ${critique?.id}`}
             teamId={workspace.teamId}

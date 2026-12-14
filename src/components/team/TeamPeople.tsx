@@ -143,6 +143,22 @@ export default function TeamPeople({
                     {roleNames[member.role]}
                   </span>
                 )}
+                {isOwner && !me && (
+                  <ConfirmButton
+                    label="Make owner"
+                    question={`Hand the team to ${member.name}? You'll become an admin. A plan ends at its next renewal unless they add a card, and they'll see past invoices.`}
+                    confirm="Yes, hand over"
+                    disabled={busy}
+                    onConfirm={() =>
+                      void run(() =>
+                        sendJson("/api/team/owner", "POST", {
+                          teamId: team.id,
+                          memberId: member.id,
+                        }),
+                      )
+                    }
+                  />
+                )}
                 {editable && !me && (
                   <ConfirmButton
                     label="Remove"
