@@ -7,11 +7,17 @@ import { sendJson } from "@/lib/send-json";
 
 /** Opens a page Stripe hosts: a checkout, or the billing portal. */
 export default function BillingButton({
+  teamId,
   purchase,
+  seats,
   children,
 }: {
+  /** The team that pays; null for the person's own plan. */
+  teamId: string | null;
   /** What to buy; leave it out to manage billing. */
-  purchase?: "pro" | "topup";
+  purchase?: "plan" | "topup";
+  /** For a team's plan. */
+  seats?: number;
   children: React.ReactNode;
 }) {
   const [busy, setBusy] = useState(false);
@@ -24,7 +30,7 @@ export default function BillingButton({
       const { url } = await sendJson<{ url: string }>(
         purchase ? "/api/billing/checkout" : "/api/billing/portal",
         "POST",
-        { purchase },
+        { teamId, purchase, seats },
       );
       window.location.assign(url);
     } catch (err) {

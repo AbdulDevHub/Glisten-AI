@@ -9,6 +9,7 @@ export const appNav = [
 
 export const settingsNav = [
   { label: "Account", href: "/app/settings" },
+  { label: "Team", href: "/app/settings/team" },
   { label: "API Keys", href: "/app/settings/keys" },
   { label: "Billing", href: "/app/settings/billing" },
 ] as const;
@@ -19,6 +20,15 @@ export const settings = {
   keys: "Run the critic and generator on your own API key, without credits. Keys are encrypted, used only for your runs, and never shown again after saving.",
   testMode:
     "Payments are in test mode: no real money moves, and credits work only until launch.",
+} as const;
+
+export const team = {
+  create:
+    "Share projects and one pool of credits. You'll own the team and pay for its seats; your personal workspace stays as it is.",
+  closed:
+    "Teams open when Glisten launches. Until then, only approved accounts can create one, but you can join a team you're invited to.",
+  readOnly:
+    "This team has no active plan, so it's read-only: everyone can open, copy and export its work, but not run the tools or invite people.",
 } as const;
 
 export const critic = {

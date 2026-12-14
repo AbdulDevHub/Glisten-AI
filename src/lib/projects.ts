@@ -2,36 +2,23 @@ import "server-only";
 
 import { and, eq } from "drizzle-orm";
 
+import { getSubscription } from "@/lib/billing/account";
 import { db, schema } from "@/lib/db";
+import { InputError } from "@/lib/errors";
+import { inWorkspace, type Workspace } from "@/lib/workspaces";
 
-/** Bad input whose message is safe to show the user. */
-export class InputError extends Error {
-  constructor(
-    message: string,
-    readonly status = 400,
-  ) {
-    super(message);
-  }
-}
-
-/** Returns the user's chosen project, or creates one with the given name. */
-export async function resolveProject({
-  userId,
-  projectId,
-  projectName,
-  fallbackName,
-}: {
-  userId: string;
-  projectId?: string;
-  projectName?: string;
-  fallbackName: string;
-}) {
+/** Returns the workspace's chosen project, or creates one there. */
+export async function resolveProject(
+  workspace: Workspace,
+  {
+    projectId,
+    projectName,
+    fallbackName,
+  }: { projectId?: string; projectName?: string; fallbackName: string },
+) {
   if (projectId) {
     const existing = await db.query.project.findFirst({
-      where: and(
-        eq(schema.project.id, projectId),
-        eq(schema.project.userId, userId),
-      ),
+      where: and(eq(schema.project.id, projectId), inWorkspace(workspace)),
       columns: { id: true },
     });
     if (!existing) throw new InputError("That project doesn't exist.");
@@ -40,6 +27,26 @@ export async function resolveProject({
 
   const id = crypto.randomUUID();
   const name = projectName?.trim().slice(0, 80) || fallbackName;
-  await db.insert(schema.project).values({ id, userId, name });
+  await db.insert(schema.project).values({
+    id,
+    userId: workspace.userId,
+    organizationId: workspace.teamId,
+    name,
+  });
   return id;
+}
+
+/** Shares someone's own project with a team. There's no way back. */
+export async function moveToTeam(projectId: string, team: Workspace) {
+  if (!team.teamId) throw new InputError("Choose a team.");
+  if (!(await getSubscription({ teamId: team.teamId }))) {
+    throw new InputError("That team needs an active plan first.", 402);
+  }
+  const personal = { ...team, teamId: null };
+  const [moved] = await db
+    .update(schema.project)
+    .set({ organizationId: team.teamId })
+    .where(and(eq(schema.project.id, projectId), inWorkspace(personal)))
+    .returning({ id: schema.project.id });
+  if (!moved) throw new InputError("That project isn't yours to move.", 404);
 }

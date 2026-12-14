@@ -24,6 +24,10 @@ export type WorkspaceVersion = {
   status: "queued" | "running" | "done" | "failed" | "stopped";
   error: string | null;
   hasReference: boolean;
+  /** Asked for by whoever is looking. Only they can start it. */
+  mine: boolean;
+  /** Who asked for it, in a team. */
+  author: string | null;
 };
 
 const tabClass = (active: boolean) =>
@@ -36,7 +40,8 @@ const tabClass = (active: boolean) =>
 
 /**
  * The generator's chat, versions, live code and preview. A queued version
- * (new, or just sent from the chat) starts building as soon as it's shown.
+ * (new, or just sent from the chat) starts building as soon as it's shown to
+ * the person who asked for it.
  */
 export default function GeneratorWorkspace({
   generationId,
@@ -74,7 +79,7 @@ export default function GeneratorWorkspace({
   const list = useRef<HTMLOListElement>(null);
 
   const version = versions.find((v) => v.number === selected);
-  const queued = versions.find((v) => v.status === "queued")?.number;
+  const queued = versions.find((v) => v.status === "queued" && v.mine)?.number;
   const busy = live !== null || queued !== undefined || sending;
   const streaming = live?.number === selected;
   const code = streaming ? parseReply(live.text).code : (version?.code ?? "");
@@ -210,6 +215,11 @@ export default function GeneratorWorkspace({
       if (!response.ok || !number) {
         throw new Error(data.error ?? "This couldn't be sent. Try again.");
       }
+      if (number !== (versions.at(-1)?.number ?? 0) + 1) {
+        // A teammate added versions meanwhile. This one starts on the reload.
+        window.location.reload();
+        return true;
+      }
       setVersions((all) => [
         ...all,
         {
@@ -221,6 +231,8 @@ export default function GeneratorWorkspace({
           status: "queued",
           error: null,
           hasReference: baseNumber === null && Boolean(all[0]?.hasReference),
+          mine: true,
+          author: all[0]?.author ?? null,
         },
       ]);
       return true;
@@ -301,6 +313,11 @@ export default function GeneratorWorkspace({
               <p className="mt-1 whitespace-pre-wrap break-words text-sm text-white">
                 {v.prompt}
               </p>
+              {v.author && (
+                <p className="mt-1 break-words text-xs text-slate-400">
+                  {v.mine ? "You" : v.author}
+                </p>
+              )}
               {v.hasReference && (
                 <p className="mt-1 text-xs text-slate-400">
                   With a reference image

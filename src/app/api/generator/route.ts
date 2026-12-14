@@ -6,7 +6,7 @@ import { blobConfigured } from "@/lib/critic/storage";
 import { readUpload, UploadError } from "@/lib/critic/upload";
 import { MAX_PROMPT } from "@/lib/generator/limits";
 import { createGeneration, createVersion } from "@/lib/generator/run";
-import { InputError } from "@/lib/projects";
+import { InputError } from "@/lib/errors";
 
 function fail(status: number, error: string) {
   return NextResponse.json({ error }, { status });
@@ -64,6 +64,7 @@ export async function POST(request: NextRequest) {
       prompt,
       maxQuality,
       reference,
+      teamId: text("teamId") || undefined,
       projectId: text("projectId") || undefined,
       projectName: text("projectName") || undefined,
       critiqueId: text("critiqueId") || undefined,

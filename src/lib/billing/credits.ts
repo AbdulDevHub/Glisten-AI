@@ -15,6 +15,14 @@ import {
 
 import type { RunSource } from "@/lib/ai/runner";
 import {
+  accountOf,
+  getSubscription,
+  lockAccount,
+  ownedBy,
+  type Account,
+  type Tx,
+} from "@/lib/billing/account";
+import {
   allocateCredits,
   creditLabel,
   runCost,
@@ -22,8 +30,10 @@ import {
 } from "@/lib/billing/costs";
 import { stripeIsLive } from "@/lib/billing/mode";
 import { db, schema } from "@/lib/db";
+import { canManageBilling } from "@/lib/roles";
+import { InputError } from "@/lib/errors";
 import { getRunWith } from "@/lib/keys/store";
-import { InputError } from "@/lib/projects";
+import type { Workspace } from "@/lib/workspaces";
 
 /** A hold older than this belongs to a run that crashed (routes end at 300 s). */
 const STALE_AFTER_MS = 6 * 60 * 1000;
@@ -32,23 +42,12 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 const MAX_RUNS_AT_ONCE = 3;
 const MAX_RUNS_PER_DAY = 100;
 
-export type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
 export type TokenCount = { input: number; output: number };
 
-/** Makes one person's credit changes happen one at a time. */
-export async function lockUser(tx: Tx, userId: string) {
-  const [row] = await tx
-    .select({ id: schema.user.id })
-    .from(schema.user)
-    .where(eq(schema.user.id, userId))
-    .for("no key update");
-  return Boolean(row);
-}
-
-/** The grants this person can spend now, in the current Stripe mode. */
-function spendable(userId: string) {
+/** The grants an account can spend now, in the current Stripe mode. */
+function spendable(account: Account) {
   return and(
-    eq(schema.creditGrant.userId, userId),
+    ownedBy(schema.creditGrant, account),
     eq(schema.creditGrant.livemode, stripeIsLive()),
     gt(schema.creditGrant.remaining, 0),
     or(
@@ -56,6 +55,16 @@ function spendable(userId: string) {
       gt(schema.creditGrant.expiresAt, new Date()),
     ),
   );
+}
+
+/** An account's runs. A person's leave out the ones they did in a team. */
+function runsOf(account: Account) {
+  return "teamId" in account
+    ? eq(schema.usage.organizationId, account.teamId)
+    : and(
+        eq(schema.usage.userId, account.userId),
+        isNull(schema.usage.organizationId),
+      );
 }
 
 async function refund(tx: Tx, row: typeof schema.usage.$inferSelect) {
@@ -68,13 +77,13 @@ async function refund(tx: Tx, row: typeof schema.usage.$inferSelect) {
 }
 
 /** Returns credits held by runs that never reported back. */
-async function releaseStale(tx: Tx, userId: string) {
+async function releaseStale(tx: Tx, account: Account) {
   const rows = await tx
     .update(schema.usage)
     .set({ status: "refunded" })
     .where(
       and(
-        eq(schema.usage.userId, userId),
+        runsOf(account),
         eq(schema.usage.status, "held"),
         lt(schema.usage.createdAt, new Date(Date.now() - STALE_AFTER_MS)),
       ),
@@ -86,20 +95,24 @@ async function releaseStale(tx: Tx, userId: string) {
 /**
  * Takes a run's credits before any AI call and returns the usage ID for
  * settleUsage. Throws an InputError when there aren't enough credits or the
- * person is at a limit.
+ * person is at a limit. In a team, the credits come from the shared pool.
  */
 export async function holdCredits(run: {
-  userId: string;
+  workspace: Workspace;
   action: RunAction;
   runId: string;
   maxQuality: boolean;
   source: RunSource;
   model: string;
 }) {
+  const { userId, teamId } = run.workspace;
+  const account = accountOf(run.workspace);
   return db.transaction(async (tx) => {
-    await lockUser(tx, run.userId);
-    await releaseStale(tx, run.userId);
-    await checkLimits(tx, run.userId);
+    // Always the person first, then the team, so two runs can't deadlock.
+    await lockAccount(tx, { userId });
+    if (teamId) await lockAccount(tx, account);
+    await releaseStale(tx, account);
+    await checkLimits(tx, userId);
 
     const credits =
       run.source === "credits" ? runCost(run.action, run.maxQuality) : 0;
@@ -107,11 +120,11 @@ export async function holdCredits(run: {
       ? await tx
           .select()
           .from(schema.creditGrant)
-          .where(spendable(run.userId))
+          .where(spendable(account))
           .orderBy(asc(schema.creditGrant.createdAt))
       : [];
     const allocations = allocateCredits(grants, credits);
-    if (!allocations) throw notEnough(credits, sum(grants));
+    if (!allocations) throw notEnough(run.workspace, credits, sum(grants));
 
     for (const { grantId, amount } of allocations) {
       await tx
@@ -122,7 +135,8 @@ export async function holdCredits(run: {
     const id = crypto.randomUUID();
     await tx.insert(schema.usage).values({
       id,
-      userId: run.userId,
+      userId,
+      organizationId: teamId,
       action: run.action,
       runId: run.runId,
       source: run.source,
@@ -147,11 +161,14 @@ export async function settleUsage(
   try {
     await db.transaction(async (tx) => {
       const [run] = await tx
-        .select({ userId: schema.usage.userId })
+        .select({
+          userId: schema.usage.userId,
+          teamId: schema.usage.organizationId,
+        })
         .from(schema.usage)
         .where(eq(schema.usage.id, id));
       if (!run) return;
-      await lockUser(tx, run.userId);
+      await lockAccount(tx, accountOf(run));
       const [row] = await tx
         .update(schema.usage)
         .set({
@@ -171,38 +188,48 @@ export async function settleUsage(
 
 /** An early check, so a run that can't be paid for is never queued. */
 export async function assertCanPay(
-  userId: string,
+  workspace: Workspace,
   action: RunAction,
   maxQuality: boolean,
   source: RunSource,
 ) {
   if (source !== "credits") return;
   const cost = runCost(action, maxQuality);
-  const { total } = await getBalance(userId);
-  if (total < cost) throw notEnough(cost, total);
+  const { total } = await getBalance(accountOf(workspace));
+  if (total < cost) throw notEnough(workspace, cost, total);
 }
 
-export async function getBalance(userId: string) {
+export async function getBalance(account: Account) {
   const grants = await db.transaction(async (tx) => {
-    await lockUser(tx, userId);
-    await releaseStale(tx, userId);
-    return tx.select().from(schema.creditGrant).where(spendable(userId));
+    await lockAccount(tx, account);
+    await releaseStale(tx, account);
+    return tx.select().from(schema.creditGrant).where(spendable(account));
   });
   const monthly = sum(grants.filter(({ kind }) => kind === "plan"));
   const topUp = sum(grants.filter(({ kind }) => kind === "topup"));
   return { monthly, topUp, total: monthly + topUp };
 }
 
-/** What pays for someone's runs, for the line by each Run button. */
-export async function getPayment(userId: string) {
-  const source = await getRunWith(userId);
-  const balance = source === "credits" ? (await getBalance(userId)).total : 0;
-  return { source, balance };
+/**
+ * What pays for someone's runs in a workspace, for the line by each Run
+ * button. Null when nothing can run there: a team without an active plan.
+ */
+export async function getPayment(workspace: Workspace) {
+  const account = accountOf(workspace);
+  if (workspace.teamId && !(await getSubscription(account))) return null;
+  const source = await getRunWith(workspace);
+  const balance = source === "credits" ? (await getBalance(account)).total : 0;
+  return {
+    source,
+    balance,
+    team: workspace.teamId !== null,
+    canBuy: canManageBilling(workspace.role),
+  };
 }
 
-export function listUsage(userId: string, limit = 20) {
+export function listUsage(account: Account, limit = 20) {
   return db.query.usage.findMany({
-    where: eq(schema.usage.userId, userId),
+    where: runsOf(account),
     orderBy: desc(schema.usage.createdAt),
     limit,
     columns: {
@@ -212,15 +239,22 @@ export function listUsage(userId: string, limit = 20) {
       credits: true,
       status: true,
       model: true,
+      userId: true,
       createdAt: true,
     },
+    with: { user: { columns: { name: true, email: true } } },
   });
 }
 
+/** Limits are per person, across all their workspaces. */
 async function checkLimits(tx: Tx, userId: string) {
+  // A crashed run in another workspace stays held until its balance is read.
+  const fresh = new Date(Date.now() - STALE_AFTER_MS);
   const [{ running, today }] = await tx
     .select({
-      running: count(sql`case when ${schema.usage.status} = 'held' then 1 end`),
+      running: count(
+        sql`case when ${schema.usage.status} = 'held' and ${gt(schema.usage.createdAt, fresh)} then 1 end`,
+      ),
       today: count(),
     })
     .from(schema.usage)
@@ -244,9 +278,17 @@ async function checkLimits(tx: Tx, userId: string) {
   }
 }
 
-function notEnough(cost: number, balance: number) {
+function notEnough(
+  { teamId, name, role }: Workspace,
+  cost: number,
+  balance: number,
+) {
+  const who = teamId ? `${name} has` : "you have";
+  const next = canManageBilling(role)
+    ? "Get more in Settings, under Billing."
+    : "Ask the team's owner for more, or use your own API key.";
   return new InputError(
-    `This needs ${creditLabel(cost)} and you have ${balance}. Get more in Settings, under Billing.`,
+    `This needs ${creditLabel(cost)} and ${who} ${balance}. ${next}`,
     402,
   );
 }

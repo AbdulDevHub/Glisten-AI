@@ -6,7 +6,8 @@ import { assertPublicUrl, CaptureError } from "@/lib/critic/capture";
 import { runCritique } from "@/lib/critic/run";
 import { blobConfigured } from "@/lib/critic/storage";
 import { readUpload, UploadError } from "@/lib/critic/upload";
-import { InputError } from "@/lib/projects";
+import { InputError } from "@/lib/errors";
+import { workspaceForRun } from "@/lib/workspaces";
 
 // URL capture + a vision call can take a while.
 export const maxDuration = 300;
@@ -36,14 +37,18 @@ export async function POST(request: NextRequest) {
     const value = form.get(key);
     return typeof value === "string" ? value.trim() : "";
   };
-  const base = {
-    userId: session.user.id,
-    projectId: text("projectId") || undefined,
-    projectName: text("projectName") || undefined,
-    maxQuality: text("maxQuality") === "true",
-  };
+  const projectId = text("projectId") || undefined;
 
   try {
+    const base = {
+      workspace: await workspaceForRun(session.user.id, {
+        projectId,
+        teamId: text("teamId") || undefined,
+      }),
+      projectId,
+      projectName: text("projectName") || undefined,
+      maxQuality: text("maxQuality") === "true",
+    };
     const url = text("url");
     if (url) {
       await assertPublicUrl(url);

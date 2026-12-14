@@ -3,6 +3,7 @@ import {
   priceLabel,
   PRO,
   runCost,
+  TEAM,
   TOP_UP,
 } from "@/lib/billing/costs";
 
@@ -45,14 +46,14 @@ export const plans: Plan[] = [
   },
   {
     name: "Team",
-    price: "$29",
+    price: priceLabel(TEAM),
     period: "per seat / month",
     summary: "Shared projects and pooled credits for small teams.",
     features: [
-      "200 credits per seat, pooled across the team",
+      `${TEAM.monthlyCredits} credits per seat, pooled across the team`,
       "Shared workspace and projects",
       "Invites and member roles",
-      "Everything in Pro",
+      "The same models, Max quality and top-ups as Pro",
     ],
   },
 ];
@@ -97,6 +98,11 @@ export const pricingFaqs: Faq[] = [
     question: "Does this use my Claude.ai subscription?",
     answer:
       "No. Hosted runs use Glisten's own API account, and BYOK runs use the API key you add. Neither touches your Claude.ai or ChatGPT subscription limits.",
+  },
+  {
+    question: "How do team seats work?",
+    answer:
+      "The team's owner chooses how many seats to pay for, then invites people by email. Seats can be added at any time for the rest of the month, with a matching share of credits, or removed from the next renewal. Pro is separate: it covers your personal workspace.",
   },
   {
     question: "Can I cancel anytime?",

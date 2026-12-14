@@ -17,14 +17,47 @@ export const PRO = {
   monthlyCredits: 200,
   lookupKey: "glisten_pro_monthly",
 };
+/** Priced and credited per seat; the team shares one pool. */
+export const TEAM = {
+  priceCents: 2900,
+  monthlyCredits: 200,
+  maxSeats: 50,
+  lookupKey: "glisten_team_monthly",
+};
 export const TOP_UP = {
   priceCents: 1000,
   credits: 100,
   lookupKey: "glisten_topup_100",
 };
 
+/** $12, or $14.50 when there are cents. */
 export function priceLabel({ priceCents }: { priceCents: number }) {
-  return `$${priceCents / 100}`;
+  const digits = priceCents % 100 === 0 ? 0 : 2;
+  return `$${(priceCents / 100).toFixed(digits)}`;
+}
+
+/** A whole number of seats someone can buy, or null. */
+export function toSeats(value: unknown) {
+  const seats = Number(value);
+  return Number.isInteger(seats) && seats >= 1 && seats <= TEAM.maxSeats
+    ? seats
+    : null;
+}
+
+/** "1 seat", "3 seats". */
+export function seatLabel(count: number) {
+  return count === 1 ? "1 seat" : `${count} seats`;
+}
+
+/**
+ * Credits for seats added mid-month: the same share of a month's credits as
+ * the share of its price that was paid.
+ */
+export function proratedCredits(paidCents: number) {
+  return Math.max(
+    0,
+    Math.round((paidCents / TEAM.priceCents) * TEAM.monthlyCredits),
+  );
 }
 
 export function runCost(action: RunAction, maxQuality: boolean) {

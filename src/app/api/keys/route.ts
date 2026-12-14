@@ -1,8 +1,8 @@
 import type { KeyProvider } from "@/lib/ai/runner";
-import { settingsRoute } from "@/lib/api";
+import { settingsRoute, workspaceFrom } from "@/lib/api";
 import { checkKey } from "@/lib/keys/check";
 import { deleteKey, saveKey, setRunWith } from "@/lib/keys/store";
-import { InputError } from "@/lib/projects";
+import { InputError } from "@/lib/errors";
 
 function toProvider(value: unknown): KeyProvider {
   if (value === "anthropic" || value === "openai") return value;
@@ -26,10 +26,11 @@ export const DELETE = settingsRoute(async (user, body) => {
   return {};
 });
 
-/** Sets what runs use: credits, or one of the saved keys. */
-export const PATCH = settingsRoute(async (user, { runWith }) => {
+/** Sets what runs use in one workspace: credits, or one of the saved keys. */
+export const PATCH = settingsRoute(async (user, body) => {
+  const { runWith } = body;
   await setRunWith(
-    user.id,
+    await workspaceFrom(user, body),
     runWith === "credits" ? runWith : toProvider(runWith),
   );
   return {};

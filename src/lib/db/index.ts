@@ -19,7 +19,12 @@ if (!connectionString) {
   );
 }
 
-const pool = new Pool({ connectionString });
+const pool = new Pool({
+  connectionString,
+  // Team invites hold a lock while Better Auth uses a second connection. If
+  // none is free, this fails the request and frees the lock.
+  connectionTimeoutMillis: 10_000,
+});
 
 export const db = drizzle({ client: pool, schema });
 export { schema };

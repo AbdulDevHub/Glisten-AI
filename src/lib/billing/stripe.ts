@@ -1,15 +1,20 @@
 import "server-only";
 
-import { and, desc, eq, inArray } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import Stripe from "stripe";
 
-import { PRO, TOP_UP } from "@/lib/billing/costs";
+import {
+  accountOf,
+  getSubscription,
+  ownedBy,
+  ownerColumns,
+  type Account,
+} from "@/lib/billing/account";
+import { PRO, TEAM, TOP_UP } from "@/lib/billing/costs";
 import { stripeIsLive } from "@/lib/billing/mode";
 import { db, schema } from "@/lib/db";
-import { InputError } from "@/lib/projects";
-
-/** Statuses that keep Pro. past_due means Stripe is still retrying the card. */
-const PRO_STATUSES = ["active", "trialing", "past_due"];
+import { InputError } from "@/lib/errors";
+import type { Workspace } from "@/lib/workspaces";
 
 /** Marks the portal settings that scripts/stripe-setup.mjs creates. */
 const APP = "glisten";
@@ -24,28 +29,16 @@ export function getStripe() {
       503,
     );
   }
-  // Short, because webhooks call Stripe while holding the user's lock.
+  // Short, because webhooks call Stripe while holding the account's lock.
   client ??= new Stripe(key, { timeout: 10_000, maxNetworkRetries: 1 });
   return client;
 }
 
-/** The person's Pro subscription, if they have one now. */
-export function getSubscription(userId: string) {
-  return db.query.subscription.findFirst({
-    where: and(
-      eq(schema.subscription.userId, userId),
-      eq(schema.subscription.livemode, stripeIsLive()),
-      inArray(schema.subscription.status, PRO_STATUSES),
-    ),
-    orderBy: desc(schema.subscription.createdAt),
-  });
-}
-
 /** Whether a finished checkout has reached us through the webhook. */
-export async function purchaseArrived(userId: string, sessionId: string) {
+export async function purchaseArrived(account: Account, sessionId: string) {
   const topUp = await db.query.creditGrant.findFirst({
     where: and(
-      eq(schema.creditGrant.userId, userId),
+      ownedBy(schema.creditGrant, account),
       eq(schema.creditGrant.stripeRef, sessionId),
     ),
   });
@@ -61,41 +54,44 @@ export async function purchaseArrived(userId: string, sessionId: string) {
   if (!invoice) return false;
   const month = await db.query.creditGrant.findFirst({
     where: and(
-      eq(schema.creditGrant.userId, userId),
+      ownedBy(schema.creditGrant, account),
       eq(schema.creditGrant.stripeRef, invoice),
     ),
   });
   return Boolean(month);
 }
 
-async function findCustomer(userId: string) {
+async function findCustomer(account: Account) {
   const row = await db.query.billingCustomer.findFirst({
     where: and(
-      eq(schema.billingCustomer.userId, userId),
+      ownedBy(schema.billingCustomer, account),
       eq(schema.billingCustomer.livemode, stripeIsLive()),
     ),
   });
   return row?.stripeCustomerId;
 }
 
-async function getOrCreateCustomer(user: { id: string; email: string }) {
-  const existing = await findCustomer(user.id);
+/** A team is its own customer, billed at its owner's address. */
+async function getOrCreateCustomer(workspace: Workspace, email: string) {
+  const account = accountOf(workspace);
+  const existing = await findCustomer(account);
   if (existing) return existing;
 
   const customer = await getStripe().customers.create({
-    email: user.email,
-    metadata: { userId: user.id },
+    email,
+    name: workspace.teamId ? workspace.name : undefined,
+    metadata: account,
   });
   await db
     .insert(schema.billingCustomer)
     .values({
-      userId: user.id,
+      ...ownerColumns(account),
       livemode: customer.livemode,
       stripeCustomerId: customer.id,
     })
     .onConflictDoNothing();
   // Two requests at once: both use whichever customer was saved first.
-  return (await findCustomer(user.id)) ?? customer.id;
+  return (await findCustomer(account)) ?? customer.id;
 }
 
 async function findPrice(lookupKey: string) {
@@ -113,35 +109,40 @@ async function findPrice(lookupKey: string) {
   return data[0].id;
 }
 
-export type Purchase = "pro" | "topup";
+/** A plan (Pro for a person, Team for a team) or a pack of credits. */
+export type Purchase = "plan" | "topup";
 
-/** Starts a Stripe Checkout and returns the page to send the person to. */
+/** Starts a Stripe Checkout and returns the page to send the buyer to. */
 export async function createCheckout(
-  user: { id: string; email: string },
-  purchase: Purchase,
+  workspace: Workspace,
+  {
+    purchase,
+    seats,
+    email,
+  }: { purchase: Purchase; seats: number; email: string },
   origin: string,
 ) {
   const stripe = getStripe();
-  if (purchase === "topup" && !(await getSubscription(user.id))) {
-    throw new InputError("Top-ups are for Pro subscribers. Subscribe first.");
+  const account = accountOf(workspace);
+  if (purchase === "topup" && !(await getSubscription(account))) {
+    throw new InputError("Top-ups come with a plan. Subscribe first.");
   }
-  const customer = await getOrCreateCustomer(user);
-  if (purchase === "pro") await assertNoSubscription(customer);
+  const customer = await getOrCreateCustomer(workspace, email);
+  if (purchase === "plan") await assertNoSubscription(customer);
 
+  const plan = workspace.teamId ? TEAM : PRO;
   const billing = `${origin}/app/settings/billing`;
-  const metadata = { userId: user.id, purchase };
+  const metadata = { ...account, purchase };
   const session = await stripe.checkout.sessions.create({
     customer,
     metadata,
     line_items: [
       {
-        price: await findPrice(
-          purchase === "pro" ? PRO.lookupKey : TOP_UP.lookupKey,
-        ),
-        quantity: 1,
+        price: await findPrice((purchase === "plan" ? plan : TOP_UP).lookupKey),
+        quantity: purchase === "plan" && workspace.teamId ? seats : 1,
       },
     ],
-    ...(purchase === "pro"
+    ...(purchase === "plan"
       ? { mode: "subscription", subscription_data: { metadata } }
       : { mode: "payment", payment_intent_data: { metadata } }),
     success_url: `${billing}?session={CHECKOUT_SESSION_ID}`,
@@ -176,9 +177,9 @@ async function assertNoSubscription(customer: string) {
 }
 
 /** Stripe's page for cancelling, changing the card and downloading invoices. */
-export async function createPortal(userId: string, origin: string) {
+export async function createPortal(account: Account, origin: string) {
   const stripe = getStripe();
-  const customer = await findCustomer(userId);
+  const customer = await findCustomer(account);
   if (!customer) throw new InputError("There's nothing to manage yet.");
 
   const { data } = await stripe.billingPortal.configurations.list({

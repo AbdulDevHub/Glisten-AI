@@ -4,7 +4,7 @@ import { auth } from "@/lib/auth";
 import { getImageForUser } from "@/lib/critic/queries";
 import { readImage } from "@/lib/critic/storage";
 
-/** Streams a private critique image to its owner. */
+/** Streams a private critique image to people who may open its project. */
 export async function GET(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> },
@@ -24,7 +24,7 @@ export async function GET(
   return new Response(result.stream, {
     headers: {
       "Content-Type": image.contentType,
-      // Images never change once stored; keep them in the owner's browser only.
+      // Images never change once stored; keep them in this browser only.
       "Cache-Control": "private, max-age=31536000, immutable",
     },
   });

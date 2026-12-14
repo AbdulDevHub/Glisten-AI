@@ -10,6 +10,7 @@ import {
   text,
   timestamp,
   uniqueIndex,
+  type AnyPgColumn,
 } from "drizzle-orm/pg-core";
 
 // Relative paths: drizzle-kit loads this file without the `@/` alias.
@@ -17,9 +18,10 @@ import type { Allocation } from "../billing/costs";
 import type { CritiqueIssue } from "../critic/types";
 
 /*
- * Better Auth's core tables (user, session, account, verification), then the
- * product tables. Auth field names match what Better Auth 1.7 expects; change
- * them only together with the auth config.
+ * Better Auth's tables (user, session, account, verification, and for teams
+ * organization, member, invitation), then the product tables. Auth field names
+ * match what Better Auth 1.7 expects; change them only together with the auth
+ * config.
  */
 
 const createdAt = () => timestamp("created_at").defaultNow().notNull();
@@ -52,6 +54,8 @@ export const session = pgTable(
     userId: text("user_id")
       .notNull()
       .references(() => user.id, { onDelete: "cascade" }),
+    /** The team that's open; null is the personal workspace. */
+    activeOrganizationId: text("active_organization_id"),
   },
   (table) => [index("session_user_id_idx").on(table.userId)],
 );
@@ -91,6 +95,72 @@ export const verification = pgTable(
   (table) => [index("verification_identifier_idx").on(table.identifier)],
 );
 
+/*
+ * Phase 7: teams (Better Auth's organization plugin). Product tables point at
+ * a team with a nullable `organization_id`; null means someone's own.
+ */
+
+export const organization = pgTable("organization", {
+  id: text("id").primaryKey(),
+  name: text("name").notNull(),
+  slug: text("slug").notNull().unique(),
+  logo: text("logo"),
+  metadata: text("metadata"),
+  createdAt: createdAt(),
+});
+
+const organizationId = () =>
+  text("organization_id").references(() => organization.id, {
+    onDelete: "cascade",
+  });
+
+export const member = pgTable(
+  "member",
+  {
+    id: text("id").primaryKey(),
+    organizationId: organizationId().notNull(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    role: text("role", { enum: ["owner", "admin", "member"] })
+      .default("member")
+      .notNull(),
+    /** Ours, not Better Auth's: user_settings.run_with for this team. */
+    runWith: text("run_with", { enum: ["credits", "anthropic", "openai"] })
+      .default("credits")
+      .notNull(),
+    createdAt: createdAt(),
+  },
+  (table) => [
+    uniqueIndex("member_organization_id_user_id_idx").on(
+      table.organizationId,
+      table.userId,
+    ),
+    index("member_user_id_idx").on(table.userId),
+  ],
+);
+
+export const invitation = pgTable(
+  "invitation",
+  {
+    id: text("id").primaryKey(),
+    organizationId: organizationId().notNull(),
+    email: text("email").notNull(),
+    role: text("role", { enum: ["owner", "admin", "member"] }),
+    /** pending, accepted, rejected or canceled. */
+    status: text("status").default("pending").notNull(),
+    expiresAt: timestamp("expires_at").notNull(),
+    createdAt: createdAt(),
+    inviterId: text("inviter_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+  },
+  (table) => [
+    index("invitation_organization_id_idx").on(table.organizationId),
+    index("invitation_email_idx").on(table.email),
+  ],
+);
+
 /* Product tables (phase 4: critic). */
 
 export const project = pgTable(
@@ -100,11 +170,16 @@ export const project = pgTable(
     userId: text("user_id")
       .notNull()
       .references(() => user.id, { onDelete: "cascade" }),
+    /** The team it's shared with. Its critiques and generations follow it. */
+    organizationId: organizationId(),
     name: text("name").notNull(),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },
-  (table) => [index("project_user_id_idx").on(table.userId)],
+  (table) => [
+    index("project_user_id_idx").on(table.userId),
+    index("project_organization_id_idx").on(table.organizationId),
+  ],
 );
 
 export const critique = pgTable(
@@ -187,6 +262,10 @@ export const generationVersion = pgTable(
     generationId: text("generation_id")
       .notNull()
       .references(() => generation.id, { onDelete: "cascade" }),
+    /** Who asked for it. Only they can start it; null before phase 7. */
+    userId: text("user_id").references(() => user.id, {
+      onDelete: "set null",
+    }),
     /** 1, 2, 3… in the order they were asked for. */
     number: integer("number").notNull(),
     /** The version number this one changed; null for the first. */
@@ -216,19 +295,38 @@ export const generationVersion = pgTable(
 /*
  * Phase 6: billing and own API keys. `livemode` separates Stripe's test mode
  * from real payments, so test credits can't be spent once Stripe is live.
+ * Customers, plans and credits belong to one person or to one team.
  */
+
+const billedUserId = () =>
+  text("user_id").references(() => user.id, { onDelete: "cascade" });
+
+const oneOwner = (
+  name: string,
+  table: { userId: AnyPgColumn; organizationId: AnyPgColumn },
+) =>
+  check(name, sql`num_nonnulls(${table.userId}, ${table.organizationId}) = 1`);
 
 export const billingCustomer = pgTable(
   "billing_customer",
   {
-    userId: text("user_id")
-      .notNull()
-      .references(() => user.id, { onDelete: "cascade" }),
+    stripeCustomerId: text("stripe_customer_id").primaryKey(),
+    userId: billedUserId(),
+    organizationId: organizationId(),
     livemode: boolean("livemode").notNull(),
-    stripeCustomerId: text("stripe_customer_id").notNull().unique(),
     createdAt: createdAt(),
   },
-  (table) => [primaryKey({ columns: [table.userId, table.livemode] })],
+  (table) => [
+    uniqueIndex("billing_customer_user_id_livemode_idx").on(
+      table.userId,
+      table.livemode,
+    ),
+    uniqueIndex("billing_customer_organization_id_livemode_idx").on(
+      table.organizationId,
+      table.livemode,
+    ),
+    oneOwner("billing_customer_owner_check", table),
+  ],
 );
 
 export const subscription = pgTable(
@@ -236,11 +334,12 @@ export const subscription = pgTable(
   {
     /** Stripe's subscription ID. */
     id: text("id").primaryKey(),
-    userId: text("user_id")
-      .notNull()
-      .references(() => user.id, { onDelete: "cascade" }),
+    userId: billedUserId(),
+    organizationId: organizationId(),
     livemode: boolean("livemode").notNull(),
-    plan: text("plan", { enum: ["pro"] }).notNull(),
+    plan: text("plan", { enum: ["pro", "team"] }).notNull(),
+    /** Always 1 for Pro. */
+    seats: integer("seats").default(1).notNull(),
     /** Stripe's status, such as active, past_due or canceled. */
     status: text("status").notNull(),
     periodEnd: timestamp("period_end").notNull(),
@@ -248,17 +347,20 @@ export const subscription = pgTable(
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },
-  (table) => [index("subscription_user_id_idx").on(table.userId)],
+  (table) => [
+    index("subscription_user_id_idx").on(table.userId),
+    index("subscription_organization_id_idx").on(table.organizationId),
+    oneOwner("subscription_owner_check", table),
+  ],
 );
 
-/** Credits someone received: a month of a plan, or a top-up pack. */
+/** Credits received: a month of a plan, seats added mid-month, or a top-up. */
 export const creditGrant = pgTable(
   "credit_grant",
   {
     id: text("id").primaryKey(),
-    userId: text("user_id")
-      .notNull()
-      .references(() => user.id, { onDelete: "cascade" }),
+    userId: billedUserId(),
+    organizationId: organizationId(),
     livemode: boolean("livemode").notNull(),
     kind: text("kind", { enum: ["plan", "topup"] }).notNull(),
     amount: integer("amount").notNull(),
@@ -272,6 +374,8 @@ export const creditGrant = pgTable(
   },
   (table) => [
     index("credit_grant_user_id_idx").on(table.userId),
+    index("credit_grant_organization_id_idx").on(table.organizationId),
+    oneOwner("credit_grant_owner_check", table),
     check("credit_grant_remaining_check", sql`${table.remaining} >= 0`),
   ],
 );
@@ -281,9 +385,12 @@ export const usage = pgTable(
   "usage",
   {
     id: text("id").primaryKey(),
+    /** Who ran it. */
     userId: text("user_id")
       .notNull()
       .references(() => user.id, { onDelete: "cascade" }),
+    /** The team it ran in and whose credits paid; null is personal. */
+    organizationId: organizationId(),
     action: text("action", {
       enum: ["critique", "generate", "tweak"],
     }).notNull(),
@@ -306,6 +413,10 @@ export const usage = pgTable(
   },
   (table) => [
     index("usage_user_id_created_at_idx").on(table.userId, table.createdAt),
+    index("usage_organization_id_created_at_idx").on(
+      table.organizationId,
+      table.createdAt,
+    ),
   ],
 );
 
@@ -328,7 +439,7 @@ export const userSettings = pgTable("user_settings", {
   userId: text("user_id")
     .primaryKey()
     .references(() => user.id, { onDelete: "cascade" }),
-  /** What pays for runs: hosted credits or one of the person's own keys. */
+  /** What pays for runs in the personal workspace; teams use member.run_with. */
   runWith: text("run_with", { enum: ["credits", "anthropic", "openai"] })
     .default("credits")
     .notNull(),
@@ -340,6 +451,18 @@ export const userRelations = relations(user, ({ many }) => ({
   projects: many(project),
 }));
 
+export const memberRelations = relations(member, ({ one }) => ({
+  user: one(user, { fields: [member.userId], references: [user.id] }),
+  organization: one(organization, {
+    fields: [member.organizationId],
+    references: [organization.id],
+  }),
+}));
+
+export const usageRelations = relations(usage, ({ one }) => ({
+  user: one(user, { fields: [usage.userId], references: [user.id] }),
+}));
+
 export const projectRelations = relations(project, ({ one, many }) => ({
   user: one(user, { fields: [project.userId], references: [user.id] }),
   critiques: many(critique),
@@ -347,6 +470,7 @@ export const projectRelations = relations(project, ({ one, many }) => ({
 }));
 
 export const generationRelations = relations(generation, ({ one, many }) => ({
+  user: one(user, { fields: [generation.userId], references: [user.id] }),
   project: one(project, {
     fields: [generation.projectId],
     references: [project.id],
@@ -361,10 +485,15 @@ export const generationVersionRelations = relations(
       fields: [generationVersion.generationId],
       references: [generation.id],
     }),
+    user: one(user, {
+      fields: [generationVersion.userId],
+      references: [user.id],
+    }),
   }),
 );
 
 export const critiqueRelations = relations(critique, ({ one, many }) => ({
+  user: one(user, { fields: [critique.userId], references: [user.id] }),
   project: one(project, {
     fields: [critique.projectId],
     references: [project.id],

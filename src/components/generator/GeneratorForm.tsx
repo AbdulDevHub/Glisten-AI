@@ -30,11 +30,14 @@ export type SourceCritique = {
  * critique ("Fix with AI"). The workspace page then builds version 1.
  */
 export default function GeneratorForm({
+  teamId,
   projects,
   defaultProjectId,
   critique,
   payment,
 }: {
+  /** The workspace it was opened in; null for the personal one. */
+  teamId: string | null;
   projects: { id: string; name: string }[];
   defaultProjectId?: string;
   critique?: SourceCritique;
@@ -87,6 +90,7 @@ export default function GeneratorForm({
     const body = new FormData();
     body.set("prompt", prompt);
     body.set("maxQuality", String(maxQuality));
+    if (teamId) body.set("teamId", teamId);
     if (critique) body.set("critiqueId", critique.id);
     else if (projectId === NEW_PROJECT) body.set("projectName", projectName);
     else body.set("projectId", projectId);

@@ -1,17 +1,17 @@
 import Link from "next/link";
 import clsx from "clsx";
 
-import type { RunSource } from "@/lib/ai/runner";
+import type { getPayment } from "@/lib/billing/credits";
 import { creditLabel, runCost, type RunAction } from "@/lib/billing/costs";
 
-/** What pays for this person's runs, and their balance when it's credits. */
-export type Payment = { source: RunSource; balance: number };
+/** What pays for this person's runs, and the balance when it's credits. */
+export type Payment = NonNullable<Awaited<ReturnType<typeof getPayment>>>;
 
 const linkClass = "text-blue-200 underline hover:text-yellow-300";
 
 /** The line by a Run button that says what the run costs. */
 export default function RunCost({
-  payment: { source, balance },
+  payment: { source, balance, team, canBuy },
   action,
   maxQuality,
   className,
@@ -33,13 +33,18 @@ export default function RunCost({
           .
         </>
       ) : balance >= cost ? (
-        `Costs ${creditLabel(cost)}. ${balance} left.`
+        `Costs ${creditLabel(cost)}. ${balance} left${team ? " in the team" : ""}.`
       ) : (
         <>
-          Costs {creditLabel(cost)}, and you have {balance}.{" "}
-          <Link href="/app/settings/billing" className={linkClass}>
-            Get credits
-          </Link>{" "}
+          Costs {creditLabel(cost)}, and {team ? "the team has" : "you have"}{" "}
+          {balance}.{" "}
+          {canBuy ? (
+            <Link href="/app/settings/billing" className={linkClass}>
+              Get credits
+            </Link>
+          ) : (
+            "Ask the owner for more,"
+          )}{" "}
           or{" "}
           <Link href="/app/settings/keys" className={linkClass}>
             use your own key

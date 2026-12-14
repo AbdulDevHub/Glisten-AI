@@ -1,11 +1,23 @@
-import { settingsRoute } from "@/lib/api";
+import { billingWorkspaceFrom, settingsRoute } from "@/lib/api";
+import { toSeats } from "@/lib/billing/costs";
 import { createCheckout } from "@/lib/billing/stripe";
-import { InputError } from "@/lib/projects";
+import { InputError } from "@/lib/errors";
 
-/** Returns a Stripe Checkout page for Pro or a top-up pack. */
-export const POST = settingsRoute(async (user, { purchase }, request) => {
-  if (purchase !== "pro" && purchase !== "topup") {
+/** Returns a Stripe Checkout page for a plan or a top-up pack. */
+export const POST = settingsRoute(async (user, body, request) => {
+  const { purchase } = body;
+  if (purchase !== "plan" && purchase !== "topup") {
     throw new InputError("Choose what to buy.");
   }
-  return { url: await createCheckout(user, purchase, request.nextUrl.origin) };
+  const workspace = await billingWorkspaceFrom(user, body);
+  const seats =
+    workspace.teamId && purchase === "plan" ? toSeats(body.seats) : 1;
+  if (!seats) throw new InputError("Choose how many seats you need.");
+  return {
+    url: await createCheckout(
+      workspace,
+      { purchase, seats, email: user.email },
+      request.nextUrl.origin,
+    ),
+  };
 });

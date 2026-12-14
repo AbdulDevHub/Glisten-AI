@@ -5,9 +5,11 @@ import clsx from "clsx";
 
 import CritiqueViewer from "@/components/critic/CritiqueViewer";
 import { buttonClass, cardClass, scoreTone } from "@/components/critic/styles";
+import OpenItemWorkspace from "@/components/team/OpenItemWorkspace";
 import { modelName } from "@/lib/ai/models";
 import { getCritique } from "@/lib/critic/queries";
 import { requireSession } from "@/lib/session";
+import { personName } from "@/lib/workspaces";
 
 export const metadata: Metadata = { title: "Critique" };
 
@@ -29,7 +31,8 @@ export default async function CritiquePage({
 
   return (
     <section>
-      <p className="text-sm text-slate-400">
+      <OpenItemWorkspace teamId={critique.project.organizationId} />
+      <p className="break-words text-sm text-slate-400">
         <Link
           href={`/app/projects/${critique.project.id}`}
           className="text-blue-200 underline hover:text-yellow-300"
@@ -37,6 +40,7 @@ export default async function CritiquePage({
           {critique.project.name}
         </Link>{" "}
         · {date}
+        {critique.project.organizationId && ` · ${personName(critique.user)}`}
       </p>
       <h1 className="mt-2 break-words text-3xl font-medium md:text-4xl">
         {critique.source === "url" && critique.sourceUrl

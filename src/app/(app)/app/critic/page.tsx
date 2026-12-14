@@ -3,11 +3,14 @@ import type { Metadata } from "next";
 import Notice from "@/components/Notice";
 import CritiqueForm from "@/components/critic/CritiqueForm";
 import CritiqueList from "@/components/critic/CritiqueList";
+import OpenItemWorkspace from "@/components/team/OpenItemWorkspace";
+import TeamPlanNotice from "@/components/team/TeamPlanNotice";
 import { critic } from "@/content/app";
 import { canUseAi } from "@/lib/ai/access";
 import { getPayment } from "@/lib/billing/credits";
 import { listProjects, listRecentCritiques } from "@/lib/critic/queries";
 import { requireSession } from "@/lib/session";
+import { getWorkspace, workspaceOfProject } from "@/lib/workspaces";
 
 export const metadata: Metadata = { title: critic.title };
 
@@ -17,25 +20,34 @@ export default async function CriticPage({
   searchParams: Promise<{ project?: string }>;
 }) {
   const { user } = await requireSession("/app/critic");
-  const [{ project }, projectRows, recent] = await Promise.all([
-    searchParams,
-    listProjects(user.id),
-    listRecentCritiques(user.id),
+  const { project } = await searchParams;
+  const workspace =
+    (project && (await workspaceOfProject(user.id, project))) ||
+    (await getWorkspace());
+  const allowed = canUseAi(user.email);
+  const [projectRows, recent, payment] = await Promise.all([
+    listProjects(workspace),
+    listRecentCritiques(workspace),
+    allowed ? getPayment(workspace) : null,
   ]);
-  const payment = canUseAi(user.email) && (await getPayment(user.id));
 
   return (
     <section>
+      <OpenItemWorkspace teamId={workspace.teamId} />
       <h1 className="text-3xl font-medium md:text-4xl">{critic.title}</h1>
       <p className="mt-3 max-w-2xl text-slate-300">{critic.body}</p>
 
       <div className="mt-8 max-w-3xl">
         {payment ? (
           <CritiqueForm
+            key={workspace.teamId}
+            teamId={workspace.teamId}
             projects={projectRows.map(({ id, name }) => ({ id, name }))}
             defaultProjectId={project}
             payment={payment}
           />
+        ) : allowed ? (
+          <TeamPlanNotice role={workspace.role} />
         ) : (
           <Notice>{critic.closed}</Notice>
         )}
@@ -45,7 +57,10 @@ export default async function CriticPage({
         <div className="mt-12 max-w-3xl">
           <h2 className="text-xl font-medium">Recent Critiques</h2>
           <div className="mt-4">
-            <CritiqueList items={recent} />
+            <CritiqueList
+              items={recent}
+              showAuthor={workspace.teamId !== null}
+            />
           </div>
         </div>
       )}

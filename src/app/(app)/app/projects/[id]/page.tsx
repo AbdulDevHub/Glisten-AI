@@ -6,9 +6,13 @@ import clsx from "clsx";
 import CritiqueList from "@/components/critic/CritiqueList";
 import { buttonClass, scoreTone } from "@/components/critic/styles";
 import GenerationList from "@/components/generator/GenerationList";
+import MoveToTeam from "@/components/team/MoveToTeam";
+import OpenItemWorkspace from "@/components/team/OpenItemWorkspace";
+import { canUseAi } from "@/lib/ai/access";
 import { getProject } from "@/lib/critic/queries";
-import { listGenerations } from "@/lib/generator/queries";
+import { listProjectGenerations } from "@/lib/generator/queries";
 import { requireSession } from "@/lib/session";
+import { listTeams } from "@/lib/workspaces";
 
 export const metadata: Metadata = { title: "Project" };
 
@@ -21,9 +25,11 @@ export default async function ProjectPage({
   const { user } = await requireSession(`/app/projects/${id}`);
   const [project, generations] = await Promise.all([
     getProject(id, user.id),
-    listGenerations(user.id, { projectId: id, limit: 50 }),
+    listProjectGenerations(id, user.id),
   ]);
   if (!project) notFound();
+  const inTeam = project.organizationId !== null;
+  const teams = inTeam || !canUseAi(user.email) ? [] : await listTeams(user.id);
 
   const scored = project.critiques.filter(
     (c) => c.status === "done" && c.score !== null,
@@ -37,6 +43,7 @@ export default async function ProjectPage({
 
   return (
     <section>
+      <OpenItemWorkspace teamId={project.organizationId} />
       <p className="text-sm text-slate-400">
         <Link
           href="/app/projects"
@@ -86,6 +93,7 @@ export default async function ProjectPage({
             <CritiqueList
               items={project.critiques}
               showProject={false}
+              showAuthor={inTeam}
               numbered
             />
           ) : (
@@ -98,7 +106,11 @@ export default async function ProjectPage({
         <h2 className="text-xl font-medium">Generations</h2>
         <div className="mt-4">
           {generations.length > 0 ? (
-            <GenerationList items={generations} showProject={false} />
+            <GenerationList
+              items={generations}
+              showProject={false}
+              showAuthor={inTeam}
+            />
           ) : (
             <p className="text-slate-400">
               No generated components in this project yet.
@@ -106,6 +118,8 @@ export default async function ProjectPage({
           )}
         </div>
       </div>
+
+      {teams.length > 0 && <MoveToTeam projectId={project.id} teams={teams} />}
     </section>
   );
 }

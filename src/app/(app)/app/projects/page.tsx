@@ -6,6 +6,7 @@ import { buttonClass, cardClass } from "@/components/critic/styles";
 import { projects as copy } from "@/content/app";
 import { listProjects } from "@/lib/critic/queries";
 import { requireSession } from "@/lib/session";
+import { getWorkspace } from "@/lib/workspaces";
 
 export const metadata: Metadata = { title: copy.title };
 
@@ -15,8 +16,8 @@ function countLabel(count: number, noun: string) {
 }
 
 export default async function ProjectsPage() {
-  const { user } = await requireSession("/app/projects");
-  const rows = await listProjects(user.id);
+  await requireSession("/app/projects");
+  const rows = await listProjects(await getWorkspace());
 
   return (
     <section>

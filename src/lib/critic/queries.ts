@@ -1,10 +1,19 @@
 import "server-only";
 
-import { and, asc, countDistinct, desc, eq } from "drizzle-orm";
+import { and, asc, countDistinct, desc, eq, inArray } from "drizzle-orm";
 
 import { db, schema } from "@/lib/db";
+import {
+  canOpen,
+  inWorkspace,
+  projectIds,
+  type Workspace,
+} from "@/lib/workspaces";
 
-/** Read helpers for the critic. Every query is scoped to the owner. */
+/**
+ * Read helpers for the critic. Lists show one workspace; a single item opens
+ * for anyone who may open its project.
+ */
 
 /** A run older than this outlived the route's 300 s limit and was killed. */
 const STALE_AFTER_MS = 6 * 60 * 1000;
@@ -25,7 +34,7 @@ function settle<
   };
 }
 
-export async function listProjects(userId: string) {
+export async function listProjects(workspace: Workspace) {
   return db
     .select({
       id: schema.project.id,
@@ -40,40 +49,51 @@ export async function listProjects(userId: string) {
       schema.generation,
       eq(schema.generation.projectId, schema.project.id),
     )
-    .where(eq(schema.project.userId, userId))
+    .where(inWorkspace(workspace))
     .groupBy(schema.project.id)
     .orderBy(desc(schema.project.updatedAt));
 }
 
 export async function getProject(id: string, userId: string) {
   const project = await db.query.project.findFirst({
-    where: and(eq(schema.project.id, id), eq(schema.project.userId, userId)),
+    where: and(eq(schema.project.id, id), canOpen(userId)),
     with: {
       critiques: {
         orderBy: desc(schema.critique.createdAt),
         columns: { issues: false },
+        with: { user: { columns: { name: true, email: true } } },
       },
     },
   });
   return project && { ...project, critiques: project.critiques.map(settle) };
 }
 
-export async function listRecentCritiques(userId: string, limit = 8) {
+export async function listRecentCritiques(workspace: Workspace, limit = 8) {
   const rows = await db.query.critique.findMany({
-    where: eq(schema.critique.userId, userId),
+    where: inArray(
+      schema.critique.projectId,
+      projectIds(inWorkspace(workspace)),
+    ),
     orderBy: desc(schema.critique.createdAt),
     limit,
     columns: { issues: false },
-    with: { project: { columns: { id: true, name: true } } },
+    with: {
+      project: { columns: { id: true, name: true } },
+      user: { columns: { name: true, email: true } },
+    },
   });
   return rows.map(settle);
 }
 
 export async function getCritique(id: string, userId: string) {
   const row = await db.query.critique.findFirst({
-    where: and(eq(schema.critique.id, id), eq(schema.critique.userId, userId)),
+    where: and(
+      eq(schema.critique.id, id),
+      inArray(schema.critique.projectId, projectIds(canOpen(userId))),
+    ),
     with: {
-      project: { columns: { id: true, name: true } },
+      project: { columns: { id: true, name: true, organizationId: true } },
+      user: { columns: { name: true, email: true } },
       images: { orderBy: asc(schema.critiqueImage.position) },
     },
   });
@@ -92,7 +112,10 @@ export async function getImageForUser(id: string, userId: string) {
       eq(schema.critique.id, schema.critiqueImage.critiqueId),
     )
     .where(
-      and(eq(schema.critiqueImage.id, id), eq(schema.critique.userId, userId)),
+      and(
+        eq(schema.critiqueImage.id, id),
+        inArray(schema.critique.projectId, projectIds(canOpen(userId))),
+      ),
     )
     .limit(1);
   return row;
