@@ -4,7 +4,8 @@ import Notice from "@/components/Notice";
 import CritiqueForm from "@/components/critic/CritiqueForm";
 import CritiqueList from "@/components/critic/CritiqueList";
 import { critic } from "@/content/app";
-import { canUseHostedAi } from "@/lib/ai/access";
+import { canUseAi } from "@/lib/ai/access";
+import { getPayment } from "@/lib/billing/credits";
 import { listProjects, listRecentCritiques } from "@/lib/critic/queries";
 import { requireSession } from "@/lib/session";
 
@@ -21,7 +22,7 @@ export default async function CriticPage({
     listProjects(user.id),
     listRecentCritiques(user.id),
   ]);
-  const allowed = canUseHostedAi(user.email);
+  const payment = canUseAi(user.email) && (await getPayment(user.id));
 
   return (
     <section>
@@ -29,10 +30,11 @@ export default async function CriticPage({
       <p className="mt-3 max-w-2xl text-slate-300">{critic.body}</p>
 
       <div className="mt-8 max-w-3xl">
-        {allowed ? (
+        {payment ? (
           <CritiqueForm
             projects={projectRows.map(({ id, name }) => ({ id, name }))}
             defaultProjectId={project}
+            payment={payment}
           />
         ) : (
           <Notice>{critic.closed}</Notice>

@@ -24,12 +24,17 @@ Add a section when a new non-trivial SDK is adopted.
 - Structured output: `output_config: { format: {...} }` (not `output_format`). No assistant prefill (400). Forced `tool_choice` any/tool → 400.
 - Stream long outputs (`client.messages.stream(...)`, `.finalMessage()`). Check `stop_reason === "refusal"` before reading content.
 - Server-side fallbacks on hosted calls: beta `server-side-fallback-2026-07-01` + `fallbacks: "default"`.
+- Given an `apiKey`, the client ignores credentials in the environment; it sends the key as `Authorization: Bearer`. Never cache a client made with someone's own key.
 - Typed errors (`Anthropic.RateLimitError`, `AuthenticationError`, …): an AuthenticationError on a BYOK call means the user's key is bad, so tell them.
 
-## OpenAI (`openai`, planned, BYOK only)
-- Only reached through the provider adapter in `src/lib/ai`; prompts and output schemas are shared with the Claude path.
+## OpenAI (`openai`, own keys only)
+- Only reached through `src/lib/ai/openai.ts`; prompts and output schemas are shared with the Claude path. Responses API with `store: false`. Models: `gpt-6.2-sol`, `gpt-6.3-astra` (Max quality).
+- Use `responses.create`, not `responses.parse`: parse throws on a cut-off answer before its status can be read.
+- Local stand-in tests: set `ANTHROPIC_BASE_URL` and `OPENAI_BASE_URL` to a fake server.
 
-## Stripe (planned)
+## Stripe (`stripe`)
+- The SDK pins the API version. A subscription's period end is on its items, and an invoice's subscription is at `parent.subscription_details.subscription`.
+- Prices are found by lookup key, and the portal settings by `metadata.app = "glisten"`. Webhook events needed: `checkout.session.completed`, `checkout.session.async_payment_succeeded`, `invoice.paid`, `customer.subscription.created`, `.updated`, `.deleted`, `charge.refunded`.
 - Test mode only until the user says otherwise. Verify webhook signatures on the raw body. Credits are granted from `invoice.paid`, never from the redirect after checkout.
 
 ## Better Auth + Drizzle (planned)

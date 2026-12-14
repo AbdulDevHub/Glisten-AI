@@ -3,7 +3,12 @@ import "server-only";
 import { eq } from "drizzle-orm";
 
 import { AiError } from "@/lib/ai/errors";
-import { aiModel } from "@/lib/ai/models";
+import { resolveRunner, type Runner } from "@/lib/ai/runner";
+import {
+  holdCredits,
+  settleUsage,
+  type TokenCount,
+} from "@/lib/billing/credits";
 import { CaptureError, captureUrl } from "@/lib/critic/capture";
 import { reviewImages } from "@/lib/critic/review";
 import { storeImage } from "@/lib/critic/storage";
@@ -20,12 +25,42 @@ export type CritiqueInput = {
   { source: "upload"; image: CapturedImage } | { source: "url"; url: string }
 );
 
+type Review = { model: string; tokens?: TokenCount };
+
 /**
- * Runs one critique end to end: project → critique row (running) → capture
- * → store images → Claude → done/failed. Returns the critique id; failures
- * are saved on the row so the result page can show them.
+ * Runs one critique and returns its id. Credits are taken first (an InputError
+ * means none were) and given back unless the critique finishes.
  */
 export async function runCritique(input: CritiqueInput) {
+  const critiqueId = crypto.randomUUID();
+  const runner = await resolveRunner(input.userId, input.maxQuality);
+  const usageId = await holdCredits({
+    userId: input.userId,
+    action: "critique",
+    runId: critiqueId,
+    maxQuality: input.maxQuality,
+    source: runner.source,
+    model: runner.model,
+  });
+  let review: Review | undefined;
+  try {
+    review = await critique(critiqueId, input, runner);
+  } finally {
+    await settleUsage(usageId, review ? "kept" : "refunded", review);
+  }
+  return critiqueId;
+}
+
+/**
+ * Project → critique row (running) → capture → store images → AI → done or
+ * failed. Failures are saved on the row so the result page can show them, and
+ * return undefined.
+ */
+async function critique(
+  critiqueId: string,
+  input: CritiqueInput,
+  runner: Runner,
+): Promise<Review | undefined> {
   const projectId = await resolveProject({
     userId: input.userId,
     projectId: input.projectId,
@@ -33,16 +68,14 @@ export async function runCritique(input: CritiqueInput) {
     fallbackName:
       input.source === "url" ? new URL(input.url).hostname : "Untitled design",
   });
-  const model = aiModel(input.maxQuality);
 
-  const critiqueId = crypto.randomUUID();
   await db.insert(schema.critique).values({
     id: critiqueId,
     projectId,
     userId: input.userId,
     source: input.source,
     sourceUrl: input.source === "url" ? input.url : null,
-    model,
+    model: runner.model,
   });
   await db
     .update(schema.project)
@@ -74,8 +107,8 @@ export async function runCritique(input: CritiqueInput) {
       }),
     );
 
-    const { output, model: servedBy } = await reviewImages(images, {
-      maxQuality: input.maxQuality,
+    const { output, model, tokens } = await reviewImages(images, {
+      runner,
       pageUrl: input.source === "url" ? input.url : undefined,
     });
 
@@ -83,12 +116,13 @@ export async function runCritique(input: CritiqueInput) {
       .update(schema.critique)
       .set({
         status: "done",
-        model: servedBy,
+        model,
         score: output.score,
         summary: output.summary,
         issues: output.issues,
       })
       .where(eq(schema.critique.id, critiqueId));
+    return { model, tokens };
   } catch (error) {
     const known = error instanceof CaptureError || error instanceof AiError;
     if (!known) console.error("[critic] run failed:", error);
@@ -102,6 +136,4 @@ export async function runCritique(input: CritiqueInput) {
       })
       .where(eq(schema.critique.id, critiqueId));
   }
-
-  return critiqueId;
 }

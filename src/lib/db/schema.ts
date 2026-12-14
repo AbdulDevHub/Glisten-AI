@@ -1,16 +1,19 @@
-import { relations } from "drizzle-orm";
+import { relations, sql } from "drizzle-orm";
 import {
   boolean,
+  check,
   index,
   integer,
   jsonb,
   pgTable,
+  primaryKey,
   text,
   timestamp,
   uniqueIndex,
 } from "drizzle-orm/pg-core";
 
-// Relative path: drizzle-kit loads this file without the `@/` alias.
+// Relative paths: drizzle-kit loads this file without the `@/` alias.
+import type { Allocation } from "../billing/costs";
 import type { CritiqueIssue } from "../critic/types";
 
 /*
@@ -209,6 +212,127 @@ export const generationVersion = pgTable(
     ),
   ],
 );
+
+/*
+ * Phase 6: billing and own API keys. `livemode` separates Stripe's test mode
+ * from real payments, so test credits can't be spent once Stripe is live.
+ */
+
+export const billingCustomer = pgTable(
+  "billing_customer",
+  {
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    livemode: boolean("livemode").notNull(),
+    stripeCustomerId: text("stripe_customer_id").notNull().unique(),
+    createdAt: createdAt(),
+  },
+  (table) => [primaryKey({ columns: [table.userId, table.livemode] })],
+);
+
+export const subscription = pgTable(
+  "subscription",
+  {
+    /** Stripe's subscription ID. */
+    id: text("id").primaryKey(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    livemode: boolean("livemode").notNull(),
+    plan: text("plan", { enum: ["pro"] }).notNull(),
+    /** Stripe's status, such as active, past_due or canceled. */
+    status: text("status").notNull(),
+    periodEnd: timestamp("period_end").notNull(),
+    cancelAtPeriodEnd: boolean("cancel_at_period_end").notNull(),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (table) => [index("subscription_user_id_idx").on(table.userId)],
+);
+
+/** Credits someone received: a month of a plan, or a top-up pack. */
+export const creditGrant = pgTable(
+  "credit_grant",
+  {
+    id: text("id").primaryKey(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    livemode: boolean("livemode").notNull(),
+    kind: text("kind", { enum: ["plan", "topup"] }).notNull(),
+    amount: integer("amount").notNull(),
+    remaining: integer("remaining").notNull(),
+    /** Null means the credits don't expire. */
+    expiresAt: timestamp("expires_at"),
+    /** The paid invoice or checkout; unique, so a payment grants once. */
+    stripeRef: text("stripe_ref").notNull().unique(),
+    paymentIntentId: text("payment_intent_id"),
+    createdAt: createdAt(),
+  },
+  (table) => [
+    index("credit_grant_user_id_idx").on(table.userId),
+    check("credit_grant_remaining_check", sql`${table.remaining} >= 0`),
+  ],
+);
+
+/** One row per AI run, hosted or on someone's own key. */
+export const usage = pgTable(
+  "usage",
+  {
+    id: text("id").primaryKey(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    action: text("action", {
+      enum: ["critique", "generate", "tweak"],
+    }).notNull(),
+    /** The critique or generation version it paid for. */
+    runId: text("run_id").notNull(),
+    source: text("source", {
+      enum: ["credits", "anthropic", "openai"],
+    }).notNull(),
+    credits: integer("credits").notNull(),
+    /** Which grants paid, so a refund goes back to the same ones. */
+    allocations: jsonb("allocations").$type<Allocation[]>().notNull(),
+    /** Held while running, then kept (charged) or refunded. */
+    status: text("status", { enum: ["held", "kept", "refunded"] })
+      .default("held")
+      .notNull(),
+    model: text("model").notNull(),
+    inputTokens: integer("input_tokens"),
+    outputTokens: integer("output_tokens"),
+    createdAt: createdAt(),
+  },
+  (table) => [
+    index("usage_user_id_created_at_idx").on(table.userId, table.createdAt),
+  ],
+);
+
+/** People's own provider keys, encrypted (see src/lib/keys). */
+export const apiKey = pgTable(
+  "api_key",
+  {
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    provider: text("provider", { enum: ["anthropic", "openai"] }).notNull(),
+    encryptedKey: text("encrypted_key").notNull(),
+    lastFour: text("last_four").notNull(),
+    createdAt: createdAt(),
+  },
+  (table) => [primaryKey({ columns: [table.userId, table.provider] })],
+);
+
+export const userSettings = pgTable("user_settings", {
+  userId: text("user_id")
+    .primaryKey()
+    .references(() => user.id, { onDelete: "cascade" }),
+  /** What pays for runs: hosted credits or one of the person's own keys. */
+  runWith: text("run_with", { enum: ["credits", "anthropic", "openai"] })
+    .default("credits")
+    .notNull(),
+});
 
 export const userRelations = relations(user, ({ many }) => ({
   sessions: many(session),

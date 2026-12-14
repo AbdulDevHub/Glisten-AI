@@ -1,7 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 
 import { auth } from "@/lib/auth";
-import { canUseHostedAi } from "@/lib/ai/access";
+import { canUseAi } from "@/lib/ai/access";
 import { assertPublicUrl, CaptureError } from "@/lib/critic/capture";
 import { runCritique } from "@/lib/critic/run";
 import { blobConfigured } from "@/lib/critic/storage";
@@ -19,8 +19,8 @@ function fail(status: number, error: string) {
 export async function POST(request: NextRequest) {
   const session = await auth.api.getSession({ headers: request.headers });
   if (!session) return fail(401, "Sign in to run a critique.");
-  if (!canUseHostedAi(session.user.email)) {
-    return fail(403, "Hosted critiques aren't open yet.");
+  if (!canUseAi(session.user.email)) {
+    return fail(403, "The critic isn't open yet.");
   }
   if (!blobConfigured()) {
     return fail(
@@ -57,9 +57,8 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ critiqueId });
   } catch (error) {
     if (error instanceof UploadError) return fail(error.status, error.message);
-    if (error instanceof CaptureError || error instanceof InputError) {
-      return fail(400, error.message);
-    }
+    if (error instanceof InputError) return fail(error.status, error.message);
+    if (error instanceof CaptureError) return fail(400, error.message);
     console.error("[critic] request failed:", error);
     return fail(500, "Something went wrong on our side. Try again.");
   }

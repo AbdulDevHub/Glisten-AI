@@ -4,6 +4,10 @@ import { useEffect, useId, useState } from "react";
 import { useRouter } from "next/navigation";
 import clsx from "clsx";
 
+import RunCost, {
+  maxQualityHint,
+  type Payment,
+} from "@/components/billing/RunCost";
 import { buttonClass, cardClass, inputClass } from "@/components/critic/styles";
 import { MAX_PROMPT } from "@/lib/generator/limits";
 import {
@@ -29,10 +33,12 @@ export default function GeneratorForm({
   projects,
   defaultProjectId,
   critique,
+  payment,
 }: {
   projects: { id: string; name: string }[];
   defaultProjectId?: string;
   critique?: SourceCritique;
+  payment: Payment;
 }) {
   const router = useRouter();
   const ids = useId();
@@ -233,19 +239,17 @@ export default function GeneratorForm({
         <span>
           <span className="text-white">Max quality</span>
           <span className="block text-sm text-slate-400">
-            Uses Claude Opus instead of Sonnet. Slower, and will cost twice as
-            much once billing launches.
+            {maxQualityHint(payment)}
           </span>
         </span>
       </label>
 
-      <button
-        type="submit"
-        disabled={sending}
-        className={clsx(buttonClass, "justify-self-start")}
-      >
-        {sending ? "Starting…" : critique ? "Fix with AI" : "Generate"}
-      </button>
+      <div className="flex flex-wrap items-center gap-4">
+        <button type="submit" disabled={sending} className={buttonClass}>
+          {sending ? "Starting…" : critique ? "Fix with AI" : "Generate"}
+        </button>
+        <RunCost payment={payment} action="generate" maxQuality={maxQuality} />
+      </div>
 
       {error && (
         <p role="alert" className="text-red-300">

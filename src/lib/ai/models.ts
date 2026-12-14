@@ -4,6 +4,12 @@ export const MODELS = {
   max: "claude-opus-5-5",
 } as const;
 
+/** For people's own OpenAI keys; hosted runs never use OpenAI. */
+export const OPENAI_MODELS = {
+  standard: "gpt-6.2-sol",
+  max: "gpt-6.3-astra",
+} as const;
+
 /**
  * Development-only stand-in for Claude, so the AI features can be tested on
  * Gemini's free tier. Google may use free-tier input to improve its products,
@@ -20,15 +26,11 @@ export function geminiStandsIn() {
   );
 }
 
-/** The model a run will use. */
-export function aiModel(maxQuality: boolean) {
-  if (geminiStandsIn()) return GEMINI_TEST_MODEL;
-  return maxQuality ? MODELS.max : MODELS.standard;
-}
-
 const modelNames: Record<string, string> = {
   [MODELS.standard]: "Claude Sonnet",
   [MODELS.max]: "Claude Opus",
+  [OPENAI_MODELS.standard]: "GPT-6.2 Sol",
+  [OPENAI_MODELS.max]: "GPT-6.3 Astra",
   [GEMINI_TEST_MODEL]: "Gemini Flash (test run)",
 };
 

@@ -20,9 +20,8 @@ export default async function SettingsPage() {
   ];
 
   return (
-    <section>
-      <h1 className="text-3xl font-medium md:text-4xl">Settings</h1>
-      <dl className="mt-8 max-w-2xl divide-y divide-slate-100/10 rounded-xl border border-blue-100/15 bg-slate-950/60">
+    <>
+      <dl className="divide-y divide-slate-100/10 rounded-xl border border-blue-100/15 bg-slate-950/60">
         {rows.map((row) => (
           <div
             key={row.label}
@@ -33,10 +32,7 @@ export default async function SettingsPage() {
           </div>
         ))}
       </dl>
-      <p className="mt-6 max-w-2xl text-sm text-slate-400">
-        Billing, API keys and team settings arrive in later updates.
-      </p>
       <SignOutButton className="mt-6" />
-    </section>
+    </>
   );
 }

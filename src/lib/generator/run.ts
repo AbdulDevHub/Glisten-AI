@@ -3,8 +3,15 @@ import "server-only";
 import { and, eq } from "drizzle-orm";
 
 import { AiError } from "@/lib/ai/errors";
-import { aiModel } from "@/lib/ai/models";
+import { MODELS } from "@/lib/ai/models";
+import { resolveRunner, type Runner } from "@/lib/ai/runner";
 import { streamText, type AiPart, type ImageType } from "@/lib/ai/stream";
+import {
+  assertCanPay,
+  holdCredits,
+  settleUsage,
+  type TokenCount,
+} from "@/lib/billing/credits";
 import { getCritique } from "@/lib/critic/queries";
 import { readImage, storeImage } from "@/lib/critic/storage";
 import type { CapturedImage } from "@/lib/critic/types";
@@ -19,6 +26,13 @@ const RUN_TIMEOUT_MS = 270_000;
 
 type Version = GenerationDetail["versions"][number];
 
+/**
+ * A queued version's model only records the requested quality. Starting it
+ * (claimVersion) replaces that with the model that really runs.
+ */
+const requestedModel = (maxQuality: boolean) =>
+  maxQuality ? MODELS.max : MODELS.standard;
+
 /** Saves a new generation with version 1 queued; runVersion then builds it. */
 export async function createGeneration(input: {
   userId: string;
@@ -29,6 +43,9 @@ export async function createGeneration(input: {
   critiqueId?: string;
   reference?: CapturedImage | null;
 }) {
+  const { source } = await resolveRunner(input.userId, input.maxQuality);
+  await assertCanPay(input.userId, "generate", input.maxQuality, source);
+
   const critique = input.critiqueId
     ? await getCritique(input.critiqueId, input.userId)
     : undefined;
@@ -69,7 +86,7 @@ export async function createGeneration(input: {
       number: 1,
       prompt: input.prompt,
       status: "queued",
-      model: aiModel(input.maxQuality),
+      model: requestedModel(input.maxQuality),
       referencePathname,
     });
     await tx
@@ -98,6 +115,13 @@ export async function createVersion(input: {
     if (!base?.code)
       throw new InputError("That version has no code to change.");
   }
+  const { source } = await resolveRunner(input.userId, input.maxQuality);
+  await assertCanPay(
+    input.userId,
+    input.baseNumber === null ? "generate" : "tweak",
+    input.maxQuality,
+    source,
+  );
 
   // A version whose start failed is still queued; this one replaces it.
   await db
@@ -122,7 +146,7 @@ export async function createVersion(input: {
       baseNumber: input.baseNumber,
       prompt: input.prompt,
       status: "queued",
-      model: aiModel(input.maxQuality),
+      model: requestedModel(input.maxQuality),
       // A retry from scratch keeps the first request's reference image.
       referencePathname:
         input.baseNumber === null ? versions[0]?.referencePathname : null,
@@ -145,7 +169,10 @@ function busy() {
   return new InputError("Wait for the current version to finish first.", 409);
 }
 
-/** Takes a queued version, once: a second request for it gets null. */
+/**
+ * Takes a queued version, once (a second request for it gets null), and the
+ * credits for it. Without enough credits the version fails with an InputError.
+ */
 export async function claimVersion(
   generationId: string,
   number: number,
@@ -165,7 +192,37 @@ export async function claimVersion(
       ),
     )
     .returning({ id: schema.generationVersion.id });
-  return claimed ? { generation, version } : null;
+  if (!claimed) return null;
+
+  try {
+    const maxQuality = version.model === requestedModel(true);
+    const runner = await resolveRunner(userId, maxQuality);
+    await db
+      .update(schema.generationVersion)
+      .set({ model: runner.model })
+      .where(eq(schema.generationVersion.id, version.id));
+    const usageId = await holdCredits({
+      userId,
+      action: version.baseNumber === null ? "generate" : "tweak",
+      runId: version.id,
+      maxQuality,
+      source: runner.source,
+      model: runner.model,
+    });
+    return { generation, version, runner, usageId };
+  } catch (error) {
+    await db
+      .update(schema.generationVersion)
+      .set({
+        status: "failed",
+        error:
+          error instanceof InputError
+            ? error.message
+            : "Something went wrong on our side. Try again.",
+      })
+      .where(eq(schema.generationVersion.id, version.id));
+    throw error;
+  }
 }
 
 export type RunEvent =
@@ -174,9 +231,22 @@ export type RunEvent =
   | { type: "error"; message: string }
   | { type: "stopped" };
 
-/** Builds a claimed version, streaming its text and saving how it ended. */
+/**
+ * Builds a claimed version, streaming its text and saving how it ended. It's
+ * charged when it finishes, or when it's stopped after code has appeared.
+ */
 export async function* runVersion(
-  { generation, version }: { generation: GenerationDetail; version: Version },
+  {
+    generation,
+    version,
+    runner,
+    usageId,
+  }: {
+    generation: GenerationDetail;
+    version: Version;
+    runner: Runner;
+    usageId: string;
+  },
   stopped: AbortSignal,
 ): AsyncGenerator<RunEvent> {
   const save = (
@@ -197,14 +267,16 @@ export async function* runVersion(
       console.error("[generator] couldn't save the ending:", error),
     );
   let reply = "";
+  let tokens: TokenCount | undefined;
   try {
     const parts = await buildParts(generation, version);
     stopped.throwIfAborted();
     for await (const text of streamText({
-      model: version.model,
+      runner,
       system: SYSTEM_PROMPT,
       parts,
       signal: AbortSignal.any([stopped, timeout]),
+      onTokens: (count) => (tokens = count),
     })) {
       reply += text;
       yield { type: "delta", text };
@@ -220,10 +292,13 @@ export async function* runVersion(
       );
     }
     await save({ status: "done", reply: note, code });
+    await settleUsage(usageId, "kept", { tokens });
     yield { type: "done", note, code };
   } catch (error) {
     if (stopped.aborted) {
       await saveEnding({ status: "stopped" });
+      const charged = parseReply(reply).code !== "";
+      await settleUsage(usageId, charged ? "kept" : "refunded", { tokens });
       yield { type: "stopped" };
       return;
     }
@@ -236,6 +311,7 @@ export async function* runVersion(
       console.error("[generator] run failed:", error);
     }
     await saveEnding({ status: "failed", error: message });
+    await settleUsage(usageId, "refunded", { tokens });
     yield { type: "error", message };
   }
 }

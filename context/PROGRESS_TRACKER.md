@@ -9,29 +9,37 @@ When old log entries stop being useful, fold them into "Earlier history" instead
 ## Current state
 
 - **Phase 2 merged** (PR #6) and live at https://glisten-ai-dark.vercel.app.
-- **Phase 5 (generator) built** on branch `phase-5-generator`: a prompt, a reference image or a critique ("Fix with AI") → one streamed React + Tailwind TSX file → sealed live preview (desktop, phone, full screen) → chat tweaks from any version → TSX and HTML downloads. New tables `generation`, `generation_version` (migration `0002` applied to Neon). Pages: `/app/generator`, `/app/generator/[id]`; projects and the dashboard list generations. How it works: `context/ARCHITECTURE.md`.
+- **Phase 6 (billing, credits, own API keys) built** on branch `phase-6-billing`, in Stripe's test mode: Pro ($12, 200 credits a month), 100-credit top-ups for $10, Stripe's billing portal, a credit ledger with refunds, encrypted Claude/OpenAI keys and a "Run With" setting. New tables `billing_customer`, `subscription`, `credit_grant`, `usage`, `api_key`, `user_settings` (migration `0003` applied to Neon). Pages: `/app/settings/keys`, `/app/settings/billing`. How it works: `context/ARCHITECTURE.md`.
+- **Phase 5 (generator) merged** (PR #9): a prompt, a reference image or a critique ("Fix with AI") → one streamed React + Tailwind TSX file → sealed live preview (desktop, phone, full screen) → chat tweaks from any version → TSX and HTML downloads. New tables `generation`, `generation_version` (migration `0002` applied to Neon). Pages: `/app/generator`, `/app/generator/[id]`; projects and the dashboard list generations. How it works: `context/ARCHITECTURE.md`.
 - **Phase 4 (critic) merged** (PR #8): screenshot upload/paste/drop or a public URL (headless Chromium captures 1440 px desktop + 390 px mobile, up to 2 screens tall) → Claude (`claude-sonnet-5-5`, Opus 5.5 for Max quality; structured output via zod, server-side refusal fallback) → score, summary and pinned issues saved to a project. Images live in a **private** Vercel Blob store and are served only through `/api/critic/image/[id]` after an ownership check. New tables `project`, `critique`, `critique_image` (migration `0001` applied to Neon). Pages: `/app/critic`, `/app/critic/[id]`, `/app/projects`, `/app/projects/[id]` (version history), dashboard lists recent critiques.
-- **Access gate (user's choice):** only emails in `CRITIC_ALLOWED_EMAILS` can use the critic or the generator; no credit ledger until phase 6 (billing). Others see a Notice.
+- **Access gate (user's choice):** until launch, only emails in `CRITIC_ALLOWED_EMAILS` can run the tools (on credits or their own key) or check out. Others see a Notice. Approved people need credits too: subscribe with Stripe's test card 4242 4242 4242 4242.
 - **Phase 3 merged** (PR #7): self-hosted Better Auth 1.7 + Drizzle on Neon. Magic-link sign-in (link printed to the dev server console when `RESEND_API_KEY` is unset; in production it answers "not connected yet"), GitHub/Google buttons appear only when their env vars are set. Migration `drizzle/0000_*.sql` applied to Neon (tables: user, session, account, verification).
 - Marketing pages moved into `src/app/(marketing)` (URLs unchanged; homepage pixel diff vs production ≤0.01%). New `/sign-in` and protected `/app` shell (dashboard, placeholder projects/critic/generator, settings). "Get Started" now points to `/sign-in`.
 - Still placeholder: hero/bento/showcase images and the agency use-case image (phase 8). The 404 page now has no header/footer since the root layout lost the site chrome (phase 8 adds error pages).
 
 ## In progress
 
-- **Phase 5 tested end to end on 2026-12-13 with Gemini (free tier).** Remaining:
-  1. User merges the phase 5 PR.
-  2. Once `ANTHROPIC_API_KEY` exists: one upload critique, one URL critique, one generation and one Stop on Claude. Neither Claude request path has ever run for real, and cancelling on Vercel (`supportsCancellation`) is untested until then.
-- The changelog doesn't list the critic or generator yet: it only covers things open to visitors. Add both when billing opens them.
+- **Phase 6 tested end to end on 2026-12-13** (Stripe test mode, Gemini for hosted runs, stand-in servers for own keys). Remaining:
+  1. User merges the phase 6 PR, then sets up the live site (next steps, item 1).
+  2. One run on a real OpenAI key, and one on a real Claude key: own-key runs have only met stand-in servers.
+  3. Once `ANTHROPIC_API_KEY` exists: one upload critique, one URL critique, one generation and one Stop on Claude. Neither Claude request path has ever run for real, and cancelling on Vercel (`supportsCancellation`) is untested until then.
+- The changelog doesn't list the critic or generator yet: it only covers things open to visitors. Add both, and billing, at launch.
 - Open review findings, accepted for now (owner-only access): DNS rebinding can still beat `assertPublicUrl`, since Chromium re-resolves the host. Upload width/height and MIME type are trusted from the browser. A failed run leaves its blobs behind. There are no unit tests for `isPrivateAddress` yet.
 
 ## Next steps
 
-1. **User to-do (phase 4):** when buying API credits, add `ANTHROPIC_API_KEY` (with a Console spend limit) to `.env.local` and Vercel, and make sure `CRITIC_ALLOWED_EMAILS` is set in Vercel. The private Blob store and `GEMINI_API_KEY` are set up locally (2026-12-13). Hosted critiques on the live site stay off until the Anthropic key exists.
-2. **User to-do:** add `RESEND_API_KEY` in Vercel for production magic links (`onboarding@resend.dev` only delivers to the Resend account owner until a domain is verified). The 4 auth/DB vars were added on 2026-11-19.
-3. **User to-do:** create GitHub and Google OAuth apps (callbacks `<site>/api/auth/callback/github` and `/google`) and add their IDs/secrets locally and in Vercel. Reset the Neon password (it was pasted in chat on 2026-11-17).
-4. **User to-do (from phase 2):** read the legal pages and sign off the refund numbers.
-5. Phase 6 (billing, credits, own API keys) on a new branch after phase 5 merges. It must add the credit ledger (debit before the call, refund on failure) and replace the email allowlist. Debit generations in `claimVersion`'s step, and decide what a stopped version costs.
-6. **SEO, at launch (phase 8; parked 2026-12-12 while the site is a work in progress):** the live homepage has no canonical link, `og:image` or JSON-LD, and its title is only "Glisten.AI". `robots.txt` and the sitemap already work. Fix those first, then **user to-do:** add the site to Google Search Console and submit `/sitemap.xml`.
+1. **User to-do (phase 6, live site):** add `STRIPE_SECRET_KEY` (test) and `KEY_ENCRYPTION_SECRET` (same value as `.env.local`, since both use one database) in Vercel. In Stripe's test dashboard, add a webhook for `https://glisten-ai-dark.vercel.app/api/stripe/webhook` with the events listed in `context/LIBRARY_DOCS.md`, and put its signing secret in Vercel as `STRIPE_WEBHOOK_SECRET`. Set the business name in Stripe (the portal shows "New Business").
+2. **User to-do (phase 4):** when buying API credits, add `ANTHROPIC_API_KEY` (with a Console spend limit) to `.env.local` and Vercel, and make sure `CRITIC_ALLOWED_EMAILS` is set in Vercel. The private Blob store and `GEMINI_API_KEY` are set up locally (2026-12-13). Hosted critiques on the live site stay off until the Anthropic key exists.
+3. **User to-do:** add `RESEND_API_KEY` in Vercel for production magic links (`onboarding@resend.dev` only delivers to the Resend account owner until a domain is verified). The 4 auth/DB vars were added on 2026-11-19.
+4. **User to-do:** create GitHub and Google OAuth apps (callbacks `<site>/api/auth/callback/github` and `/google`) and add their IDs/secrets locally and in Vercel. Reset the Neon password (it was pasted in chat on 2026-11-17).
+5. **User to-do (from phase 2):** read the legal pages and sign off the refund numbers.
+6. Phase 7 (teams) on a new branch after phase 6 merges.
+7. **Before launch (phase 8), from phase 6:**
+   - Check prices against real costs: `usage` records tokens per run. Estimate: 200 credits cost $10–20 in Claude usage against a $12 plan, and tweaks cost the most per credit.
+   - Use a separate database for local work. Add sales tax, account deletion (also cancel the Stripe subscription) and `charge.dispute.created` (a chargeback keeps its credits today).
+   - Refunds are manual in Stripe. Check usage first; after refunding a subscription, cancel it, which ends its credits. A fully refunded top-up loses what's left of it.
+   - Someone whose plan has ended has no Manage billing button, so they can't reach old invoices.
+8. **SEO, at launch (phase 8; parked 2026-12-12 while the site is a work in progress):** the live homepage has no canonical link, `og:image` or JSON-LD, and its title is only "Glisten.AI". `robots.txt` and the sitemap already work. Fix those first, then **user to-do:** add the site to Google Search Console and submit `/sitemap.xml`.
 
 ## Notes for the next session
 
@@ -42,6 +50,15 @@ When old log entries stop being useful, fold them into "Earlier history" instead
 - Working-tree files use CRLF (`core.autocrlf`). Use whole-file writes or normalize `\r\n` before scripted string replacements.
 
 ## Session log
+
+### 2026-12-13 (phase 6)
+
+- User's choices: allowlist stays until launch (own-key runs too), stopped runs are charged once code has appeared, top-ups are 100 credits for $10, OpenAI is built now and tested against a stand-in.
+- Checked against the database: ten runs at once with credits for two start only two; double settling, crashed runs, expired and live-mode credits, the 3-at-once and 100-a-day limits.
+- Checked in Stripe's test mode: declined card, subscribe, second subscription refused, top-up, full refund, cancel in the portal, plan end, resubscribe, renewal and failed renewal (test clock). Events were sent newest first, then 50 repeats changed nothing; unsigned, forged, edited and old events got 400.
+- Test recipe without the Stripe CLI: poll `stripe.events.list`, sign each event with `webhooks.generateTestHeaderString` and post it to the local webhook with a throwaway `STRIPE_WEBHOOK_SECRET`. Checkout's card form is in an iframe (`#payment-numberInput`).
+- reviewer-agent: no blockers. Fixed: long Stripe timeouts while holding the user's lock, a vague portal error, silent events for unknown customers. Accepted: two checkouts opened in the same instant could both go through.
+- Test accounts, rows, images and Stripe customers were deleted.
 
 ### 2026-12-13 (phase 5)
 

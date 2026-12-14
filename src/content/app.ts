@@ -7,11 +7,25 @@ export const appNav = [
   { label: "Settings", href: "/app/settings" },
 ] as const;
 
+export const settingsNav = [
+  { label: "Account", href: "/app/settings" },
+  { label: "API Keys", href: "/app/settings/keys" },
+  { label: "Billing", href: "/app/settings/billing" },
+] as const;
+
+export const settings = {
+  closed:
+    "Plans and API keys open when Glisten launches. Until then, they're limited to the team building it.",
+  keys: "Run the critic and generator on your own API key, without credits. Keys are encrypted, used only for your runs, and never shown again after saving.",
+  testMode:
+    "Payments are in test mode: no real money moves, and credits work only until launch.",
+} as const;
+
 export const critic = {
   title: "Critic",
   body: "Upload a screenshot or enter a URL and get pinned, prioritised design feedback with a score. Each critique is saved to a project, so you can compare versions.",
   closed:
-    "Hosted critiques open when billing launches. Until then, the critic is limited to the team building Glisten AI.",
+    "The critic opens when Glisten launches. Until then, it's limited to the team building Glisten AI.",
 } as const;
 
 export const projects = {
@@ -25,5 +39,5 @@ export const generator = {
   title: "Generator",
   body: "Describe a component, add a reference image or start from a critique. You get one React + Tailwind file with a live preview, and you can ask for changes in chat.",
   closed:
-    "Hosted generations open when billing launches. Until then, the generator is limited to the team building Glisten AI.",
+    "The generator opens when Glisten launches. Until then, it's limited to the team building Glisten AI.",
 } as const;
