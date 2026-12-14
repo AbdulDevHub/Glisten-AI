@@ -1,5 +1,6 @@
 import { relations, sql } from "drizzle-orm";
 import {
+  bigint,
   boolean,
   check,
   index,
@@ -95,6 +96,14 @@ export const verification = pgTable(
   (table) => [index("verification_identifier_idx").on(table.identifier)],
 );
 
+/** Better Auth's request counts, shared by every server (see auth.ts). */
+export const rateLimit = pgTable("rate_limit", {
+  id: text("id").primaryKey(),
+  key: text("key").notNull().unique(),
+  count: integer("count").notNull(),
+  lastRequest: bigint("last_request", { mode: "number" }).notNull(),
+});
+
 /*
  * Phase 7: teams (Better Auth's organization plugin). Product tables point at
  * a team with a nullable `organization_id`; null means someone's own.
@@ -163,13 +172,18 @@ export const invitation = pgTable(
 
 /* Product tables (phase 4: critic). */
 
+/**
+ * Who made something. Cleared when they delete their account, so their work in
+ * a team stays. Their own projects are deleted with them (lib/deletion.ts).
+ */
+const authorId = () =>
+  text("user_id").references(() => user.id, { onDelete: "set null" });
+
 export const project = pgTable(
   "project",
   {
     id: text("id").primaryKey(),
-    userId: text("user_id")
-      .notNull()
-      .references(() => user.id, { onDelete: "cascade" }),
+    userId: authorId(),
     /** The team it's shared with. Its critiques and generations follow it. */
     organizationId: organizationId(),
     name: text("name").notNull(),
@@ -179,6 +193,11 @@ export const project = pgTable(
   (table) => [
     index("project_user_id_idx").on(table.userId),
     index("project_organization_id_idx").on(table.organizationId),
+    // A project is someone's own or a team's, so it can't be left ownerless.
+    check(
+      "project_owner_check",
+      sql`num_nonnulls(${table.userId}, ${table.organizationId}) >= 1`,
+    ),
   ],
 );
 
@@ -189,9 +208,7 @@ export const critique = pgTable(
     projectId: text("project_id")
       .notNull()
       .references(() => project.id, { onDelete: "cascade" }),
-    userId: text("user_id")
-      .notNull()
-      .references(() => user.id, { onDelete: "cascade" }),
+    userId: authorId(),
     source: text("source", { enum: ["upload", "url"] }).notNull(),
     sourceUrl: text("source_url"),
     status: text("status", { enum: ["running", "done", "failed"] })
@@ -238,9 +255,7 @@ export const generation = pgTable(
     projectId: text("project_id")
       .notNull()
       .references(() => project.id, { onDelete: "cascade" }),
-    userId: text("user_id")
-      .notNull()
-      .references(() => user.id, { onDelete: "cascade" }),
+    userId: authorId(),
     /** Set when it was started with "Fix with AI". */
     critiqueId: text("critique_id").references(() => critique.id, {
       onDelete: "set null",
@@ -262,10 +277,8 @@ export const generationVersion = pgTable(
     generationId: text("generation_id")
       .notNull()
       .references(() => generation.id, { onDelete: "cascade" }),
-    /** Who asked for it. Only they can start it; null before phase 7. */
-    userId: text("user_id").references(() => user.id, {
-      onDelete: "set null",
-    }),
+    /** Who asked for it. Only they can start it. */
+    userId: authorId(),
     /** 1, 2, 3… in the order they were asked for. */
     number: integer("number").notNull(),
     /** The version number this one changed; null for the first. */
@@ -385,10 +398,8 @@ export const usage = pgTable(
   "usage",
   {
     id: text("id").primaryKey(),
-    /** Who ran it. */
-    userId: text("user_id")
-      .notNull()
-      .references(() => user.id, { onDelete: "cascade" }),
+    /** Who ran it. Rows outlive the person, so limits still count them. */
+    userId: authorId(),
     /** The team it ran in and whose credits paid; null is personal. */
     organizationId: organizationId(),
     action: text("action", {
@@ -400,6 +411,8 @@ export const usage = pgTable(
       enum: ["credits", "anthropic", "openai"],
     }).notNull(),
     credits: integer("credits").notNull(),
+    /** Images it stores: 1 for an upload, 2 for a website. */
+    images: integer("images").default(0).notNull(),
     /** Which grants paid, so a refund goes back to the same ones. */
     allocations: jsonb("allocations").$type<Allocation[]>().notNull(),
     /** Held while running, then kept (charged) or refunded. */
