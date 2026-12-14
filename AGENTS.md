@@ -16,7 +16,8 @@ Glisten AI: a dark, animated Next.js marketing site that is becoming a paid SaaS
 Next.js App Router (TypeScript, `src/` dir, `@/*` → `src/*`) · Tailwind CSS 3.4 + `@tailwindcss/typography` · GSAP + `@gsap/react` · react-icons · clsx · MDX via `@next/mdx` + `remark-gfm` (plugins as strings for Turbopack). Email (contact form, magic links) goes through Resend's HTTP API with `fetch` (no SDK; `src/lib/email.ts`). Auth: self-hosted Better Auth 1.7 (magic link; GitHub/Google switch on when their env vars exist) with Drizzle on Neon Postgres (`drizzle-orm/neon-serverless` Pool over `DATABASE_URL_POOLED`; drizzle-kit migrates over `DATABASE_URL`).
 Critic (phase 4, `src/lib/critic/`): `@anthropic-ai/sdk` (`beta.messages.parse` + zod output schema), private Vercel Blob (`@vercel/blob`) for images, `puppeteer-core` + `@sparticuz/chromium` for URL capture (local Chrome/Edge in dev).
 Generator (phase 5, `src/lib/generator/`): streamed TSX, compiled in the browser with `sucrase` and run in a sandboxed iframe. Both tools share `src/lib/ai/`.
-Billing (phase 6, `src/lib/billing/`, `src/lib/keys/`): `stripe` (Checkout, portal, webhook) and people's own Claude or OpenAI keys (`openai` is used only for those). No CMS (Prismic was removed in phase 1).
+Billing (phase 6, `src/lib/billing/`, `src/lib/keys/`): `stripe` (Checkout, portal, webhook) and people's own Claude or OpenAI keys (`openai` is used only for those).
+Teams (phase 7, `src/lib/workspaces.ts`, `src/lib/teams.ts`): Better Auth's `organization` plugin, with seats billed through Stripe. No CMS (Prismic was removed in phase 1).
 
 ## Commands
 
@@ -39,7 +40,10 @@ Billing (phase 6, `src/lib/billing/`, `src/lib/keys/`): `stripe` (Checkout, port
 - Copy must be honest: no fake customer logos, endorsements or integrations we don't support.
 - AI calls: hosted runs use `claude-sonnet-5-5`; "Max quality" uses `claude-opus-5-5`. Until launch, `CRITIC_ALLOWED_EMAILS` gates both tools, own keys and checkout through `canUseAi`.
 - **Every AI run is paid for first.** Get the provider, key and model from `resolveRunner`, call `holdCredits` before the AI call, and `settleUsage` (`kept` or `refunded`) at every ending. Own-key runs go through the same calls at 0 credits, for the limits and usage records. Never fall back between someone's key and ours.
-- Credits are granted only in `src/lib/billing/webhook.ts`, never from the checkout return page. Its handlers re-read the object from Stripe under `lockUser`, so late or repeated events are harmless; keep it that way. Billing rows carry `livemode`, so test credits can't be spent on a live key.
+- **Who may see what:** filter by `inWorkspace` (lists) or `canOpen` (one item) from `src/lib/workspaces.ts`, never by `userId` alone. Don't trust the open workspace for changes: send the `teamId` and check it with `workspaceFrom` or `billingWorkspaceFrom` (`src/lib/api.ts`).
+- **Team changes go through `src/lib/teams.ts`.** Better Auth's own team URLs stay off (`disabledPaths`), because they skip the seat and payment rules. Anything that adds a person counts seats under `lockAccount`.
+- Billing functions take an `Account` (a person or a team). Lock the person before the team.
+- Credits are granted only in `src/lib/billing/webhook.ts`, never from the checkout return page. Its handlers re-read the object from Stripe under `lockAccount`, so late or repeated events are harmless; keep it that way. Billing rows carry `livemode`, so test credits can't be spent on a live key.
 - Own keys are encrypted with `KEY_ENCRYPTION_SECRET`. Never log them, return them to the browser, or log OpenAI's error messages (they can quote part of a key). Changing the secret makes saved keys unreadable.
 - `vercel.json` sets `"fluid": true`: without Fluid compute the Hobby plan caps functions at 60 s and the deploy fails, because `/api/critic` and `/api/generator/[id]/run` need `maxDuration = 300`.
 - **Generated code is untrusted.** Run it only in `PreviewFrame` (`sandbox="allow-scripts"`, never `allow-same-origin`), never in the app page or on the server. Keep the `frame-src 'none'` header in `next.config.ts`; anything that needs an embed must be allowed there by name.

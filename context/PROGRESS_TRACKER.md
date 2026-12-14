@@ -9,7 +9,8 @@ When old log entries stop being useful, fold them into "Earlier history" instead
 ## Current state
 
 - **Phase 2 merged** (PR #6) and live at https://glisten-ai-dark.vercel.app.
-- **Phase 6 (billing, credits, own API keys) built** on branch `phase-6-billing`, in Stripe's test mode: Pro ($12, 200 credits a month), 100-credit top-ups for $10, Stripe's billing portal, a credit ledger with refunds, encrypted Claude/OpenAI keys and a "Run With" setting. New tables `billing_customer`, `subscription`, `credit_grant`, `usage`, `api_key`, `user_settings` (migration `0003` applied to Neon). Pages: `/app/settings/keys`, `/app/settings/billing`. How it works: `context/ARCHITECTURE.md`.
+- **Phase 7 (teams) built** on branch `phase-7-teams`, in Stripe's test mode: create a team, buy seats ($29 and 200 pooled credits each), invite by email or link, three roles, shared projects, "Move to Team", a workspace switcher, and seats added or removed mid-month at a previewed price. New tables `organization`, `member`, `invitation`, plus `organization_id` on projects and billing rows (migration `0004` applied to Neon). Pages: `/app/settings/team`, `/app/invite/[id]`. How it works: `context/ARCHITECTURE.md`.
+- **Phase 6 (billing, credits, own API keys) merged** (PR #10), in Stripe's test mode: Pro ($12, 200 credits a month), 100-credit top-ups for $10, Stripe's billing portal, a credit ledger with refunds, encrypted Claude/OpenAI keys and a "Run With" setting. New tables `billing_customer`, `subscription`, `credit_grant`, `usage`, `api_key`, `user_settings` (migration `0003` applied to Neon). Pages: `/app/settings/keys`, `/app/settings/billing`. How it works: `context/ARCHITECTURE.md`.
 - **Phase 5 (generator) merged** (PR #9): a prompt, a reference image or a critique ("Fix with AI") → one streamed React + Tailwind TSX file → sealed live preview (desktop, phone, full screen) → chat tweaks from any version → TSX and HTML downloads. New tables `generation`, `generation_version` (migration `0002` applied to Neon). Pages: `/app/generator`, `/app/generator/[id]`; projects and the dashboard list generations. How it works: `context/ARCHITECTURE.md`.
 - **Phase 4 (critic) merged** (PR #8): screenshot upload/paste/drop or a public URL (headless Chromium captures 1440 px desktop + 390 px mobile, up to 2 screens tall) → Claude (`claude-sonnet-5-5`, Opus 5.5 for Max quality; structured output via zod, server-side refusal fallback) → score, summary and pinned issues saved to a project. Images live in a **private** Vercel Blob store and are served only through `/api/critic/image/[id]` after an ownership check. New tables `project`, `critique`, `critique_image` (migration `0001` applied to Neon). Pages: `/app/critic`, `/app/critic/[id]`, `/app/projects`, `/app/projects/[id]` (version history), dashboard lists recent critiques.
 - **Access gate (user's choice):** until launch, only emails in `CRITIC_ALLOWED_EMAILS` can run the tools (on credits or their own key) or check out. Others see a Notice. Approved people need credits too: subscribe with Stripe's test card 4242 4242 4242 4242.
@@ -19,8 +20,9 @@ When old log entries stop being useful, fold them into "Earlier history" instead
 
 ## In progress
 
-- **Phase 6 tested end to end on 2026-12-13** (Stripe test mode, Gemini for hosted runs, stand-in servers for own keys). Remaining:
-  1. User merges the phase 6 PR, then sets up the live site (next steps, item 1).
+- **Phase 7 tested end to end on 2026-12-13** (see the session log). Remaining: the user merges its PR.
+- **Still untested from phases 4 to 6:**
+  1. Payments on the live site, which need the setup in next steps, item 1.
   2. One run on a real OpenAI key, and one on a real Claude key: own-key runs have only met stand-in servers.
   3. Once `ANTHROPIC_API_KEY` exists: one upload critique, one URL critique, one generation and one Stop on Claude. Neither Claude request path has ever run for real, and cancelling on Vercel (`supportsCancellation`) is untested until then.
 - The changelog doesn't list the critic or generator yet: it only covers things open to visitors. Add both, and billing, at launch.
@@ -33,7 +35,7 @@ When old log entries stop being useful, fold them into "Earlier history" instead
 3. **User to-do:** add `RESEND_API_KEY` in Vercel for production magic links (`onboarding@resend.dev` only delivers to the Resend account owner until a domain is verified). The 4 auth/DB vars were added on 2026-11-19.
 4. **User to-do:** create GitHub and Google OAuth apps (callbacks `<site>/api/auth/callback/github` and `/google`) and add their IDs/secrets locally and in Vercel. Reset the Neon password (it was pasted in chat on 2026-11-17).
 5. **User to-do (from phase 2):** read the legal pages and sign off the refund numbers.
-6. Phase 7 (teams) on a new branch after phase 6 merges.
+6. Phase 8 (launch polish) on a new branch after phase 7 merges. From teams, it needs: handing a team to a new owner, deleting a team (with account deletion), and a verified Resend domain, since invite emails only reach the Resend account's owner until then.
 7. **Before launch (phase 8), from phase 6:**
    - Check prices against real costs: `usage` records tokens per run. Estimate: 200 credits cost $10–20 in Claude usage against a $12 plan, and tweaks cost the most per credit.
    - Use a separate database for local work. Add sales tax, account deletion (also cancel the Stripe subscription) and `charge.dispute.created` (a chargeback keeps its credits today).
@@ -50,6 +52,19 @@ When old log entries stop being useful, fold them into "Earlier history" instead
 - Working-tree files use CRLF (`core.autocrlf`). Use whole-file writes or normalize `\r\n` before scripted string replacements.
 
 ## Session log
+
+### 2026-12-13 (phase 7)
+
+- User's choices: the owner buys seats first, adding a seat mid-month is paid now for a share of credits now, owners can buy top-ups, and a team whose plan ended is read-only.
+- Found in Stripe's test mode: after removing seats with no proration, adding them back makes Stripe credit the unused ones, because it compares with what was last billed. `priceSeats` in `seats.ts` treats that as free and skips the invoice.
+- Also checked there: part-month price, declined card and bank approval (the change stays pending), paying the pending invoice later, voiding it, and renewal at the new number of seats.
+- Signed out, every Better Auth team URL gives 404 and all our routes give 401.
+- reviewer-agent: no access or money holes. Fixed: no limit on waiting for a database connection, an unpaid seat invoice left open after an error, and prices previewed before a renewal. Accepted: seats bought just before a renewal get no credits if Stripe's event arrives after the renewal's.
+- Tested with five accounts (owner, admin, member, invited but not on the allowlist, outsider): pages, images and routes open only for the right people, and a removed person loses access at once. Two people going for the last seat, two members spending the last credits, refunds to the shared pool, and expired, cancelled, declined and wrong-person invites all behave.
+- Tested through the screens in Stripe's test mode: buy 3 seats, add and remove seats, double click, declined card, bank approval, top-up, plan end (read-only), subscribe again, Pro next to a team, renewal and failed renewal (test clock), and 178 repeated events that changed nothing.
+- Two people in one generation on Gemini: a teammate's page never starts your version. Gemini's free tier answered 503 several times; those runs were refunded. The last critique and the third version failed that way, so finished critiques in a team were only seen with the stand-in AI server.
+- Signed in as the owner, the 22 Better Auth team URLs still give 404. Screens checked at 1440 and 390. Fixed: author names squeezed the lists on phones, and the invite message pointed the wrong way.
+- Test accounts, teams, images and Stripe customers were deleted.
 
 ### 2026-12-13 (phase 6)
 
