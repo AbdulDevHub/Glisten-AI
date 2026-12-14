@@ -1,6 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 
-import { canUseHostedAi } from "@/lib/ai/access";
+import { canUseAi } from "@/lib/ai/access";
 import { auth } from "@/lib/auth";
 import { blobConfigured } from "@/lib/critic/storage";
 import { readUpload, UploadError } from "@/lib/critic/upload";
@@ -19,8 +19,8 @@ function fail(status: number, error: string) {
 export async function POST(request: NextRequest) {
   const session = await auth.api.getSession({ headers: request.headers });
   if (!session) return fail(401, "Sign in to use the generator.");
-  if (!canUseHostedAi(session.user.email)) {
-    return fail(403, "The hosted generator isn't open yet.");
+  if (!canUseAi(session.user.email)) {
+    return fail(403, "The generator isn't open yet.");
   }
 
   const form = await request.formData().catch(() => null);

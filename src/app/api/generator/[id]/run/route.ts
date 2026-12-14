@@ -1,8 +1,9 @@
 import { after, NextResponse, type NextRequest } from "next/server";
 
-import { canUseHostedAi } from "@/lib/ai/access";
+import { canUseAi } from "@/lib/ai/access";
 import { auth } from "@/lib/auth";
 import { claimVersion, runVersion } from "@/lib/generator/run";
+import { InputError } from "@/lib/projects";
 
 // A full page at Max quality can take minutes. Vercel stops this function when
 // the visitor leaves (supportsCancellation in vercel.json).
@@ -17,9 +18,9 @@ export async function POST(
   if (!session) {
     return NextResponse.json({ error: "Sign in first." }, { status: 401 });
   }
-  if (!canUseHostedAi(session.user.email)) {
+  if (!canUseAi(session.user.email)) {
     return NextResponse.json(
-      { error: "The hosted generator isn't open yet." },
+      { error: "The generator isn't open yet." },
       { status: 403 },
     );
   }
@@ -28,7 +29,16 @@ export async function POST(
   const body = (await request.json().catch(() => null)) as {
     number?: unknown;
   } | null;
-  const claimed = await claimVersion(id, Number(body?.number), session.user.id);
+  let claimed: Awaited<ReturnType<typeof claimVersion>>;
+  try {
+    claimed = await claimVersion(id, Number(body?.number), session.user.id);
+  } catch (error) {
+    if (!(error instanceof InputError)) throw error;
+    return NextResponse.json(
+      { error: error.message },
+      { status: error.status },
+    );
+  }
   if (!claimed) {
     return NextResponse.json(
       { error: "That version doesn't exist or has already run." },

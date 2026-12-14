@@ -3,7 +3,8 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 
 import GeneratorWorkspace from "@/components/generator/GeneratorWorkspace";
-import { canUseHostedAi } from "@/lib/ai/access";
+import { canUseAi } from "@/lib/ai/access";
+import { getPayment } from "@/lib/billing/credits";
 import { getGeneration } from "@/lib/generator/queries";
 import { requireSession } from "@/lib/session";
 
@@ -18,6 +19,7 @@ export default async function GenerationPage({
   const { user } = await requireSession(`/app/generator/${id}`);
   const generation = await getGeneration(id, user.id);
   if (!generation) notFound();
+  const payment = canUseAi(user.email) ? await getPayment(user.id) : null;
 
   const linkClass = "text-blue-200 underline hover:text-yellow-300";
 
@@ -50,7 +52,7 @@ export default async function GenerationPage({
       <GeneratorWorkspace
         generationId={generation.id}
         title={generation.title}
-        canRun={canUseHostedAi(user.email)}
+        payment={payment}
         initialVersions={generation.versions.map((version) => ({
           number: version.number,
           baseNumber: version.baseNumber,

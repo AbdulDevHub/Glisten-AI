@@ -1,4 +1,12 @@
-/** Plans and credit costs agreed in context/BUILD_PLAN.md. Keep both in sync. */
+import {
+  MAX_QUALITY_MULTIPLIER,
+  priceLabel,
+  PRO,
+  runCost,
+  TOP_UP,
+} from "@/lib/billing/costs";
+
+/** Plans agreed in context/BUILD_PLAN.md. Charged amounts come from costs.ts. */
 export type Plan = {
   name: string;
   price: string;
@@ -24,13 +32,13 @@ export const plans: Plan[] = [
   },
   {
     name: "Pro",
-    price: "$12",
+    price: priceLabel(PRO),
     period: "per month",
     summary: "Hosted AI, no API key needed.",
     features: [
-      "200 credits every month",
+      `${PRO.monthlyCredits} credits every month`,
       "Runs on Claude Sonnet, with Max quality on Claude Opus",
-      "Top-up packs if you run out",
+      `Top-up packs: ${TOP_UP.credits} credits for ${priceLabel(TOP_UP)}`,
       "Everything in BYOK",
     ],
     highlight: true,
@@ -50,10 +58,22 @@ export const plans: Plan[] = [
 ];
 
 export const creditCosts = [
-  { action: "Critique a screenshot or URL", credits: "1" },
-  { action: "Generate a component or page", credits: "2" },
-  { action: "Tweak a generation in chat", credits: "1" },
-  { action: "Max quality (Claude Opus)", credits: "×2" },
+  {
+    action: "Critique a screenshot or URL",
+    credits: String(runCost("critique", false)),
+  },
+  {
+    action: "Generate a component or page",
+    credits: String(runCost("generate", false)),
+  },
+  {
+    action: "Tweak a generation in chat",
+    credits: String(runCost("tweak", false)),
+  },
+  {
+    action: "Max quality (Claude Opus)",
+    credits: `×${MAX_QUALITY_MULTIPLIER}`,
+  },
 ];
 
 export type Faq = { question: string; answer: string };
@@ -71,8 +91,7 @@ export const pricingFaqs: Faq[] = [
   },
   {
     question: "Do unused credits roll over?",
-    answer:
-      "No. Your monthly credits reset at each renewal. Top-up packs are there for busy months.",
+    answer: `No. Your monthly credits reset at each renewal. For busy months there are top-up packs (${TOP_UP.credits} credits for ${priceLabel(TOP_UP)}), which don't expire.`,
   },
   {
     question: "Does this use my Claude.ai subscription?",

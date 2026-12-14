@@ -4,7 +4,8 @@ import GenerationList from "@/components/generator/GenerationList";
 import GeneratorForm from "@/components/generator/GeneratorForm";
 import Notice from "@/components/Notice";
 import { generator } from "@/content/app";
-import { canUseHostedAi } from "@/lib/ai/access";
+import { canUseAi } from "@/lib/ai/access";
+import { getPayment } from "@/lib/billing/credits";
 import { getCritique, listProjects } from "@/lib/critic/queries";
 import { listGenerations } from "@/lib/generator/queries";
 import { requireSession } from "@/lib/session";
@@ -23,6 +24,7 @@ export default async function GeneratorPage({
     listGenerations(user.id),
     critiqueId ? getCritique(critiqueId, user.id) : undefined,
   ]);
+  const payment = canUseAi(user.email) && (await getPayment(user.id));
 
   return (
     <section>
@@ -30,11 +32,12 @@ export default async function GeneratorPage({
       <p className="mt-3 max-w-2xl text-slate-300">{generator.body}</p>
 
       <div className="mt-8 max-w-3xl">
-        {canUseHostedAi(user.email) ? (
+        {payment ? (
           <GeneratorForm
             key={critique?.id ?? "prompt"}
             projects={projects.map(({ id, name }) => ({ id, name }))}
             defaultProjectId={project}
+            payment={payment}
             critique={
               critique?.status === "done"
                 ? {

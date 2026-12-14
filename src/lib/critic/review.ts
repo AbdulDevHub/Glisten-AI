@@ -5,8 +5,10 @@ import { betaZodOutputFormat } from "@anthropic-ai/sdk/helpers/beta/zod";
 
 import { claudeError, getClaude } from "@/lib/ai/claude";
 import { AiError } from "@/lib/ai/errors";
-import { aiModel, GEMINI_TEST_MODEL } from "@/lib/ai/models";
+import type { Runner } from "@/lib/ai/runner";
+import type { TokenCount } from "@/lib/billing/credits";
 import { reviewWithGemini } from "@/lib/critic/gemini";
+import { reviewWithOpenAi } from "@/lib/critic/openai";
 import {
   critiqueOutputSchema,
   type CapturedImage,
@@ -36,12 +38,9 @@ const viewportLabel: Record<CapturedImage["viewport"], string> = {
 
 export async function reviewImages(
   images: CapturedImage[],
-  {
-    maxQuality = false,
-    pageUrl,
-  }: { maxQuality?: boolean; pageUrl?: string } = {},
-): Promise<{ output: CritiqueOutput; model: string }> {
-  const model = aiModel(maxQuality);
+  { runner, pageUrl }: { runner: Runner; pageUrl?: string },
+): Promise<{ output: CritiqueOutput; model: string; tokens?: TokenCount }> {
+  const { model } = runner;
   const labelled = images.map((image, index) => ({
     label: `Image ${index}: ${viewportLabel[image.viewport]}, ${image.width}x${image.height} px.`,
     image,
@@ -50,9 +49,19 @@ export async function reviewImages(
     ? `These are captures of ${pageUrl}. Review the design.`
     : "Review this design.";
 
-  if (model === GEMINI_TEST_MODEL) {
+  if (runner.provider === "gemini") {
     const output = await reviewWithGemini(SYSTEM_PROMPT, labelled, instruction);
     return { output: clean(output, images.length), model };
+  }
+  if (runner.provider === "openai") {
+    const { output, tokens } = await reviewWithOpenAi(runner, SYSTEM_PROMPT, [
+      ...labelled.flatMap(({ label, image }) => [
+        { type: "text" as const, text: label },
+        { type: "image" as const, ...image },
+      ]),
+      { type: "text", text: instruction },
+    ]);
+    return { output: clean(output, images.length), model, tokens };
   }
 
   const content: Anthropic.Beta.BetaContentBlockParam[] = [];
@@ -70,7 +79,7 @@ export async function reviewImages(
   content.push({ type: "text", text: instruction });
 
   try {
-    const response = await getClaude().beta.messages.parse({
+    const response = await getClaude(runner.apiKey).beta.messages.parse({
       model,
       max_tokens: 16000,
       betas: ["server-side-fallback-2026-07-01"],
@@ -97,9 +106,13 @@ export async function reviewImages(
     return {
       output: clean(response.parsed_output, images.length),
       model: response.model,
+      tokens: {
+        input: response.usage.input_tokens,
+        output: response.usage.output_tokens,
+      },
     };
   } catch (error) {
-    throw claudeError(error);
+    throw claudeError(error, Boolean(runner.apiKey));
   }
 }
 

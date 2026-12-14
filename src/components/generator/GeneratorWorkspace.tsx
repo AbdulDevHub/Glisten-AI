@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import clsx from "clsx";
 
+import RunCost, { type Payment } from "@/components/billing/RunCost";
 import { buttonClass, cardClass, inputClass } from "@/components/critic/styles";
 import CodeView from "@/components/generator/CodeView";
 import PreviewFrame, {
@@ -41,13 +42,15 @@ export default function GeneratorWorkspace({
   generationId,
   title,
   initialVersions,
-  canRun,
+  payment,
 }: {
   generationId: string;
   title: string;
   initialVersions: WorkspaceVersion[];
-  canRun: boolean;
+  /** Null when this person can look but not run. */
+  payment: Payment | null;
 }) {
+  const canRun = payment !== null;
   const router = useRouter();
   const [versions, setVersions] = useState(initialVersions);
   const [selected, setSelected] = useState(
@@ -323,7 +326,7 @@ export default function GeneratorWorkspace({
           ))}
         </ol>
 
-        {canRun && (
+        {payment && (
           <form onSubmit={onSubmit} className="mt-auto grid gap-3">
             <label className="block">
               <span className="text-sm text-slate-300">
@@ -363,7 +366,11 @@ export default function GeneratorWorkspace({
               {live ? (
                 <button
                   type="button"
-                  onClick={() => controller.current?.abort()}
+                  onClick={() => {
+                    controller.current?.abort();
+                    // Once the server has settled the run, shows the balance.
+                    setTimeout(() => router.refresh(), 2000);
+                  }}
                   className={buttonClass}
                 >
                   Stop
@@ -378,6 +385,7 @@ export default function GeneratorWorkspace({
                 </button>
               )}
             </div>
+            <RunCost payment={payment} action="tweak" maxQuality={maxQuality} />
           </form>
         )}
         {error && (

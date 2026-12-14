@@ -10,6 +10,11 @@ export type GeminiChunk = {
     content?: { parts?: { text?: string; thought?: boolean }[] };
   }[];
   promptFeedback?: { blockReason?: string };
+  usageMetadata?: {
+    promptTokenCount?: number;
+    candidatesTokenCount?: number;
+    thoughtsTokenCount?: number;
+  };
 };
 
 /** Calls Gemini's REST API; throws an AiError unless the response is OK. */

@@ -4,6 +4,10 @@ import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import clsx from "clsx";
 
+import RunCost, {
+  maxQualityHint,
+  type Payment,
+} from "@/components/billing/RunCost";
 import { buttonClass, cardClass, inputClass } from "@/components/critic/styles";
 import {
   ACCEPTED_IMAGES as ACCEPTED,
@@ -24,9 +28,11 @@ const NEW_PROJECT = "__new";
 export default function CritiqueForm({
   projects,
   defaultProjectId,
+  payment,
 }: {
   projects: Project[];
   defaultProjectId?: string;
+  payment: Payment;
 }) {
   const router = useRouter();
   const ids = useId();
@@ -278,8 +284,7 @@ export default function CritiqueForm({
         <span>
           <span className="text-white">Max quality</span>
           <span className="block text-sm text-slate-400">
-            Uses Claude Opus instead of Sonnet. Slower, and will cost twice as
-            much once billing launches.
+            {maxQualityHint(payment)}
           </span>
         </span>
       </label>
@@ -288,6 +293,13 @@ export default function CritiqueForm({
         <button type="submit" disabled={running} className={buttonClass}>
           {running ? "Reviewing…" : "Run critique"}
         </button>
+        {!running && (
+          <RunCost
+            payment={payment}
+            action="critique"
+            maxQuality={maxQuality}
+          />
+        )}
         {running && (
           <p role="status" className="text-sm text-slate-400">
             {mode === "url" ? "Capturing the page, then reviewing. " : ""}This

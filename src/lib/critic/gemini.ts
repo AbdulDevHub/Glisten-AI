@@ -12,7 +12,7 @@ import {
 
 const TIMEOUT_MS = 150_000;
 
-/** The critic's Gemini path: development only (see aiModel). */
+/** The critic's Gemini path: development only (see geminiStandsIn). */
 export async function reviewWithGemini(
   system: string,
   images: { label: string; image: CapturedImage }[],

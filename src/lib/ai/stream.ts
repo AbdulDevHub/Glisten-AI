@@ -5,7 +5,9 @@ import type Anthropic from "@anthropic-ai/sdk";
 import { claudeError, getClaude } from "@/lib/ai/claude";
 import { AiError } from "@/lib/ai/errors";
 import { callGemini, geminiText, type GeminiChunk } from "@/lib/ai/gemini";
-import { GEMINI_TEST_MODEL } from "@/lib/ai/models";
+import { getOpenAi, openAiError, openAiInput } from "@/lib/ai/openai";
+import type { Runner } from "@/lib/ai/runner";
+import type { TokenCount } from "@/lib/billing/credits";
 
 export type ImageType = "image/png" | "image/jpeg" | "image/webp";
 export type AiPart =
@@ -13,10 +15,12 @@ export type AiPart =
   | { type: "image"; contentType: ImageType; data: Buffer };
 
 export type StreamInput = {
-  model: string;
+  runner: Runner;
   system: string;
   parts: AiPart[];
   signal: AbortSignal;
+  /** Reports tokens as they're known, so a stopped run has a partial count. */
+  onTokens?: (tokens: TokenCount) => void;
 };
 
 const CUT_OFF =
@@ -25,12 +29,23 @@ const DECLINED = "The AI declined this request. Try rewording it.";
 
 /** Streams the answer's text. Throws an AiError if it ends badly. */
 export function streamText(input: StreamInput): AsyncGenerator<string> {
-  return input.model === GEMINI_TEST_MODEL
-    ? streamGemini(input)
-    : streamClaude(input);
+  switch (input.runner.provider) {
+    case "gemini":
+      return streamGemini(input);
+    case "openai":
+      return streamOpenAi(input);
+    case "anthropic":
+      return streamClaude(input);
+  }
 }
 
-async function* streamClaude({ model, system, parts, signal }: StreamInput) {
+async function* streamClaude({
+  runner,
+  system,
+  parts,
+  signal,
+  onTokens,
+}: StreamInput) {
   const content = parts.map((part): Anthropic.Beta.BetaContentBlockParam =>
     part.type === "text"
       ? part
@@ -45,9 +60,9 @@ async function* streamClaude({ model, system, parts, signal }: StreamInput) {
   );
 
   try {
-    const stream = getClaude().beta.messages.stream(
+    const stream = getClaude(runner.apiKey).beta.messages.stream(
       {
-        model,
+        model: runner.model,
         max_tokens: 64000,
         betas: ["server-side-fallback-2026-07-01"],
         fallbacks: "default",
@@ -59,8 +74,13 @@ async function* streamClaude({ model, system, parts, signal }: StreamInput) {
       },
       { signal },
     );
+    let input = 0;
     for await (const event of stream) {
-      if (
+      if (event.type === "message_start") {
+        input = event.message.usage.input_tokens;
+      } else if (event.type === "message_delta") {
+        onTokens?.({ input, output: event.usage.output_tokens });
+      } else if (
         event.type === "content_block_delta" &&
         event.delta.type === "text_delta"
       ) {
@@ -71,11 +91,74 @@ async function* streamClaude({ model, system, parts, signal }: StreamInput) {
     if (stop_reason === "refusal") throw new AiError(DECLINED);
     if (stop_reason === "max_tokens") throw new AiError(CUT_OFF);
   } catch (error) {
-    throw claudeError(error);
+    throw claudeError(error, Boolean(runner.apiKey));
   }
 }
 
-async function* streamGemini({ system, parts, signal }: StreamInput) {
+async function* streamOpenAi({
+  runner,
+  system,
+  parts,
+  signal,
+  onTokens,
+}: StreamInput) {
+  if (!runner.apiKey) throw new AiError("Your OpenAI key is missing.");
+  try {
+    const stream = await getOpenAi(runner.apiKey).responses.create(
+      {
+        model: runner.model,
+        stream: true,
+        store: false,
+        max_output_tokens: 64000,
+        reasoning: { effort: "medium" },
+        instructions: system,
+        input: openAiInput(parts),
+      },
+      { signal },
+    );
+    let finished = false;
+    for await (const event of stream) {
+      switch (event.type) {
+        case "response.output_text.delta":
+          yield event.delta;
+          break;
+        case "response.refusal.delta":
+          throw new AiError(DECLINED);
+        case "response.completed":
+        case "response.incomplete": {
+          finished = true;
+          const { usage, incomplete_details } = event.response;
+          if (usage) {
+            onTokens?.({
+              input: usage.input_tokens,
+              output: usage.output_tokens,
+            });
+          }
+          if (incomplete_details) {
+            throw new AiError(
+              incomplete_details.reason === "content_filter"
+                ? DECLINED
+                : CUT_OFF,
+            );
+          }
+          break;
+        }
+        case "response.failed":
+        case "error": {
+          const code =
+            event.type === "error" ? event.code : event.response.error?.code;
+          console.error("[ai] OpenAI run failed:", code);
+          throw new AiError("OpenAI had a problem. Try again.");
+        }
+      }
+    }
+    if (!finished) throw new AiError("OpenAI's answer was cut off. Try again.");
+  } catch (error) {
+    throw openAiError(error);
+  }
+}
+
+async function* streamGemini({ system, parts, signal, onTokens }: StreamInput) {
   const response = await callGemini(
     "streamGenerateContent?alt=sse",
     {
@@ -104,6 +187,17 @@ async function* streamGemini({ system, parts, signal }: StreamInput) {
     if (chunk.promptFeedback?.blockReason) throw new AiError(DECLINED);
     finishReason = chunk.candidates?.[0]?.finishReason ?? finishReason;
     const text = geminiText(chunk);
+    if (chunk.usageMetadata) {
+      const {
+        promptTokenCount = 0,
+        candidatesTokenCount = 0,
+        thoughtsTokenCount = 0,
+      } = chunk.usageMetadata;
+      onTokens?.({
+        input: promptTokenCount,
+        output: candidatesTokenCount + thoughtsTokenCount,
+      });
+    }
     if (text) yield text;
   }
   if (finishReason === "MAX_TOKENS") throw new AiError(CUT_OFF);
