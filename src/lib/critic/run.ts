@@ -1,12 +1,15 @@
 import "server-only";
 
-import { and, eq } from "drizzle-orm";
+import { eq } from "drizzle-orm";
 
+import { AiError } from "@/lib/ai/errors";
+import { aiModel } from "@/lib/ai/models";
 import { CaptureError, captureUrl } from "@/lib/critic/capture";
-import { criticModel, reviewImages } from "@/lib/critic/review";
+import { reviewImages } from "@/lib/critic/review";
 import { storeImage } from "@/lib/critic/storage";
-import { ReviewError, type CapturedImage } from "@/lib/critic/types";
+import type { CapturedImage } from "@/lib/critic/types";
 import { db, schema } from "@/lib/db";
+import { resolveProject } from "@/lib/projects";
 
 export type CritiqueInput = {
   userId: string;
@@ -17,16 +20,20 @@ export type CritiqueInput = {
   { source: "upload"; image: CapturedImage } | { source: "url"; url: string }
 );
 
-export class InputError extends Error {}
-
 /**
  * Runs one critique end to end: project → critique row (running) → capture
  * → store images → Claude → done/failed. Returns the critique id; failures
  * are saved on the row so the result page can show them.
  */
 export async function runCritique(input: CritiqueInput) {
-  const projectId = await resolveProject(input);
-  const model = criticModel(input.maxQuality);
+  const projectId = await resolveProject({
+    userId: input.userId,
+    projectId: input.projectId,
+    projectName: input.projectName,
+    fallbackName:
+      input.source === "url" ? new URL(input.url).hostname : "Untitled design",
+  });
+  const model = aiModel(input.maxQuality);
 
   const critiqueId = crypto.randomUUID();
   await db.insert(schema.critique).values({
@@ -83,7 +90,7 @@ export async function runCritique(input: CritiqueInput) {
       })
       .where(eq(schema.critique.id, critiqueId));
   } catch (error) {
-    const known = error instanceof CaptureError || error instanceof ReviewError;
+    const known = error instanceof CaptureError || error instanceof AiError;
     if (!known) console.error("[critic] run failed:", error);
     await db
       .update(schema.critique)
@@ -97,25 +104,4 @@ export async function runCritique(input: CritiqueInput) {
   }
 
   return critiqueId;
-}
-
-async function resolveProject(input: CritiqueInput) {
-  if (input.projectId) {
-    const existing = await db.query.project.findFirst({
-      where: and(
-        eq(schema.project.id, input.projectId),
-        eq(schema.project.userId, input.userId),
-      ),
-      columns: { id: true },
-    });
-    if (!existing) throw new InputError("That project doesn't exist.");
-    return existing.id;
-  }
-
-  const name =
-    input.projectName?.trim().slice(0, 80) ||
-    (input.source === "url" ? new URL(input.url).hostname : "Untitled design");
-  const id = crypto.randomUUID();
-  await db.insert(schema.project).values({ id, userId: input.userId, name });
-  return id;
 }

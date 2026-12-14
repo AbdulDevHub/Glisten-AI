@@ -5,16 +5,11 @@ import clsx from "clsx";
 
 import CritiqueViewer from "@/components/critic/CritiqueViewer";
 import { buttonClass, cardClass, scoreTone } from "@/components/critic/styles";
+import { modelName } from "@/lib/ai/models";
 import { getCritique } from "@/lib/critic/queries";
 import { requireSession } from "@/lib/session";
 
 export const metadata: Metadata = { title: "Critique" };
-
-const modelNames: Record<string, string> = {
-  "claude-sonnet-5-5": "Claude Sonnet",
-  "claude-opus-5-5": "Claude Opus",
-  "gemini-3.8-flash": "Gemini Flash (test run)",
-};
 
 export default async function CritiquePage({
   params,
@@ -88,8 +83,8 @@ export default async function CritiquePage({
             <div className="max-w-2xl">
               <p className="text-slate-200">{critique.summary}</p>
               <p className="mt-2 text-sm text-slate-400">
-                Reviewed by {modelNames[critique.model] ?? critique.model}. AI
-                feedback can be wrong; use your judgment.
+                Reviewed by {modelName(critique.model)}. AI feedback can be
+                wrong; use your judgment.
               </p>
             </div>
           </div>
@@ -108,9 +103,17 @@ export default async function CritiquePage({
             />
           </div>
 
-          <Link href={again} className={clsx(buttonClass, "mt-10")}>
-            Critique a new version
-          </Link>
+          <div className="mt-10 flex flex-wrap gap-3">
+            <Link
+              href={`/app/generator?critique=${critique.id}`}
+              className={buttonClass}
+            >
+              Fix with AI
+            </Link>
+            <Link href={again} className={buttonClass}>
+              Critique a new version
+            </Link>
+          </div>
         </>
       )}
     </section>

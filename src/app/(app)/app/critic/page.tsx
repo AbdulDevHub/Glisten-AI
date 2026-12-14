@@ -4,7 +4,7 @@ import Notice from "@/components/Notice";
 import CritiqueForm from "@/components/critic/CritiqueForm";
 import CritiqueList from "@/components/critic/CritiqueList";
 import { critic } from "@/content/app";
-import { canUseHostedCritic } from "@/lib/critic/access";
+import { canUseHostedAi } from "@/lib/ai/access";
 import { listProjects, listRecentCritiques } from "@/lib/critic/queries";
 import { requireSession } from "@/lib/session";
 
@@ -21,7 +21,7 @@ export default async function CriticPage({
     listProjects(user.id),
     listRecentCritiques(user.id),
   ]);
-  const allowed = canUseHostedCritic(user.email);
+  const allowed = canUseHostedAi(user.email);
 
   return (
     <section>

@@ -7,6 +7,7 @@ import {
   pgTable,
   text,
   timestamp,
+  uniqueIndex,
 } from "drizzle-orm/pg-core";
 
 // Relative path: drizzle-kit loads this file without the `@/` alias.
@@ -150,6 +151,65 @@ export const critiqueImage = pgTable(
   (table) => [index("critique_image_critique_id_idx").on(table.critiqueId)],
 );
 
+/* Phase 5: generator. A generation is a chat; each request adds a version. */
+
+export const generation = pgTable(
+  "generation",
+  {
+    id: text("id").primaryKey(),
+    projectId: text("project_id")
+      .notNull()
+      .references(() => project.id, { onDelete: "cascade" }),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    /** Set when it was started with "Fix with AI". */
+    critiqueId: text("critique_id").references(() => critique.id, {
+      onDelete: "set null",
+    }),
+    title: text("title").notNull(),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (table) => [
+    index("generation_project_id_idx").on(table.projectId),
+    index("generation_user_id_idx").on(table.userId),
+  ],
+);
+
+export const generationVersion = pgTable(
+  "generation_version",
+  {
+    id: text("id").primaryKey(),
+    generationId: text("generation_id")
+      .notNull()
+      .references(() => generation.id, { onDelete: "cascade" }),
+    /** 1, 2, 3… in the order they were asked for. */
+    number: integer("number").notNull(),
+    /** The version number this one changed; null for the first. */
+    baseNumber: integer("base_number"),
+    prompt: text("prompt").notNull(),
+    /** The AI's one-line note about what it built or changed. */
+    reply: text("reply"),
+    code: text("code"),
+    status: text("status", {
+      enum: ["queued", "running", "done", "failed", "stopped"],
+    })
+      .default("running")
+      .notNull(),
+    model: text("model").notNull(),
+    error: text("error"),
+    referencePathname: text("reference_pathname"),
+    createdAt: createdAt(),
+  },
+  (table) => [
+    uniqueIndex("generation_version_number_idx").on(
+      table.generationId,
+      table.number,
+    ),
+  ],
+);
+
 export const userRelations = relations(user, ({ many }) => ({
   sessions: many(session),
   accounts: many(account),
@@ -159,7 +219,26 @@ export const userRelations = relations(user, ({ many }) => ({
 export const projectRelations = relations(project, ({ one, many }) => ({
   user: one(user, { fields: [project.userId], references: [user.id] }),
   critiques: many(critique),
+  generations: many(generation),
 }));
+
+export const generationRelations = relations(generation, ({ one, many }) => ({
+  project: one(project, {
+    fields: [generation.projectId],
+    references: [project.id],
+  }),
+  versions: many(generationVersion),
+}));
+
+export const generationVersionRelations = relations(
+  generationVersion,
+  ({ one }) => ({
+    generation: one(generation, {
+      fields: [generationVersion.generationId],
+      references: [generation.id],
+    }),
+  }),
+);
 
 export const critiqueRelations = relations(critique, ({ one, many }) => ({
   project: one(project, {

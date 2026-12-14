@@ -5,7 +5,9 @@ import clsx from "clsx";
 
 import CritiqueList from "@/components/critic/CritiqueList";
 import { buttonClass, scoreTone } from "@/components/critic/styles";
+import GenerationList from "@/components/generator/GenerationList";
 import { getProject } from "@/lib/critic/queries";
+import { listGenerations } from "@/lib/generator/queries";
 import { requireSession } from "@/lib/session";
 
 export const metadata: Metadata = { title: "Project" };
@@ -17,7 +19,10 @@ export default async function ProjectPage({
 }) {
   const { id } = await params;
   const { user } = await requireSession(`/app/projects/${id}`);
-  const project = await getProject(id, user.id);
+  const [project, generations] = await Promise.all([
+    getProject(id, user.id),
+    listGenerations(user.id, { projectId: id, limit: 50 }),
+  ]);
   if (!project) notFound();
 
   const scored = project.critiques.filter(
@@ -59,15 +64,23 @@ export default async function ProjectPage({
         </p>
       )}
 
-      <Link
-        href={`/app/critic?project=${project.id}`}
-        className={clsx(buttonClass, "mt-6")}
-      >
-        Critique a new version
-      </Link>
+      <div className="mt-6 flex flex-wrap gap-3">
+        <Link
+          href={`/app/critic?project=${project.id}`}
+          className={buttonClass}
+        >
+          Critique a new version
+        </Link>
+        <Link
+          href={`/app/generator?project=${project.id}`}
+          className={buttonClass}
+        >
+          Generate a component
+        </Link>
+      </div>
 
       <div className="mt-10 max-w-3xl">
-        <h2 className="text-xl font-medium">Version History</h2>
+        <h2 className="text-xl font-medium">Critiques</h2>
         <div className="mt-4">
           {project.critiques.length > 0 ? (
             <CritiqueList
@@ -77,6 +90,19 @@ export default async function ProjectPage({
             />
           ) : (
             <p className="text-slate-400">No critiques in this project yet.</p>
+          )}
+        </div>
+      </div>
+
+      <div className="mt-10 max-w-3xl">
+        <h2 className="text-xl font-medium">Generations</h2>
+        <div className="mt-4">
+          {generations.length > 0 ? (
+            <GenerationList items={generations} showProject={false} />
+          ) : (
+            <p className="text-slate-400">
+              No generated components in this project yet.
+            </p>
           )}
         </div>
       </div>

@@ -9,17 +9,19 @@ When old log entries stop being useful, fold them into "Earlier history" instead
 ## Current state
 
 - **Phase 2 merged** (PR #6) and live at https://glisten-ai-dark.vercel.app.
-- **Phase 4 (critic) built** on branch `phase-4-critic`: screenshot upload/paste/drop or a public URL (headless Chromium captures 1440 px desktop + 390 px mobile, up to 2 screens tall) → Claude (`claude-sonnet-5-5`, Opus 5.5 for Max quality; structured output via zod, server-side refusal fallback) → score, summary and pinned issues saved to a project. Images live in a **private** Vercel Blob store and are served only through `/api/critic/image/[id]` after an ownership check. New tables `project`, `critique`, `critique_image` (migration `0001` applied to Neon). Pages: `/app/critic`, `/app/critic/[id]`, `/app/projects`, `/app/projects/[id]` (version history), dashboard lists recent critiques.
-- **Access gate (user's choice):** only emails in `CRITIC_ALLOWED_EMAILS` can run hosted critiques; no credit ledger until phase 6 (billing). Others see a Notice.
+- **Phase 5 (generator) built** on branch `phase-5-generator`: a prompt, a reference image or a critique ("Fix with AI") → one streamed React + Tailwind TSX file → sealed live preview (desktop, phone, full screen) → chat tweaks from any version → TSX and HTML downloads. New tables `generation`, `generation_version` (migration `0002` applied to Neon). Pages: `/app/generator`, `/app/generator/[id]`; projects and the dashboard list generations. How it works: `context/ARCHITECTURE.md`.
+- **Phase 4 (critic) merged** (PR #8): screenshot upload/paste/drop or a public URL (headless Chromium captures 1440 px desktop + 390 px mobile, up to 2 screens tall) → Claude (`claude-sonnet-5-5`, Opus 5.5 for Max quality; structured output via zod, server-side refusal fallback) → score, summary and pinned issues saved to a project. Images live in a **private** Vercel Blob store and are served only through `/api/critic/image/[id]` after an ownership check. New tables `project`, `critique`, `critique_image` (migration `0001` applied to Neon). Pages: `/app/critic`, `/app/critic/[id]`, `/app/projects`, `/app/projects/[id]` (version history), dashboard lists recent critiques.
+- **Access gate (user's choice):** only emails in `CRITIC_ALLOWED_EMAILS` can use the critic or the generator; no credit ledger until phase 6 (billing). Others see a Notice.
 - **Phase 3 merged** (PR #7): self-hosted Better Auth 1.7 + Drizzle on Neon. Magic-link sign-in (link printed to the dev server console when `RESEND_API_KEY` is unset; in production it answers "not connected yet"), GitHub/Google buttons appear only when their env vars are set. Migration `drizzle/0000_*.sql` applied to Neon (tables: user, session, account, verification).
 - Marketing pages moved into `src/app/(marketing)` (URLs unchanged; homepage pixel diff vs production ≤0.01%). New `/sign-in` and protected `/app` shell (dashboard, placeholder projects/critic/generator, settings). "Get Started" now points to `/sign-in`.
 - Still placeholder: hero/bento/showcase images and the agency use-case image (phase 8). The 404 page now has no header/footer since the root layout lost the site chrome (phase 8 adds error pages).
 
 ## In progress
 
-- **Phase 4 tested end to end on 2026-12-13 with Gemini (free tier); PR #8 is open.** Remaining:
-  1. User merges PR #8.
-  2. Once `ANTHROPIC_API_KEY` exists: one upload and one URL critique on Claude (the Claude request path has never run for real).
+- **Phase 5 tested end to end on 2026-12-13 with Gemini (free tier).** Remaining:
+  1. User merges the phase 5 PR.
+  2. Once `ANTHROPIC_API_KEY` exists: one upload critique, one URL critique, one generation and one Stop on Claude. Neither Claude request path has ever run for real, and cancelling on Vercel (`supportsCancellation`) is untested until then.
+- The changelog doesn't list the critic or generator yet: it only covers things open to visitors. Add both when billing opens them.
 - Open review findings, accepted for now (owner-only access): DNS rebinding can still beat `assertPublicUrl`, since Chromium re-resolves the host. Upload width/height and MIME type are trusted from the browser. A failed run leaves its blobs behind. There are no unit tests for `isPrivateAddress` yet.
 
 ## Next steps
@@ -28,8 +30,7 @@ When old log entries stop being useful, fold them into "Earlier history" instead
 2. **User to-do:** add `RESEND_API_KEY` in Vercel for production magic links (`onboarding@resend.dev` only delivers to the Resend account owner until a domain is verified). The 4 auth/DB vars were added on 2026-11-19.
 3. **User to-do:** create GitHub and Google OAuth apps (callbacks `<site>/api/auth/callback/github` and `/google`) and add their IDs/secrets locally and in Vercel. Reset the Neon password (it was pasted in chat on 2026-11-17).
 4. **User to-do (from phase 2):** read the legal pages and sign off the refund numbers.
-5. Phase 5 (generator) on a new branch after phase 4 merges. Phase 6 must add the credit ledger (debit before the call, refund on failure) and replace the email allowlist.
-
+5. Phase 6 (billing, credits, own API keys) on a new branch after phase 5 merges. It must add the credit ledger (debit before the call, refund on failure) and replace the email allowlist. Debit generations in `claimVersion`'s step, and decide what a stopped version costs.
 6. **SEO, at launch (phase 8; parked 2026-12-12 while the site is a work in progress):** the live homepage has no canonical link, `og:image` or JSON-LD, and its title is only "Glisten.AI". `robots.txt` and the sitemap already work. Fix those first, then **user to-do:** add the site to Google Search Console and submit `/sitemap.xml`.
 
 ## Notes for the next session
@@ -41,6 +42,14 @@ When old log entries stop being useful, fold them into "Earlier history" instead
 - Working-tree files use CRLF (`core.autocrlf`). Use whole-file writes or normalize `\r\n` before scripted string replacements.
 
 ## Session log
+
+### 2026-12-13 (phase 5)
+
+- Moved the AI plumbing shared by both tools into `src/lib/ai/`, image uploads into `src/lib/critic/upload.ts` and `src/lib/prepare-image.ts`, and project lookup into `src/lib/projects.ts`. The critic still passes a real run.
+- Browser tests on Gemini: text prompt, tweak, tweak from an older version, reference image, Fix with AI, Stop, failed start, instant retry, leaving the page, TSX and HTML downloads, and three kinds of broken code. Other user 404, signed out 401, not on the allowlist 403. Hostile code in the preview couldn't read cookies or storage, reach the app, use the network or navigate.
+- reviewer-agent findings fixed: a failed start locked the chat, a retry right after Stop was rejected, and a database error while saving left the response open.
+- Fixed: the projects list overflowed phones on long names (`grid-cols-1`).
+- Screenshots: `fullPage: true` blanks sandboxed iframes in headless Chrome; take viewport screenshots of the workspace. Test accounts, rows and images were deleted.
 
 ### 2026-12-13
 

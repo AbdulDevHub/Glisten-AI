@@ -14,7 +14,11 @@ Add a section when a new non-trivial SDK is adopted.
 - Images: `next/image`. Remote image hosts must be listed in `next.config` `images.remotePatterns` (Vercel Blob in phase 4).
 - In Next 15+, `params` and `searchParams` in pages and `generateMetadata` are Promises: `await` them.
 
-## Anthropic API (`@anthropic-ai/sdk`, planned)
+## Generator preview (`sucrase`, esm.sh, `@tailwindcss/browser`)
+- `sucrase` is loaded on demand in the browser (dynamic import in `src/lib/generator/preview.ts`); don't import it statically or on the server.
+- The preview loads pinned versions of React from esm.sh and Tailwind's browser build from jsDelivr. Tailwind v4 runs only inside that frame; the app itself stays on 3.x. When bumping a version, change it in the import map and the CSP together.
+
+## Anthropic API (`@anthropic-ai/sdk`)
 - Models: `claude-sonnet-5-5` (default hosted), `claude-opus-5-5` ("Max quality"). Use the exact IDs and never add date suffixes.
 - Thinking: `thinking: { type: "adaptive" }` with `output_config: { effort }`. `budget_tokens` and `{type:"disabled"}` return a 400 on these models.
 - Structured output: `output_config: { format: {...} }` (not `output_format`). No assistant prefill (400). Forced `tool_choice` any/tool → 400.
