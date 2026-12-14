@@ -24,6 +24,7 @@ Teams (phase 7, `src/lib/workspaces.ts`, `src/lib/teams.ts`): Better Auth's `org
 - Install: `npm install`
 - Dev: `npm run dev` · Build: `npm run build` · Lint: `npm run lint` (ESLint flat config) · Types: `npm run typecheck` · Format: `npm run format`
 - Database: `npm run db:generate` (SQL from `src/lib/db/schema.ts` into `drizzle/`) · `npm run db:migrate` (apply to Neon) · `npm run db:studio`. drizzle-kit reads `.env.local` itself.
+- Local work uses a separate test database. Never run `db:migrate` against the live one: production deploys do that (`scripts/migrate-on-deploy.mjs`), so each migration must also work with the code that is already live.
 - Stripe: `npm run stripe:setup` creates the test-mode prices and portal settings (safe to re-run; refuses live keys). Run it after changing a price in `src/lib/billing/costs.ts`.
 - Test: `npm test` (Node's built-in runner on `src/**/*.test.ts`; tested files use relative `.ts` imports, not `@/`)
 - Verify: npm run typecheck
@@ -38,8 +39,8 @@ Teams (phase 7, `src/lib/workspaces.ts`, `src/lib/teams.ts`): Better Auth's `org
 - Content lives in the repo (typed TS in `src/content/`, MDX for long-form). No CMS. MDX collections (docs, blog, legal) keep metadata in a typed registry (`docs.ts`, `blog.ts`, `legal.ts`) and the body in `src/content/<collection>/<slug>.mdx`; add both when adding a page.
 - The product isn't launched: pages describing planned features show `<Notice />`, and use cases are labelled as examples, not customer stories.
 - Copy must be honest: no fake customer logos, endorsements or integrations we don't support.
-- AI calls: hosted runs use `claude-sonnet-5-5`; "Max quality" uses `claude-opus-5-5`. Until launch, `CRITIC_ALLOWED_EMAILS` gates both tools, own keys and checkout through `canUseAi`.
-- **Every AI run is paid for first.** Get the provider, key and model from `resolveRunner`, call `holdCredits` before the AI call, and `settleUsage` (`kept` or `refunded`) at every ending. Own-key runs go through the same calls at 0 credits, for the limits and usage records. Never fall back between someone's key and ours.
+- AI calls: hosted runs use `claude-sonnet-5-5`; "Max quality" uses `claude-opus-5-5`. `canUseTools` gates both tools and own keys (everyone once `OPEN_TO_EVERYONE=true`); `canBuy` gates checkout and creating teams (`CRITIC_ALLOWED_EMAILS` only).
+- **Every AI run is paid for first.** Get the provider, key and model from `resolveRunner`, call `holdCredits` before storing an image or calling the AI (the generator holds when a version is queued, and `takeHold` continues it), and `settleUsage` (`kept` or `refunded`) at every ending. Own-key runs go through the same calls at 0 credits, for the limits and usage records. Never fall back between someone's key and ours.
 - **Who may see what:** filter by `inWorkspace` (lists) or `canOpen` (one item) from `src/lib/workspaces.ts`, never by `userId` alone. Don't trust the open workspace for changes: send the `teamId` and check it with `workspaceFrom` or `billingWorkspaceFrom` (`src/lib/api.ts`).
 - **Team changes go through `src/lib/teams.ts`.** Better Auth's own team URLs stay off (`disabledPaths`), because they skip the seat and payment rules. Anything that adds a person counts seats under `lockAccount`.
 - Billing functions take an `Account` (a person or a team). Lock the person before the team.
@@ -48,7 +49,7 @@ Teams (phase 7, `src/lib/workspaces.ts`, `src/lib/teams.ts`): Better Auth's `org
 - `vercel.json` sets `"fluid": true`: without Fluid compute the Hobby plan caps functions at 60 s and the deploy fails, because `/api/critic` and `/api/generator/[id]/run` need `maxDuration = 300`.
 - **Generated code is untrusted.** Run it only in `PreviewFrame` (`sandbox="allow-scripts"`, never `allow-same-origin`), never in the app page or on the server. Keep the `frame-src 'none'` header in `next.config.ts`; anything that needs an embed must be allowed there by name.
 - AI test mode: under `next dev` with `GEMINI_API_KEY` set and `ANTHROPIC_API_KEY` empty, both tools run on Gemini's free tier (`geminiStandsIn` in `src/lib/ai/models.ts`). Never enable it in production: Google may use free-tier input to improve its products.
-- Critique images are private blobs: serve them only through `/api/critic/image/[id]` (ownership check), never as raw blob URLs. URL capture must go through `assertPublicUrl` in `src/lib/critic/capture.ts`.
+- Critique images are private blobs: serve them only through `/api/critic/image/[id]` (ownership check), never as raw blob URLs. URL capture must go through `captureUrl`, whose browser only reaches the network through `capture-proxy.ts`.
 - Work on feature branches with one PR per phase; commits use the gitmoji-commit style.
 - Route groups: `(marketing)` (Header/Footer layout), `(auth)` (sign-in card), `(app)/app` (signed-in shell). `src/proxy.ts` only checks for a session cookie; every signed-in page must still call `requireSession()` from `src/lib/session.ts`.
 - Sign-in redirects only go through `safeNextPath` (`src/lib/auth-providers.ts`), which allows `/app` paths only.
