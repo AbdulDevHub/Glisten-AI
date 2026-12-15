@@ -9,7 +9,7 @@ When old log entries stop being useful, fold them into "Earlier history" instead
 ## Current state
 
 - **Phase 2 merged** (PR #6) and live at https://glisten-ai-dark.vercel.app.
-- **Phase 8 is two PRs.** The first, safety, is tested and open as a PR from `phase-8-safety` (see In progress). The second, `phase-8-launch`, covers looks, SEO, legal copy and opening.
+- **Phase 8 is two PRs.** The first, safety, is merged (PR #12) and live since 2026-12-15, with migration `0005` applied by the deploy. The second, branch `phase-8-launch`, covers looks, SEO, legal copy and opening.
 - **Phase 7 (teams) merged** (PR #11), in Stripe's test mode: create a team, buy seats ($29 and 200 pooled credits each), invite by email or link, three roles, shared projects, "Move to Team", a workspace switcher, and seats added or removed mid-month at a previewed price. New tables `organization`, `member`, `invitation`, plus `organization_id` on projects and billing rows (migration `0004` applied to Neon). Pages: `/app/settings/team`, `/app/invite/[id]`. How it works: `context/ARCHITECTURE.md`.
 - **Phase 6 (billing, credits, own API keys) merged** (PR #10), in Stripe's test mode: Pro ($12, 200 credits a month), 100-credit top-ups for $10, Stripe's billing portal, a credit ledger with refunds, encrypted Claude/OpenAI keys and a "Run With" setting. New tables `billing_customer`, `subscription`, `credit_grant`, `usage`, `api_key`, `user_settings` (migration `0003` applied to Neon). Pages: `/app/settings/keys`, `/app/settings/billing`. How it works: `context/ARCHITECTURE.md`.
 - **Phase 5 (generator) merged** (PR #9): a prompt, a reference image or a critique ("Fix with AI") → one streamed React + Tailwind TSX file → sealed live preview (desktop, phone, full screen) → chat tweaks from any version → TSX and HTML downloads. New tables `generation`, `generation_version` (migration `0002` applied to Neon). Pages: `/app/generator`, `/app/generator/[id]`; projects and the dashboard list generations. How it works: `context/ARCHITECTURE.md`.
@@ -21,10 +21,9 @@ When old log entries stop being useful, fold them into "Earlier history" instead
 
 ## In progress
 
-- **Phase 8, PR 1 (safety), tested on 2026-12-15 (see the session log).** The user's choices: open free use with own keys first (paid plans stay with `CRITIC_ALLOWED_EMAILS`), owners hand over or delete teams before deleting their account, Vercel Web Analytics, and real homepage screenshots.
-  - **Next:** test the preview (below), then the user merges. The user knows that the migration also adds `usage.images` and fills in old version authors.
-  - **Still to test, on the Vercel preview:** BotID (its check needs the `frame-src` entries in `next.config.ts`) and the capture with Vercel's Chromium. Previews are behind Vercel login.
-  - **Before merging:** `DATABASE_URL` must be set for Production in Vercel, or the deploy stops. Migration `0005` reaches the live database only through that deploy.
+- **Phase 8, PR 1 (safety), merged on 2026-12-15 (see the session log).** The user's choices: open free use with own keys first (paid plans stay with `CRITIC_ALLOWED_EMAILS`), owners hand over or delete teams before deleting their account, Vercel Web Analytics, and real homepage screenshots.
+  - **Still to test, on the live site:** that BotID lets a real person ask for a sign-in link (it refuses scripts, checked 2026-12-15; the user has to do this one), and the capture with Vercel's Chromium, which needs a signed-in account.
+  - **Vercel settings (2026-12-15):** Production has the database, auth, Stripe key, key encryption, Blob and allowlist values. Not seen in the user's list: `STRIPE_WEBHOOK_SECRET` (the live webhook answers 503 without it) and `RESEND_API_KEY`. Preview has no database or auth values, so nobody can sign in there. `GEMINI_API_KEY` runs the live site's credit runs until there's a Claude key or the site opens (user's choice, 2026-12-15).
   - **Database:** `.env.local` points to the separate `glisten_dev` database (empty, migrations up to `0005`). Check `select current_database()` before any migration or test: `neondb` is the live one.
   - The user skipped the Claude key for now. One real run of each kind on a Claude key is still needed before opening.
   - **For PR 2:** `docs/credits.mdx` says 100 runs a day; free accounts get 20 (`limits.ts`).
