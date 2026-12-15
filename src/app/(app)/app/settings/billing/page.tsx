@@ -8,7 +8,7 @@ import { ChangeSeats, ChooseSeats } from "@/components/billing/Seats";
 import { cardClass } from "@/components/critic/styles";
 import Notice from "@/components/Notice";
 import { settings, team as teamCopy } from "@/content/app";
-import { canUseAi } from "@/lib/ai/access";
+import { canBuy as isBuyer } from "@/lib/ai/access";
 import { modelName } from "@/lib/ai/models";
 import { accountOf, getSubscription } from "@/lib/billing/account";
 import { priceLabel, PRO, seatLabel, TEAM, TOP_UP } from "@/lib/billing/costs";
@@ -41,15 +41,17 @@ export default async function BillingPage({
   const { user } = await requireSession("/app/settings/billing");
   const workspace = await getWorkspace();
   const { teamId, role } = workspace;
-  const allowed = canUseAi(user.email);
-  if (!allowed && !teamId) return <Notice>{settings.closed}</Notice>;
-
   const { session } = await searchParams;
   const account = accountOf(workspace);
-  const canBuy = allowed && canManageBilling(role);
+  // An owner can always manage or cancel a plan, even if they can't buy one.
+  const isOwner = canManageBilling(role);
+  const canBuy = isBuyer(user.email) && isOwner;
   const balance = await getBalance(account);
-  const [plan, usage, arrived] = await Promise.all([
-    getSubscription(account),
+  const plan = await getSubscription(account);
+  if (!canBuy && !teamId && !plan) {
+    return <Notice>{settings.closed}</Notice>;
+  }
+  const [usage, arrived] = await Promise.all([
     listUsage(account),
     session ? purchaseArrived(account, session) : false,
   ]);
@@ -57,7 +59,7 @@ export default async function BillingPage({
   return (
     <>
       {session && <PurchaseStatus arrived={arrived} />}
-      {canBuy && !stripeIsLive() && (
+      {isOwner && !stripeIsLive() && (
         <p className="mb-6 rounded-lg border border-yellow-200/30 bg-yellow-100/5 px-4 py-3 text-sm text-yellow-100">
           {settings.testMode}
         </p>
@@ -66,7 +68,12 @@ export default async function BillingPage({
       <div className={clsx(cardClass, "p-5")}>
         <h2 className="text-xl font-medium">Plan</h2>
         {teamId ? (
-          <TeamPlan teamId={teamId} plan={plan} canBuy={canBuy} />
+          <TeamPlan
+            teamId={teamId}
+            plan={plan}
+            isOwner={isOwner}
+            canBuy={canBuy}
+          />
         ) : (
           <ProPlan plan={plan} />
         )}
@@ -134,10 +141,12 @@ function ProPlan({ plan }: { plan: Plan }) {
 async function TeamPlan({
   teamId,
   plan,
+  isOwner,
   canBuy,
 }: {
   teamId: string;
   plan: Plan;
+  isOwner: boolean;
   canBuy: boolean;
 }) {
   const { members, invites } = await countUsedSeats(teamId);
@@ -156,7 +165,9 @@ async function TeamPlan({
           </>
         ) : (
           <p className="mt-3 text-sm text-slate-400">
-            Only the team&apos;s owner can subscribe.
+            {isOwner
+              ? "Plans aren't on sale yet, so this team can't subscribe for now."
+              : "Only the team's owner can subscribe."}
           </p>
         )}
       </>
@@ -171,15 +182,17 @@ async function TeamPlan({
         {used} in use{invites > 0 && `, ${invites} of them by open invites`}.
       </p>
       <PlanDate plan={plan} name="the team's plan" />
-      {canBuy ? (
+      {isOwner ? (
         <>
-          <ChangeSeats
-            // Starts again from the new number after a change.
-            key={plan.seats}
-            teamId={teamId}
-            seats={plan.seats}
-            renews={date(plan.periodEnd)}
-          />
+          {canBuy && (
+            <ChangeSeats
+              // Starts again from the new number after a change.
+              key={plan.seats}
+              teamId={teamId}
+              seats={plan.seats}
+              renews={date(plan.periodEnd)}
+            />
+          )}
           <div className="mt-6">
             <BillingButton teamId={teamId}>Manage billing</BillingButton>
           </div>

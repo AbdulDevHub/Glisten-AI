@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 
+import DeleteForm from "@/components/app/DeleteForm";
 import SignOutButton from "@/components/app/SignOutButton";
 import { requireSession } from "@/lib/session";
 
@@ -33,6 +34,15 @@ export default async function SettingsPage() {
         ))}
       </dl>
       <SignOutButton className="mt-6" />
+
+      <DeleteForm expected={user.email}>
+        <p>
+          Deletes your account, saved API keys and personal projects for good,
+          and ends a Pro plan now without a refund. Work you did in a team stays
+          there, without your name.
+        </p>
+        <p>If you own a team, hand it over or delete it first, under Team.</p>
+      </DeleteForm>
     </>
   );
 }

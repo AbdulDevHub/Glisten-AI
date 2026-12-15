@@ -1,7 +1,8 @@
 import { NextResponse, type NextRequest } from "next/server";
 
 import { auth } from "@/lib/auth";
-import { canUseAi } from "@/lib/ai/access";
+import { BOT_MESSAGE, isBot } from "@/lib/bots";
+import { canUseTools } from "@/lib/ai/access";
 import { assertPublicUrl, CaptureError } from "@/lib/critic/capture";
 import { runCritique } from "@/lib/critic/run";
 import { blobConfigured } from "@/lib/critic/storage";
@@ -20,9 +21,10 @@ function fail(status: number, error: string) {
 export async function POST(request: NextRequest) {
   const session = await auth.api.getSession({ headers: request.headers });
   if (!session) return fail(401, "Sign in to run a critique.");
-  if (!canUseAi(session.user.email)) {
+  if (!canUseTools(session.user.email)) {
     return fail(403, "The critic isn't open yet.");
   }
+  if (await isBot()) return fail(403, BOT_MESSAGE);
   if (!blobConfigured()) {
     return fail(
       503,

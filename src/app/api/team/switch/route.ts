@@ -10,5 +10,5 @@ export const POST = settingsRoute(
     );
     return {};
   },
-  { open: true },
+  { access: "anyone" },
 );

@@ -39,15 +39,17 @@ export default function RunCost({
           Costs {creditLabel(cost)}, and {team ? "the team has" : "you have"}{" "}
           {balance}.{" "}
           {canBuy ? (
-            <Link href="/app/settings/billing" className={linkClass}>
-              Get credits
-            </Link>
+            <>
+              <Link href="/app/settings/billing" className={linkClass}>
+                Get credits
+              </Link>{" "}
+              or{" "}
+            </>
           ) : (
-            "Ask the owner for more,"
-          )}{" "}
-          or{" "}
+            team && "Ask the owner for more, or "
+          )}
           <Link href="/app/settings/keys" className={linkClass}>
-            use your own key
+            {canBuy || team ? "use" : "Use"} your own key
           </Link>
           .
         </>

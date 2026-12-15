@@ -1,6 +1,6 @@
 import { after, NextResponse, type NextRequest } from "next/server";
 
-import { canUseAi } from "@/lib/ai/access";
+import { canUseTools } from "@/lib/ai/access";
 import { auth } from "@/lib/auth";
 import { claimVersion, runVersion } from "@/lib/generator/run";
 import { InputError } from "@/lib/errors";
@@ -18,7 +18,7 @@ export async function POST(
   if (!session) {
     return NextResponse.json({ error: "Sign in first." }, { status: 401 });
   }
-  if (!canUseAi(session.user.email)) {
+  if (!canUseTools(session.user.email)) {
     return NextResponse.json(
       { error: "The generator isn't open yet." },
       { status: 403 },

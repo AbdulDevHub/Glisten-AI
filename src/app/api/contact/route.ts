@@ -1,4 +1,5 @@
 import { contactLimits, contactTopics } from "@/content/contact";
+import { BOT_MESSAGE, isBot } from "@/lib/bots";
 
 /**
  * Sends contact-form messages through Resend's HTTP API.
@@ -11,7 +12,7 @@ const recentByIp = new Map<string, number[]>();
 
 /**
  * Best-effort per-IP limit. It lives in memory, so each serverless instance
- * counts separately; add Vercel BotID or Turnstile before launch.
+ * counts separately; BotID stops most scripts before that matters.
  */
 function isRateLimited(ip: string) {
   const now = Date.now();
@@ -49,6 +50,10 @@ export async function POST(request: Request) {
       { error: "Too many messages. Please try again in a few minutes." },
       { status: 429 },
     );
+  }
+
+  if (await isBot()) {
+    return Response.json({ error: BOT_MESSAGE }, { status: 403 });
   }
 
   let body: Record<string, unknown>;

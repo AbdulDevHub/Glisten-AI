@@ -1,6 +1,6 @@
 import "server-only";
 
-import { get, put } from "@vercel/blob";
+import { del, get, put } from "@vercel/blob";
 
 /**
  * Critique images live in a private Vercel Blob store. They are only ever
@@ -21,6 +21,13 @@ export async function storeImage(
     addRandomSuffix: true,
   });
   return blob.pathname;
+}
+
+/** Fine for images that are already gone, so it can be repeated. */
+export async function deleteImages(pathnames: string[]) {
+  for (let i = 0; i < pathnames.length; i += 100) {
+    await del(pathnames.slice(i, i + 100));
+  }
 }
 
 export async function readImage(pathname: string) {

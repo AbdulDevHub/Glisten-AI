@@ -9,10 +9,13 @@ import {
   gt,
   isNull,
   lt,
+  ne,
+  notInArray,
   or,
   sql,
 } from "drizzle-orm";
 
+import { approvedEmails, canBuy } from "@/lib/ai/access";
 import type { RunSource } from "@/lib/ai/runner";
 import {
   accountOf,
@@ -28,6 +31,7 @@ import {
   runCost,
   type RunAction,
 } from "@/lib/billing/costs";
+import { IMAGES, LIMITS } from "@/lib/billing/limits";
 import { stripeIsLive } from "@/lib/billing/mode";
 import { db, schema } from "@/lib/db";
 import { canManageBilling } from "@/lib/roles";
@@ -36,11 +40,8 @@ import { getRunWith } from "@/lib/keys/store";
 import type { Workspace } from "@/lib/workspaces";
 
 /** A hold older than this belongs to a run that crashed (routes end at 300 s). */
-const STALE_AFTER_MS = 6 * 60 * 1000;
+export const STALE_AFTER_MS = 6 * 60 * 1000;
 const DAY_MS = 24 * 60 * 60 * 1000;
-/** Own-key and refunded runs count too: they still cost us something. */
-const MAX_RUNS_AT_ONCE = 3;
-const MAX_RUNS_PER_DAY = 100;
 
 export type TokenCount = { input: number; output: number };
 
@@ -104,6 +105,8 @@ export async function holdCredits(run: {
   maxQuality: boolean;
   source: RunSource;
   model: string;
+  /** How many images it will store. */
+  images: number;
 }) {
   const { userId, teamId } = run.workspace;
   const account = accountOf(run.workspace);
@@ -111,8 +114,13 @@ export async function holdCredits(run: {
     // Always the person first, then the team, so two runs can't deadlock.
     await lockAccount(tx, { userId });
     if (teamId) await lockAccount(tx, account);
+    const person = await tx.query.user.findFirst({
+      where: eq(schema.user.id, userId),
+      columns: { email: true },
+    });
+    if (!person) throw new InputError("Your account was deleted.", 401);
     await releaseStale(tx, account);
-    await checkLimits(tx, userId);
+    await checkLimits(tx, { userId, email: person.email, ...run });
 
     const credits =
       run.source === "credits" ? runCost(run.action, run.maxQuality) : 0;
@@ -124,7 +132,9 @@ export async function holdCredits(run: {
           .orderBy(asc(schema.creditGrant.createdAt))
       : [];
     const allocations = allocateCredits(grants, credits);
-    if (!allocations) throw notEnough(run.workspace, credits, sum(grants));
+    if (!allocations) {
+      throw notEnough(run.workspace, person.email, credits, sum(grants));
+    }
 
     for (const { grantId, amount } of allocations) {
       await tx
@@ -141,12 +151,41 @@ export async function holdCredits(run: {
       runId: run.runId,
       source: run.source,
       credits,
+      images: run.images,
       allocations,
       model: run.model,
       createdAt: new Date(),
     });
     return id;
   });
+}
+
+/**
+ * Continues the hold made when a run was queued, as it starts. Null when that
+ * has expired or the person has changed what pays; then it needs a new one.
+ */
+export async function takeHold(runId: string, source: RunSource) {
+  const [hold] = await db
+    .update(schema.usage)
+    .set({ createdAt: new Date() })
+    .where(
+      and(
+        eq(schema.usage.runId, runId),
+        eq(schema.usage.source, source),
+        eq(schema.usage.status, "held"),
+      ),
+    )
+    .returning({ id: schema.usage.id });
+  return hold?.id ?? null;
+}
+
+/** Gives back what a queued run was holding, because it won't start. */
+export async function dropHold(runId: string) {
+  const holds = await db.query.usage.findMany({
+    where: and(eq(schema.usage.runId, runId), eq(schema.usage.status, "held")),
+    columns: { id: true },
+  });
+  for (const { id } of holds) await settleUsage(id, "refunded");
 }
 
 /**
@@ -168,7 +207,9 @@ export async function settleUsage(
         .from(schema.usage)
         .where(eq(schema.usage.id, id));
       if (!run) return;
-      await lockAccount(tx, accountOf(run));
+      // Neither is left when someone deleted their account during a run.
+      if (run.teamId) await lockAccount(tx, { teamId: run.teamId });
+      else if (run.userId) await lockAccount(tx, { userId: run.userId });
       const [row] = await tx
         .update(schema.usage)
         .set({
@@ -186,19 +227,6 @@ export async function settleUsage(
   }
 }
 
-/** An early check, so a run that can't be paid for is never queued. */
-export async function assertCanPay(
-  workspace: Workspace,
-  action: RunAction,
-  maxQuality: boolean,
-  source: RunSource,
-) {
-  if (source !== "credits") return;
-  const cost = runCost(action, maxQuality);
-  const { total } = await getBalance(accountOf(workspace));
-  if (total < cost) throw notEnough(workspace, cost, total);
-}
-
 export async function getBalance(account: Account) {
   const grants = await db.transaction(async (tx) => {
     await lockAccount(tx, account);
@@ -214,16 +242,20 @@ export async function getBalance(account: Account) {
  * What pays for someone's runs in a workspace, for the line by each Run
  * button. Null when nothing can run there: a team without an active plan.
  */
-export async function getPayment(workspace: Workspace) {
+export async function getPayment(workspace: Workspace, email: string) {
   const account = accountOf(workspace);
   if (workspace.teamId && !(await getSubscription(account))) return null;
   const source = await getRunWith(workspace);
   const balance = source === "credits" ? (await getBalance(account)).total : 0;
+  const team = workspace.teamId !== null;
+  const mayBuy = canBuy(email) && canManageBilling(workspace.role);
   return {
     source,
     balance,
-    team: workspace.teamId !== null,
-    canBuy: canManageBilling(workspace.role),
+    team,
+    canBuy: mayBuy,
+    /** Their own key is the only way this person can run anything here. */
+    needsKey: !team && !mayBuy && source === "credits" && balance === 0,
   };
 }
 
@@ -246,43 +278,138 @@ export function listUsage(account: Account, limit = 20) {
   });
 }
 
-/** Limits are per person, across all their workspaces. */
-async function checkLimits(tx: Tx, userId: string) {
+/**
+ * Own-key and refunded runs count too: they still cost us something. Limits
+ * are per person, across all their workspaces; free accounts also share some.
+ */
+async function checkLimits(
+  tx: Tx,
+  run: { userId: string; email: string; action: RunAction; images: number },
+) {
+  const free = !canBuy(run.email);
+  const website = run.images === IMAGES.website;
   // A crashed run in another workspace stays held until its balance is read.
   const fresh = new Date(Date.now() - STALE_AFTER_MS);
-  const [{ running, today }] = await tx
+  const [own] = await tx
     .select({
       running: count(
         sql`case when ${schema.usage.status} = 'held' and ${gt(schema.usage.createdAt, fresh)} then 1 end`,
       ),
-      today: count(),
+      ...usedToday,
     })
     .from(schema.usage)
-    .where(
-      and(
-        eq(schema.usage.userId, userId),
-        gt(schema.usage.createdAt, new Date(Date.now() - DAY_MS)),
-      ),
-    );
-  if (running >= MAX_RUNS_AT_ONCE) {
-    throw new InputError(
-      `You have ${running} runs in progress. Wait for one to finish.`,
-      429,
+    .where(and(eq(schema.usage.userId, run.userId), inLastDay()));
+  if (own.running >= LIMITS.runsAtOnce) {
+    throw limit(
+      `You have ${own.running} runs in progress. Wait for one to finish.`,
     );
   }
-  if (today >= MAX_RUNS_PER_DAY) {
-    throw new InputError(
-      `You've reached the limit of ${MAX_RUNS_PER_DAY} runs a day. Try again tomorrow.`,
-      429,
+  const perDay = free ? LIMITS.free.runsPerDay : LIMITS.runsPerDay;
+  if (own.runs >= perDay) {
+    throw limit(
+      `You've reached the limit of ${perDay} runs a day. Try again tomorrow.`,
+    );
+  }
+  if (!free) return;
+
+  if (website && own.websites >= LIMITS.free.websitesPerDay) {
+    throw limit(
+      `You've reached the limit of ${LIMITS.free.websitesPerDay} websites a day. Upload a screenshot instead, or try again tomorrow.`,
+    );
+  }
+  if (run.action === "critique") {
+    const [saved] = await tx
+      .select({ count: count() })
+      .from(schema.critique)
+      .where(
+        and(
+          eq(schema.critique.userId, run.userId),
+          ne(schema.critique.status, "failed"),
+        ),
+      );
+    if (saved.count >= LIMITS.free.savedCritiques) {
+      throw limit(
+        `You've saved ${saved.count} critiques, the most a free account can keep. Delete some to make room.`,
+      );
+    }
+  }
+  await checkSharedLimits(tx, run.images);
+}
+
+/** What all free accounts use together. One at a time, so it can't overshoot. */
+async function checkSharedLimits(tx: Tx, images: number) {
+  await tx.execute(
+    sql`select pg_advisory_xact_lock(hashtext('glisten_free_runs'))`,
+  );
+  const [all] = await tx
+    .select(usedToday)
+    .from(schema.usage)
+    .leftJoin(schema.user, eq(schema.user.id, schema.usage.userId))
+    .where(
+      and(
+        inLastDay(),
+        or(
+          isNull(schema.usage.userId),
+          notInArray(sql`lower(${schema.user.email})`, approvedEmails()),
+        ),
+      ),
+    );
+  const { together } = LIMITS;
+  if (all.runs >= together.runsPerDay) {
+    throw limit(
+      "Glisten has reached today's limit for free accounts. Try again tomorrow.",
+    );
+  }
+  if (images === 0) return;
+  if (images === IMAGES.website && all.websites >= together.websitesPerDay) {
+    throw limit(
+      "Glisten has reached today's limit for capturing websites. Upload a screenshot instead.",
+    );
+  }
+  const [shots] = await tx
+    .select({ count: count() })
+    .from(schema.critiqueImage);
+  const [references] = await tx
+    .select({ count: count(schema.generationVersion.referencePathname) })
+    .from(schema.generationVersion);
+  if (
+    all.images + images > together.imagesPerDay ||
+    shots.count + references.count + images > together.savedImages
+  ) {
+    throw limit(
+      "Glisten can't store more images for free accounts right now. Try again tomorrow.",
     );
   }
 }
 
+const usedToday = {
+  runs: count(),
+  websites: count(
+    sql`case when ${schema.usage.images} >= ${IMAGES.website} then 1 end`,
+  ),
+  images: sql<number>`coalesce(sum(${schema.usage.images}), 0)`.mapWith(Number),
+};
+
+function inLastDay() {
+  return gt(schema.usage.createdAt, new Date(Date.now() - DAY_MS));
+}
+
+function limit(message: string) {
+  return new InputError(message, 429);
+}
+
 function notEnough(
   { teamId, name, role }: Workspace,
+  email: string,
   cost: number,
   balance: number,
 ) {
+  if (!teamId && !canBuy(email)) {
+    return new InputError(
+      "Add your own Claude or OpenAI key in Settings to run this.",
+      402,
+    );
+  }
   const who = teamId ? `${name} has` : "you have";
   const next = canManageBilling(role)
     ? "Get more in Settings, under Billing."

@@ -129,7 +129,9 @@ export default function KeySettings({
         <KeyCard
           key={provider.id}
           provider={provider}
+          teamId={team?.id}
           lastFour={saved[provider.id]}
+          onSaved={() => setChoice(null)}
           onDeleted={() => setChoice(null)}
         />
       ))}
@@ -139,11 +141,15 @@ export default function KeySettings({
 
 function KeyCard({
   provider: { id, name, placeholder, href, site },
+  teamId,
   lastFour,
+  onSaved,
   onDeleted,
 }: {
   provider: (typeof providers)[number];
+  teamId?: string;
   lastFour?: string;
+  onSaved: () => void;
   onDeleted: () => void;
 }) {
   const router = useRouter();
@@ -156,9 +162,18 @@ function KeyCard({
     setMessage({});
     try {
       if (kind === "save") {
-        await sendJson("/api/keys", "POST", { provider: id, key });
+        const { inUse } = await sendJson<{ inUse: boolean }>(
+          "/api/keys",
+          "POST",
+          { teamId, provider: id, key },
+        );
         setKey("");
-        setMessage({ ok: "The key works and is saved." });
+        if (inUse) onSaved();
+        setMessage({
+          ok: inUse
+            ? "The key works, and your runs now use it."
+            : "The key works and is saved.",
+        });
       } else {
         await sendJson("/api/keys", "DELETE", { provider: id });
         onDeleted();

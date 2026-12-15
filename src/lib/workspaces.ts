@@ -5,7 +5,7 @@ import { and, asc, eq, inArray, isNull, or, type SQL } from "drizzle-orm";
 
 import { db, schema } from "@/lib/db";
 import { InputError } from "@/lib/errors";
-import type { Role } from "@/lib/roles";
+import { canManagePeople, type Role } from "@/lib/roles";
 import { getSession } from "@/lib/session";
 
 /** Where someone is working: their own space (no teamId) or a team's. */
@@ -127,7 +127,15 @@ export async function workspaceForRun(
   return workspace;
 }
 
-/** How a person is shown to their teammates. */
-export function personName({ name, email }: { name: string; email: string }) {
-  return name || email;
+/** Whoever made something may delete it, and so may a team's managers. */
+export function canDelete(
+  { userId, role }: Workspace,
+  authorId: string | null,
+) {
+  return authorId === userId || canManagePeople(role);
+}
+
+/** How a person is shown to their teammates. Null: they deleted their account. */
+export function personName(person: { name: string; email: string } | null) {
+  return person ? person.name || person.email : "Former member";
 }

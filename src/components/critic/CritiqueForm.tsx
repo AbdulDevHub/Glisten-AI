@@ -104,8 +104,6 @@ export default function CritiqueForm({
         image.blob,
         `screenshot.${image.blob.type.split("/")[1]}`,
       );
-      body.set("width", String(image.width));
-      body.set("height", String(image.height));
     } else {
       if (!url.trim()) {
         setError("Enter a page URL.");

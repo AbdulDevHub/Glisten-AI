@@ -8,5 +8,5 @@ export const POST = settingsRoute(
     await respond(request.headers, String(invitationId));
     return {};
   },
-  { open: true },
+  { access: "anyone" },
 );

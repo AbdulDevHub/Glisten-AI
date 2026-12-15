@@ -1,7 +1,8 @@
 import { NextResponse, type NextRequest } from "next/server";
 
-import { canUseAi } from "@/lib/ai/access";
+import { canUseTools } from "@/lib/ai/access";
 import { auth } from "@/lib/auth";
+import { BOT_MESSAGE, isBot } from "@/lib/bots";
 import { blobConfigured } from "@/lib/critic/storage";
 import { readUpload, UploadError } from "@/lib/critic/upload";
 import { MAX_PROMPT } from "@/lib/generator/limits";
@@ -19,9 +20,10 @@ function fail(status: number, error: string) {
 export async function POST(request: NextRequest) {
   const session = await auth.api.getSession({ headers: request.headers });
   if (!session) return fail(401, "Sign in to use the generator.");
-  if (!canUseAi(session.user.email)) {
+  if (!canUseTools(session.user.email)) {
     return fail(403, "The generator isn't open yet.");
   }
+  if (await isBot()) return fail(403, BOT_MESSAGE);
 
   const form = await request.formData().catch(() => null);
   if (!form) return fail(400, "The request couldn't be read.");

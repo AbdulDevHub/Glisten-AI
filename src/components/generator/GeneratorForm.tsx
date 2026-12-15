@@ -96,8 +96,6 @@ export default function GeneratorForm({
     else body.set("projectId", projectId);
     if (image) {
       body.set("file", image.blob, "reference");
-      body.set("width", String(image.width));
-      body.set("height", String(image.height));
     }
 
     setSending(true);

@@ -11,7 +11,7 @@ type Item = {
   sourceUrl: string | null;
   createdAt: Date;
   project?: { name: string } | null;
-  user: { name: string; email: string };
+  user: { name: string; email: string } | null;
 };
 
 const dateFormat = new Intl.DateTimeFormat("en", {
@@ -67,7 +67,10 @@ export default function CritiqueList({
               </p>
               {showAuthor && (
                 <p className="mt-1 truncate text-sm text-slate-400">
-                  By {item.user.name || item.user.email}
+                  By{" "}
+                  {item.user
+                    ? item.user.name || item.user.email
+                    : "a former member"}
                 </p>
               )}
             </div>

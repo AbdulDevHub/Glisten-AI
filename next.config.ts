@@ -1,5 +1,19 @@
 import type { NextConfig } from "next";
 import createMDX from "@next/mdx";
+import { withBotId } from "botid/next/config";
+
+/** Where withBotId serves its check, on each address this deploy can have. */
+const botCheckFrames = [
+  process.env.VERCEL_URL,
+  process.env.VERCEL_BRANCH_URL,
+  process.env.VERCEL_PROJECT_PRODUCTION_URL,
+].flatMap((host) =>
+  host
+    ? [
+        `https://${host}/149e9513-01fa-4fb0-aad4-566afd725d1b/2d206a39-8ed7-437e-a3be-862e0f06eea3/`,
+      ]
+    : [],
+);
 
 const nextConfig: NextConfig = {
   images: {
@@ -14,9 +28,14 @@ const nextConfig: NextConfig = {
   async headers() {
     // The only frames are the generator's srcdoc previews. Blocking every other
     // frame URL stops generated code from navigating its preview to another
-    // site. Vercel's preview toolbar needs its own frame.
+    // site. Vercel's bot check and preview toolbar need their own frames.
     const frames =
-      process.env.VERCEL_ENV === "preview" ? "https://vercel.live" : "'none'";
+      [
+        ...botCheckFrames,
+        ...(process.env.VERCEL_ENV === "preview"
+          ? ["https://vercel.live"]
+          : []),
+      ].join(" ") || "'none'";
     return [
       {
         source: "/:path*",
@@ -43,4 +62,4 @@ const withMDX = createMDX({
   options: { remarkPlugins: ["remark-gfm"] },
 });
 
-export default withMDX(nextConfig);
+export default withBotId(withMDX(nextConfig));

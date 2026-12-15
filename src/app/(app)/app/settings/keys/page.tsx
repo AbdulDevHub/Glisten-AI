@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 import KeySettings from "@/components/billing/KeySettings";
 import Notice from "@/components/Notice";
 import { settings } from "@/content/app";
-import { canUseAi } from "@/lib/ai/access";
+import { canUseTools } from "@/lib/ai/access";
 import { getRunWith, listKeys } from "@/lib/keys/store";
 import { requireSession } from "@/lib/session";
 import { getWorkspace } from "@/lib/workspaces";
@@ -12,7 +12,7 @@ export const metadata: Metadata = { title: "API Keys" };
 
 export default async function KeysPage() {
   const { user } = await requireSession("/app/settings/keys");
-  if (!canUseAi(user.email)) return <Notice>{settings.closed}</Notice>;
+  if (!canUseTools(user.email)) return <Notice>{settings.closed}</Notice>;
 
   const workspace = await getWorkspace();
   const [keys, runWith] = await Promise.all([
