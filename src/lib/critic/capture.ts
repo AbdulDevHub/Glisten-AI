@@ -100,11 +100,25 @@ async function launchBrowser(proxyPort: number) {
   return puppeteer.launch({ executablePath, headless: true, args: network });
 }
 
+/** Notes when each step finished, to show in the logs what was slow. */
+function stopwatch() {
+  const start = Date.now();
+  const steps: string[] = [];
+  return {
+    mark: (step: string) =>
+      void steps.push(`${step} ${((Date.now() - start) / 1000).toFixed(1)}s`),
+    toString: () => steps.join(", "),
+  };
+}
+type Stopwatch = ReturnType<typeof stopwatch>;
+
 export async function captureUrl(raw: string): Promise<CapturedImage[]> {
   const url = await assertPublicUrl(raw);
   const proxy = await startCaptureProxy();
+  const watch = stopwatch();
   try {
     const browser = await launchBrowser(proxy.port);
+    watch.mark("browser");
     let timer: NodeJS.Timeout | undefined;
     const tooSlow = new Promise<never>((_, reject) => {
       timer = setTimeout(() => {
@@ -114,9 +128,11 @@ export async function captureUrl(raw: string): Promise<CapturedImage[]> {
       }, CAPTURE_TIMEOUT_MS);
     });
     try {
-      return await Promise.race([captureAll(browser, url), tooSlow]);
+      return await Promise.race([captureAll(browser, url, watch), tooSlow]);
     } finally {
       clearTimeout(timer);
+      watch.mark("end");
+      console.info(`[critic] capture steps: ${watch}`);
       await browser.close().catch(() => {});
     }
   } finally {
@@ -124,10 +140,10 @@ export async function captureUrl(raw: string): Promise<CapturedImage[]> {
   }
 }
 
-async function captureAll(browser: Browser, url: URL) {
+async function captureAll(browser: Browser, url: URL, watch: Stopwatch) {
   const images: CapturedImage[] = [];
   for (const spec of viewports) {
-    images.push(await capture(await browser.newPage(), url, spec));
+    images.push(await capture(await browser.newPage(), url, spec, watch));
   }
   return images;
 }
@@ -136,6 +152,7 @@ async function capture(
   page: Page,
   url: URL,
   spec: (typeof viewports)[number],
+  watch: Stopwatch,
 ): Promise<CapturedImage> {
   // An open alert would freeze the page.
   page.on("dialog", (dialog) => void dialog.dismiss().catch(() => {}));
@@ -146,6 +163,10 @@ async function capture(
     isMobile: spec.mobile,
     hasTouch: spec.mobile,
   });
+  // Entrance animations would be caught halfway, and they slow the capture.
+  await page.emulateMediaFeatures([
+    { name: "prefers-reduced-motion", value: "reduce" },
+  ]);
   try {
     await page.goto(url.toString(), {
       waitUntil: "networkidle2",
@@ -163,6 +184,8 @@ async function capture(
     }
   }
 
+  watch.mark(`${spec.viewport} loaded`);
+
   const pageHeight = await page.evaluate(
     () => document.documentElement.scrollHeight,
   );
@@ -179,6 +202,7 @@ async function capture(
         captureBeyondViewport: true,
       }),
     );
+    watch.mark(`${spec.viewport} picture`);
     if (data.length > MAX_IMAGE_BYTES) continue;
     await page.close();
     return {
