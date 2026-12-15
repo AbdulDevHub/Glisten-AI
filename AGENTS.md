@@ -55,6 +55,7 @@ Teams (phase 7, `src/lib/workspaces.ts`, `src/lib/teams.ts`): Better Auth's `org
 - Work on feature branches with one PR per phase; commits use the gitmoji-commit style.
 - Route groups: `(marketing)` (Header/Footer layout), `(auth)` (sign-in card), `(app)/app` (signed-in shell). `src/proxy.ts` only checks for a session cookie; every signed-in page must still call `requireSession()` from `src/lib/session.ts`.
 - Sign-in redirects only go through `safeNextPath` (`src/lib/auth-providers.ts`), which allows `/app` paths only.
+- `overrides` in `package.json` lift two old packages to fixed versions (security alerts). Remove each one once `@vercel/blob` or `@tailwindcss/typography` brings the fixed version itself.
 
 ## Boundaries
 
