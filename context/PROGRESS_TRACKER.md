@@ -22,8 +22,8 @@ When old log entries stop being useful, fold them into "Earlier history" instead
 ## In progress
 
 - **Phase 8, PR 1 (safety), merged on 2026-12-15 (see the session log).** The user's choices: open free use with own keys first (paid plans stay with `CRITIC_ALLOWED_EMAILS`), owners hand over or delete teams before deleting their account, Vercel Web Analytics, and real homepage screenshots.
-  - **Still to test, on the live site:** that BotID lets a real person ask for a sign-in link (it refuses scripts, checked 2026-12-15; the user has to do this one), and the capture with Vercel's Chromium, which needs a signed-in account.
-  - **Vercel settings (2026-12-15):** Production has the database, auth, Stripe key, key encryption, Blob and allowlist values. Not seen in the user's list: `STRIPE_WEBHOOK_SECRET` (the live webhook answers 503 without it) and `RESEND_API_KEY`. Preview has no database or auth values, so nobody can sign in there. `GEMINI_API_KEY` runs the live site's credit runs until there's a Claude key or the site opens (user's choice, 2026-12-15).
+  - **Still to test, on the live site:** the capture with Vercel's Chromium. BotID is checked (2026-12-15): it refuses scripts and let the user ask for a sign-in link, which arrived and worked.
+  - **Vercel settings (2026-12-15):** Production has the database, auth, Stripe key and webhook secret (test mode), Resend key, key encryption, Blob and allowlist values. Without a verified domain, Resend only delivers to the Resend account's own address. Preview has no database or auth values, so nobody can sign in there. `GEMINI_API_KEY` runs the live site's credit runs until there's a Claude key or the site opens (user's choice, 2026-12-15).
   - **Database:** `.env.local` points to the separate `glisten_dev` database (empty, migrations up to `0005`). Check `select current_database()` before any migration or test: `neondb` is the live one.
   - The user skipped the Claude key for now. One real run of each kind on a Claude key is still needed before opening.
   - **For PR 2:** `docs/credits.mdx` says 100 runs a day; free accounts get 20 (`limits.ts`).
