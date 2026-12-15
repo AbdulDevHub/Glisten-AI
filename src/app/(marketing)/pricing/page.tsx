@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import { pageMetadata } from "@/lib/metadata";
 import clsx from "clsx";
 import { PiCheckBold } from "react-icons/pi";
 
@@ -10,12 +10,12 @@ import Notice from "@/components/Notice";
 import PageHeader from "@/components/PageHeader";
 import { creditCosts, plans, pricingFaqs } from "@/content/pricing";
 
-export const metadata: Metadata = {
+export const metadata = pageMetadata({
   title: "Pricing",
   description:
     "Free with your own Claude or OpenAI key, or $12/month for 200 hosted credits. Team plans from $29 per seat.",
-  openGraph: { title: "Pricing · Glisten.AI" },
-};
+  path: "/pricing",
+});
 
 export default function PricingPage() {
   return (

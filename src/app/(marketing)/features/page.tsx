@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import { pageMetadata } from "@/lib/metadata";
 
 import Bounded from "@/components/Bounded";
 import Highlight from "@/components/Highlight";
@@ -13,11 +13,11 @@ import {
 import CallToAction from "@/slices/CallToAction";
 import Showcase from "@/slices/Showcase";
 
-export const metadata: Metadata = {
+export const metadata = pageMetadata({
   title: featuresMeta.title,
   description: featuresMeta.description,
-  openGraph: { title: "Features · Glisten.AI" },
-};
+  path: "/features",
+});
 
 export default function FeaturesPage() {
   return (

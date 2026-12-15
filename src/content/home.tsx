@@ -56,8 +56,7 @@ export type CallToActionContent = {
 };
 
 export const homeMeta = {
-  title: "Glisten.AI",
-  ogTitle: "Glisten.AI - AI design critic and UI generator",
+  title: "Glisten AI: AI Design Critic and UI Generator",
   description:
     "Glisten AI critiques your UI screenshots and turns the fixes into clean React and Tailwind code.",
 };

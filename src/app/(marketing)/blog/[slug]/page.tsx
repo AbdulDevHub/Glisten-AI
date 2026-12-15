@@ -4,6 +4,9 @@ import { notFound } from "next/navigation";
 
 import Bounded from "@/components/Bounded";
 import StarGrid from "@/components/StarGrid";
+import JsonLd from "@/components/JsonLd";
+import { site } from "@/content/site";
+import { pageMetadata } from "@/lib/metadata";
 import { formatDate, getPost, posts } from "@/content/blog";
 
 type Props = { params: Promise<{ slug: string }> };
@@ -16,6 +19,17 @@ export default async function BlogPostPage({ params }: Props) {
 
   return (
     <Bounded as="article">
+      <JsonLd
+        data={{
+          "@type": "BlogPosting",
+          headline: post.title,
+          description: post.description,
+          datePublished: post.date,
+          author: { "@type": "Person", name: post.author },
+          url: `${site.url}/blog/${post.slug}`,
+          image: `${site.url}${site.ogImage.src}`,
+        }}
+      />
       <header className="relative grid place-items-center text-center">
         <StarGrid />
         <p className="text-sm text-slate-400">
@@ -46,16 +60,12 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params;
   const post = getPost(slug);
   if (!post) notFound();
-  return {
+  return pageMetadata({
     title: post.title,
     description: post.description,
-    openGraph: {
-      type: "article",
-      title: post.title,
-      publishedTime: post.date,
-      authors: [post.author],
-    },
-  };
+    path: `/blog/${post.slug}`,
+    article: { publishedTime: post.date, author: post.author },
+  });
 }
 
 export function generateStaticParams() {

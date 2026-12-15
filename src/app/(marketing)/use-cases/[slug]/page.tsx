@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { pageMetadata } from "@/lib/metadata";
 import Image from "next/image";
 import { notFound } from "next/navigation";
 
@@ -51,10 +52,11 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const page = getUseCase(slug);
   if (!page) notFound();
 
-  return {
-    title: `${page.title} · Use cases`,
+  return pageMetadata({
+    title: `${page.title} · Use Cases`,
     description: page.metaDescription,
-  };
+    path: `/use-cases/${slug}`,
+  });
 }
 
 export function generateStaticParams() {

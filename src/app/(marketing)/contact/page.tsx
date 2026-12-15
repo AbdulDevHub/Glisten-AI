@@ -1,15 +1,16 @@
-import type { Metadata } from "next";
+import { pageMetadata } from "@/lib/metadata";
 import { Suspense } from "react";
 
 import Bounded from "@/components/Bounded";
 import ContactForm from "@/components/ContactForm";
 import PageHeader from "@/components/PageHeader";
 
-export const metadata: Metadata = {
+export const metadata = pageMetadata({
   title: "Contact",
   description:
     "Questions, feedback or launch updates: send the Glisten AI team a message.",
-};
+  path: "/contact",
+});
 
 export default function ContactPage() {
   return (

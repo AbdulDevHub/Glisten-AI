@@ -1,13 +1,14 @@
-import type { Metadata } from "next";
+import { pageMetadata } from "@/lib/metadata";
 import Link from "next/link";
 
 import { docs } from "@/content/docs";
 
-export const metadata: Metadata = {
+export const metadata = pageMetadata({
   title: "Docs",
   description:
     "How to use Glisten AI: the critic, the generator, credits and bringing your own API key.",
-};
+  path: "/docs",
+});
 
 export default function DocsIndexPage() {
   return (

@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { pageMetadata } from "@/lib/metadata";
 import { notFound } from "next/navigation";
 
 import { docs, getDoc } from "@/content/docs";
@@ -21,7 +22,11 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params;
   const doc = getDoc(slug);
   if (!doc) notFound();
-  return { title: `${doc.title} · Docs`, description: doc.description };
+  return pageMetadata({
+    title: `${doc.title} · Docs`,
+    description: doc.description,
+    path: `/docs/${doc.slug}`,
+  });
 }
 
 export function generateStaticParams() {

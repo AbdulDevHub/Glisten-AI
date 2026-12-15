@@ -1,13 +1,14 @@
-import type { Metadata } from "next";
+import { pageMetadata } from "@/lib/metadata";
 
 import Highlight from "@/components/Highlight";
 import ProsePage from "@/components/ProsePage";
 import About from "@/content/about.mdx";
 
-export const metadata: Metadata = {
+export const metadata = pageMetadata({
   title: "About",
   description: "Who builds Glisten AI, and the principles behind it.",
-};
+  path: "/about",
+});
 
 export default function AboutPage() {
   return (
