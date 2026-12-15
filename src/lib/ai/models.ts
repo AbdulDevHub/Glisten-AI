@@ -1,3 +1,5 @@
+import { isOpen } from "./access.ts";
+
 /** Hosted runs use Sonnet; "Max quality" switches to Opus (AGENTS.md). */
 export const MODELS = {
   standard: "claude-sonnet-5-5",
@@ -11,16 +13,16 @@ export const OPENAI_MODELS = {
 } as const;
 
 /**
- * Development-only stand-in for Claude, so the AI features can be tested on
- * Gemini's free tier. Google may use free-tier input to improve its products,
- * so it never runs in a production build and shouldn't see private designs.
+ * Stand-in for Claude while we're testing, on Gemini's free tier. Google may
+ * use free-tier input to improve its products, so it stops once the site is
+ * open to everyone, and it shouldn't see private designs.
  */
 export const GEMINI_TEST_MODEL = "gemini-3.8-flash";
 
 /** Adding ANTHROPIC_API_KEY switches back to Claude. */
 export function geminiStandsIn() {
   return (
-    process.env.NODE_ENV === "development" &&
+    !isOpen() &&
     Boolean(process.env.GEMINI_API_KEY) &&
     !process.env.ANTHROPIC_API_KEY
   );
