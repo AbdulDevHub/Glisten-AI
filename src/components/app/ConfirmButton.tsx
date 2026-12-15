@@ -21,10 +21,13 @@ export default function ConfirmButton({
   onConfirm: () => void;
 }) {
   const [asking, setAsking] = useState(false);
+  const [cancelled, setCancelled] = useState(false);
   if (!asking) {
     return (
       <button
         type="button"
+        // Back to where the keyboard was before the question.
+        autoFocus={cancelled}
         disabled={disabled}
         onClick={() => setAsking(true)}
         className={clsx(linkClass, "text-blue-200 hover:text-yellow-300")}
@@ -38,7 +41,6 @@ export default function ConfirmButton({
       <span className="text-sm text-slate-300">{question}</span>
       <button
         type="button"
-        autoFocus
         disabled={disabled}
         onClick={() => {
           setAsking(false);
@@ -50,7 +52,12 @@ export default function ConfirmButton({
       </button>
       <button
         type="button"
-        onClick={() => setAsking(false)}
+        // Not on "yes", so pressing Enter twice can't confirm by accident.
+        autoFocus
+        onClick={() => {
+          setCancelled(true);
+          setAsking(false);
+        }}
         className={clsx(linkClass, "text-blue-200 hover:text-yellow-300")}
       >
         Cancel
