@@ -1,14 +1,15 @@
-import type { Metadata } from "next";
+import { pageMetadata } from "@/lib/metadata";
 
 import Bounded from "@/components/Bounded";
 import PageHeader from "@/components/PageHeader";
 import { formatDate } from "@/content/blog";
 import { changelog } from "@/content/changelog";
 
-export const metadata: Metadata = {
+export const metadata = pageMetadata({
   title: "Changelog",
   description: "Everything that has shipped in Glisten AI, newest first.",
-};
+  path: "/changelog",
+});
 
 export default function ChangelogPage() {
   return (

@@ -1,15 +1,15 @@
 import type { ImageAsset, NavItem } from "./types";
 
 export const site = {
-  name: "Glisten.AI",
+  name: "Glisten AI",
   url: process.env.NEXT_PUBLIC_SITE_URL ?? "https://glisten-ai-dark.vercel.app",
   description:
     "Glisten AI critiques your UI screenshots and turns the fixes into clean React and Tailwind code.",
   ogImage: {
     src: "/images/og-image.png",
-    alt: "Glisten.AI - an AI design critic and UI generator",
-    width: 778,
-    height: 454,
+    alt: "Glisten AI: Designs that shine, reviewed and built by AI.",
+    width: 1200,
+    height: 630,
   } satisfies ImageAsset,
   /** Header links. "Get Started" opens sign-in, which also creates new accounts. */
   navigation: [

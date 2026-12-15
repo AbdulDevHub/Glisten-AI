@@ -8,7 +8,7 @@ import { auth } from "@/lib/auth";
 import { enabledSocialProviders, safeNextPath } from "@/lib/auth-providers";
 
 export const metadata: Metadata = {
-  title: "Sign in",
+  title: "Sign In",
   robots: { index: false },
 };
 

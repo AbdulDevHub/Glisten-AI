@@ -7,7 +7,7 @@ export default function Footer() {
     <footer className="flex flex-col items-center justify-between gap-6 border-t border-slate-600 px-8 py-7 md:flex-row">
       <Link href="/">
         <WordMark />
-        <span className="sr-only">Glisten.AI Home Page</span>
+        <span className="sr-only">Glisten AI Home Page</span>
       </Link>
       <nav aria-label="Footer">
         <ul className="flex flex-wrap justify-center gap-x-6">

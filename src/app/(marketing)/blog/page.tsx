@@ -1,15 +1,24 @@
 import type { Metadata } from "next";
+import { pageMetadata } from "@/lib/metadata";
 import Link from "next/link";
 
 import Bounded from "@/components/Bounded";
 import PageHeader from "@/components/PageHeader";
 import { formatDate, posts } from "@/content/blog";
 
-export const metadata: Metadata = {
+const page = pageMetadata({
   title: "Blog",
   description:
     "Notes on building Glisten AI, design critique and AI UI generation.",
-  alternates: { types: { "application/rss+xml": "/blog/rss.xml" } },
+  path: "/blog",
+});
+
+export const metadata: Metadata = {
+  ...page,
+  alternates: {
+    ...page.alternates,
+    types: { "application/rss+xml": "/blog/rss.xml" },
+  },
 };
 
 export default function BlogIndexPage() {

@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { pageMetadata } from "@/lib/metadata";
 
 import ProsePage from "@/components/ProsePage";
 import { formatDate } from "@/content/blog";
@@ -6,7 +7,11 @@ import { legalPages, type LegalPage as LegalPageData } from "@/content/legal";
 
 export function legalMetadata(slug: LegalPageData["slug"]): Metadata {
   const page = legalPages[slug];
-  return { title: page.title, description: page.description };
+  return pageMetadata({
+    title: page.title,
+    description: page.description,
+    path: `/${slug}`,
+  });
 }
 
 /** Renders one legal page from src/content/legal/<slug>.mdx. */
