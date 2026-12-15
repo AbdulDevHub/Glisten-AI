@@ -6,6 +6,7 @@ It describes the target layout; sections marked (planned) don't exist yet. Updat
 -->
 
 ## Folder layout
+
 ```
 src/
   app/
@@ -19,7 +20,8 @@ src/
     api/                contact (Resend; 503 until env vars are set) · auth/[...all] (Better Auth) ·
                         critic, critic/image/[id] · generator (queue a version), generator/[id]/run (stream it) ·
                         keys · billing/checkout, billing/portal, billing/seats · stripe/webhook ·
-                        team (create, rename), team/{invites,members,leave,respond,switch,projects}
+                        team (create, rename, delete), team/{invites,members,owner,leave,respond,switch,projects} ·
+                        work (delete a critique, generation or project) · account (delete)
     sitemap.ts, robots.ts (disallows /api/, /app, /sign-in)
     layout.tsx          root layout: html/body, DM Sans font, bg #070815, default metadata (no site chrome)
   proxy.ts              optimistic /app gate: no Better Auth session cookie → /sign-in?next=…
@@ -38,8 +40,9 @@ src/
                         ai/ (runner: whose key and which model; Claude, OpenAI and Gemini clients, streaming, access
                         gate; shared by both tools) ·
                         critic/ · generator/ (prompt, reply parser, preview builder, run, queries) · projects.ts ·
-                        workspaces.ts (which workspace is open, who may open what) · teams.ts (invites, roles, seats rule) ·
-                        roles.ts · billing/ (account, costs, credits, seats, stripe, webhook) · keys/ (encryption, storage, checking) ·
+                        workspaces.ts (which workspace is open, who may open what) · teams.ts (invites, roles, seats rule, hand-over) ·
+                        deletion.ts (work, teams, accounts) · bots.ts (Vercel BotID) ·
+                        roles.ts · billing/ (account, costs, credits, limits, seats, stripe, webhook) · keys/ (encryption, storage, checking) ·
                         api.ts (wrapper for the settings routes)
   components/billing    key settings, billing buttons, the "Costs 2 credits" line
   components/app, components/auth   app shell nav, sign-out button, SignInForm
@@ -51,18 +54,24 @@ Prismic-Course-Images/  original course assets
 ```
 
 ## Data flow (target)
+
 - **Marketing:** static. Content comes from `src/content/*` at build time, with no runtime CMS.
 - **Critic:** the browser uploads an image (or the server captures a URL with headless Chromium) to `/api/critic` → private Blob → vision call with a structured-output schema → score and issues (pins as percentages) saved on `critique` → pin overlay UI.
 - **Generator:** `POST /api/generator` saves a `queued` version and makes no AI call. The workspace page then calls `POST /api/generator/[id]/run`, which claims the version once (`queued` → `running`), streams `RunEvent`s as NDJSON and saves `done`, `failed` or `stopped`. A tweak sends the base version's code plus the requests behind it, and the model returns the whole file.
 - **Stop:** the browser aborts the fetch. `supportsCancellation` (vercel.json, that route only) makes Vercel fire `request.signal`; `after()` keeps the function alive for the final save.
 - **Preview:** `src/lib/generator/preview.ts` compiles TSX in the browser (sucrase) and builds an HTML document for `<iframe sandbox="allow-scripts" srcdoc>`. Opaque origin, its own CSP (`connect-src 'none'`), and the site-wide `frame-src 'none'` header in `next.config.ts` stops the frame navigating itself anywhere. The HTML export is the same document without the CSP.
 - **Billing:** Stripe Checkout/Portal → webhook copies the plan into `subscription` and adds a `credit_grant` (one per paid invoice or top-up, unique on Stripe's ID). Plan grants expire 3 days after their period, or when the plan ends; top-ups don't expire.
-- **Paying for a run:** `holdCredits` locks the payer, takes credits from the grants (soonest expiry first, then top-ups) and inserts a `held` row in `usage`. `settleUsage` marks it `kept`, or `refunded` and puts the credits back. A hold older than 6 minutes is refunded when the balance is next read. The critic holds in `runCritique`; the generator checks the balance when queuing and holds in `claimVersion`.
+- **Paying for a run:** `holdCredits` locks the payer, takes credits from the grants (soonest expiry first, then top-ups) and inserts a `held` row in `usage`. `settleUsage` marks it `kept`, or `refunded` and puts the credits back. A hold older than 6 minutes is refunded when the balance is next read. The critic holds in `runCritique`. The generator holds when a version is queued, before its reference image is stored; `claimVersion` continues that hold (`takeHold`), or makes a new one if it expired. A queued version that won't run is stopped with `stopQueued` and its hold returned with `dropHold`.
 - **Workspaces:** `project.organization_id` is empty for a personal project and set for a team's. Critiques, generations and images follow their project. Lists show the open workspace (`inWorkspace`); one item opens for anyone who may open its project (`canOpen`). `session.active_organization_id` is only which workspace is open: `getWorkspace` checks membership on every request, and forms send the `teamId` they were opened in.
-- **Teams:** Better Auth's organization plugin stores teams, members and invites. Its own web endpoints are switched off (`disabledPaths` in `auth.ts`), so every change goes through `src/lib/teams.ts`, which locks the team and checks the seats that were paid for. One owner per team; nobody can be made an owner.
-- **Who pays:** an `Account` (`src/lib/billing/account.ts`) is a person or a team, and each billing row belongs to exactly one. `usage.user_id` is who ran it and `usage.organization_id` is who paid (empty: the person). `holdCredits` locks the person, then the team. Limits (3 at once, 100 a day) are per person. A team without a plan is read-only: `resolveRunner` refuses its runs, own keys included.
+- **Teams:** Better Auth's organization plugin stores teams, members and invites. Its own web endpoints are switched off (`disabledPaths` in `auth.ts`), so every change goes through `src/lib/teams.ts`, which locks the team and checks the seats that were paid for. One owner per team. `handOver` is the only way to change it: the new owner isn't charged, so the plan is set to end at its renewal and the old owner's card is removed.
+- **Who pays:** an `Account` (`src/lib/billing/account.ts`) is a person or a team, and each billing row belongs to exactly one. `usage.user_id` is who ran it and `usage.organization_id` is who paid (empty: the person). `holdCredits` locks the person, then the team. Limits are per person (3 at once, 100 runs a day). A team without a plan is read-only: `resolveRunner` refuses its runs, own keys included.
 - **Seats:** `subscription.seats` copies Stripe's quantity. The owner sees a price (`previewSeats`), then `changeSeats` charges that price with the same `proration_date`. If the card fails or needs approval, Stripe keeps the change pending and the owner goes to its payment page. The webhook turns a paid seat invoice into a matching share of credits.
+- **Who can use it:** `canUseTools` is everyone when `OPEN_TO_EVERYONE=true`, otherwise the emails in `CRITIC_ALLOWED_EMAILS`. `canBuy` (plans, creating teams, higher limits) is always those emails. Everyone else is a free account on their own key: 20 runs and 3 websites a day, 50 saved critiques, and a daily total for all free accounts together, which keeps Vercel's free allowance safe.
+- **Deleting:** `src/lib/deletion.ts` ends the Stripe customer, deletes the images, then the rows. If it fails halfway the rows are still there, so it can be tried again. Work someone did in a team stays with the team with an empty `user_id` ("Former member"). An owner has to hand over or delete their team first, and deleting an account needs a sign-in from the last 24 hours.
+- **Website capture:** Chromium's only way out is `capture-proxy.ts`, which looks a name up once, refuses private addresses and connects to the address it checked. A capture is stopped after 75 seconds.
+- **Abuse:** Better Auth's rate limits are kept in `rate_limit` (production only): 5 sign-in links per visitor in 15 minutes, and 10 open links per address. BotID covers sign-in, the contact form and both tools on Vercel.
 - **Own keys:** `user_settings.run_with` (or `member.run_with` in a team) picks credits, Claude or OpenAI. `resolveRunner` decrypts the key for that run only.
 
 ## Tables
-Live (`src/lib/db/schema.ts`, snake_case columns): user, session, account, verification (Better Auth core) · project · critique, critique_image · generation, generation_version · billing_customer, subscription, credit_grant, usage, api_key, user_settings · organization, member, invitation (Better Auth's names for teams).
+
+Live (`src/lib/db/schema.ts`, snake_case columns): user, session, account, verification (Better Auth core) · project · critique, critique_image · generation, generation_version · billing_customer, subscription, credit_grant, usage, api_key, user_settings · organization, member, invitation (Better Auth's names for teams) · rate_limit (Better Auth).

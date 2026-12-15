@@ -9,7 +9,7 @@ When old log entries stop being useful, fold them into "Earlier history" instead
 ## Current state
 
 - **Phase 2 merged** (PR #6) and live at https://glisten-ai-dark.vercel.app.
-- **Phase 8 is two PRs.** The first, safety, is written on branch `phase-8-safety` but **not tested against a database or opened as a PR yet** (see In progress). The second, `phase-8-launch`, covers looks, SEO, legal copy and opening.
+- **Phase 8 is two PRs.** The first, safety, is tested and open as a PR from `phase-8-safety` (see In progress). The second, `phase-8-launch`, covers looks, SEO, legal copy and opening.
 - **Phase 7 (teams) merged** (PR #11), in Stripe's test mode: create a team, buy seats ($29 and 200 pooled credits each), invite by email or link, three roles, shared projects, "Move to Team", a workspace switcher, and seats added or removed mid-month at a previewed price. New tables `organization`, `member`, `invitation`, plus `organization_id` on projects and billing rows (migration `0004` applied to Neon). Pages: `/app/settings/team`, `/app/invite/[id]`. How it works: `context/ARCHITECTURE.md`.
 - **Phase 6 (billing, credits, own API keys) merged** (PR #10), in Stripe's test mode: Pro ($12, 200 credits a month), 100-credit top-ups for $10, Stripe's billing portal, a credit ledger with refunds, encrypted Claude/OpenAI keys and a "Run With" setting. New tables `billing_customer`, `subscription`, `credit_grant`, `usage`, `api_key`, `user_settings` (migration `0003` applied to Neon). Pages: `/app/settings/keys`, `/app/settings/billing`. How it works: `context/ARCHITECTURE.md`.
 - **Phase 5 (generator) merged** (PR #9): a prompt, a reference image or a critique ("Fix with AI") → one streamed React + Tailwind TSX file → sealed live preview (desktop, phone, full screen) → chat tweaks from any version → TSX and HTML downloads. New tables `generation`, `generation_version` (migration `0002` applied to Neon). Pages: `/app/generator`, `/app/generator/[id]`; projects and the dashboard list generations. How it works: `context/ARCHITECTURE.md`.
@@ -21,20 +21,18 @@ When old log entries stop being useful, fold them into "Earlier history" instead
 
 ## In progress
 
-- **Phase 8, PR 1 (safety), paused on 2026-12-13 before testing.** The user's choices: open free use with own keys first (paid plans stay with `CRITIC_ALLOWED_EMAILS`), owners hand over or delete teams before deleting their account, Vercel Web Analytics, and real homepage screenshots.
-  - **Written:** deletion (`src/lib/deletion.ts`), team hand-over (`handOver`), `canUseTools` / `canBuy` with `OPEN_TO_EVERYONE`, free-account limits (`src/lib/billing/limits.ts`), credits held when a version is queued, the capture proxy, image checks, BotID, database rate limits, migration `0005`, and `scripts/migrate-on-deploy.mjs`.
-  - **Checked so far:** lint, types, 33 unit tests, the build, and the capture proxy in real Chrome (private, rebinding and in-page requests all failed). reviewer-agent's findings are fixed. The alert/timeout handling in `capture.ts` and the shrink steps in `prepare-image.ts` haven't run for real.
-  - **Still to test:** every deletion as owner, admin, member, outsider and signed out; a deletion that fails halfway; Stripe (delete with Pro, delete and hand over a team with a plan, late events); the switch on and off with a new account; limits with runs at the same time; sign-in limits; screens at 1440 and 390; BotID and Chromium on a Vercel preview (its check needs the `frame-src` entries in `next.config.ts`).
-  - **Then:** update `AGENTS.md`, `ARCHITECTURE.md` and the README, run `npm run verify`, open the PR. Tell the user the migration also adds `usage.images` and fills in old version authors, which the plan didn't list.
-  - **Database:** `.env.local` points to the separate `glisten_dev` database, which is empty with all migrations up to `0005` applied on 2026-12-13. Check `select current_database()` before any migration or test: `neondb` is the live one, and `0005` must reach it only through a production deploy.
+- **Phase 8, PR 1 (safety), tested on 2026-12-15 (see the session log).** The user's choices: open free use with own keys first (paid plans stay with `CRITIC_ALLOWED_EMAILS`), owners hand over or delete teams before deleting their account, Vercel Web Analytics, and real homepage screenshots.
+  - **Next:** test the preview (below), then the user merges. The user knows that the migration also adds `usage.images` and fills in old version authors.
+  - **Still to test, on the Vercel preview:** BotID (its check needs the `frame-src` entries in `next.config.ts`) and the capture with Vercel's Chromium. Previews are behind Vercel login.
+  - **Before merging:** `DATABASE_URL` must be set for Production in Vercel, or the deploy stops. Migration `0005` reaches the live database only through that deploy.
+  - **Database:** `.env.local` points to the separate `glisten_dev` database (empty, migrations up to `0005`). Check `select current_database()` before any migration or test: `neondb` is the live one.
   - The user skipped the Claude key for now. One real run of each kind on a Claude key is still needed before opening.
-  - **Before merging:** `DATABASE_URL` must be set for Production in Vercel, or the deploy stops.
+  - **For PR 2:** `docs/credits.mdx` says 100 runs a day; free accounts get 20 (`limits.ts`).
 - **Still untested from phases 4 to 6:**
   1. Payments on the live site, which need the setup in next steps, item 1.
   2. One run on a real OpenAI key, and one on a real Claude key: own-key runs have only met stand-in servers.
   3. Once `ANTHROPIC_API_KEY` exists: one upload critique, one URL critique, one generation and one Stop on Claude. Neither Claude request path has ever run for real, and cancelling on Vercel (`supportsCancellation`) is untested until then.
 - The changelog doesn't list the critic or generator yet: it only covers things open to visitors. Add both, and billing, at launch.
-- Open review findings, accepted for now (owner-only access): DNS rebinding can still beat `assertPublicUrl`, since Chromium re-resolves the host. Upload width/height and MIME type are trusted from the browser. A failed run leaves its blobs behind. There are no unit tests for `isPrivateAddress` yet.
 
 ## Next steps
 
@@ -60,6 +58,17 @@ When old log entries stop being useful, fold them into "Earlier history" instead
 - Working-tree files use CRLF (`core.autocrlf`). Use whole-file writes or normalize `\r\n` before scripted string replacements.
 
 ## Session log
+
+### 2026-12-15 (phase 8, safety)
+
+- Tested on the test database, Stripe's test mode and real image storage, with a stand-in AI server. Test accounts, images and customers were deleted.
+- Deletions as owner, admin, member, outsider and signed out; during a run; with a plan; late Stripe events afterwards; hand-over. With image storage broken, a deletion fails without losing anything and works on the next try.
+- Limits hold with runs sent at the same time (3 at once, 20 runs and 3 websites a day, the shared totals, 50 saved). With the switch off, only approved emails get in, and others can still see and delete their work.
+- Sign-in limits (production build): the sixth link from one visitor and the eleventh to one address are refused; other people aren't locked out.
+- Capture: pop-ups are dismissed, a frozen page stops after 75 s, a page that can't be shrunk gets a clear message. Upload shrinking works up to a 17 MB image.
+- Fixed: deleting a generation or project with an unstarted version kept its credits held for 6 minutes, which blocked deleting the team. Confirm questions now start on Cancel, so pressing Enter twice can't delete anything, and Cancel returns focus.
+- reviewer-agent: no problems in the fix. Accepted: a run started in the same moment its generation is deleted still finishes, and is charged.
+- Test recipe: start the site with `node node_modules/next/dist/bin/next dev` (the shell wrapper turns `npx next dev` into a build), and point `ANTHROPIC_BASE_URL` at a local stand-in. Awkward capture pages must come from a server that sends `text/html`.
 
 ### 2026-12-13 (phase 7)
 

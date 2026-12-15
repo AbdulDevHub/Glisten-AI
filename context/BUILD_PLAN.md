@@ -23,8 +23,8 @@ Update a phase's status here (and in PROGRESS_TRACKER.md) when it starts or merg
 | 4   | Critic                             | Merged (PR #8); limited to an email allowlist until launch               | Upload + URL capture → pins + score saved to a project                                                                                               |
 | 5   | Generator                          | Merged (PR #9); same email allowlist                                     | Streamed TSX, sandboxed preview, chat iterations, export, "Fix with AI"                                                                              |
 | 6   | Billing, credits, BYOK             | Merged (PR #10); Stripe test mode, same email allowlist                  | Stripe Checkout/Portal/webhooks, credit ledger, caps, encrypted BYOK keys                                                                            |
-| 7   | Teams                              | Built (branch `phase-7-teams`); Stripe test mode, same email allowlist   | Workspaces, invites, roles, pooled credits, seat sync                                                                                                |
-| 8   | Launch polish                      | —                                                                        | SEO, real screenshots, analytics, error pages, README, launch checklist                                                                              |
+| 7   | Teams                              | Merged (PR #11); Stripe test mode, same email allowlist                  | Workspaces, invites, roles, pooled credits, seat sync                                                                                                |
+| 8   | Launch polish                      | Two PRs: safety (branch `phase-8-safety`, tested), then `phase-8-launch` | SEO, real screenshots, analytics, error pages, README, launch checklist                                                                              |
 
 ## External setup needed from the user (ask when the phase needs it)
 
