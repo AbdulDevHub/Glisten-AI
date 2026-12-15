@@ -22,22 +22,23 @@ When old log entries stop being useful, fold them into "Earlier history" instead
 ## In progress
 
 - **Phase 8, PR 1 (safety), merged on 2026-12-15 (see the session log).** The user's choices: open free use with own keys first (paid plans stay with `CRITIC_ALLOWED_EMAILS`), owners hand over or delete teams before deleting their account, Vercel Web Analytics, and real homepage screenshots.
-  - **Still to test, on the live site:** the capture with Vercel's Chromium. BotID is checked (2026-12-15): it refuses scripts and let the user ask for a sign-in link, which arrived and worked.
+  - **Open problem: URL capture is slow on Vercel.** On 2026-12-15 the site's own homepage hit the 75 s limit, and a run on example.com took 59 s in all (capture plus Gemini). The same capture takes about 6 s locally, or 19 s held to one core, so find the slow step in Vercel's logs: search `capture steps`.
+  - **Tested on the live site (2026-12-15):** a test-mode Pro subscription (the webhook added 200 credits), one URL critique, one generation and the refunds of two failed runs, all on Gemini. Its free tier sometimes answers 503; trying again worked. BotID is checked (2026-12-15): it refuses scripts and let the user ask for a sign-in link, which arrived and worked.
   - **Vercel settings (2026-12-15):** Production has the database, auth, Stripe key and webhook secret (test mode), Resend key, key encryption, Blob and allowlist values. Without a verified domain, Resend only delivers to the Resend account's own address. Preview has no database or auth values, so nobody can sign in there. `GEMINI_API_KEY` runs the live site's credit runs until there's a Claude key or the site opens (user's choice, 2026-12-15).
   - **Database:** `.env.local` points to the separate `glisten_dev` database (empty, migrations up to `0005`). Check `select current_database()` before any migration or test: `neondb` is the live one.
   - The user skipped the Claude key for now. One real run of each kind on a Claude key is still needed before opening.
   - **For PR 2:** `docs/credits.mdx` says 100 runs a day; free accounts get 20 (`limits.ts`).
 - **Still untested from phases 4 to 6:**
-  1. Payments on the live site, which need the setup in next steps, item 1.
+  1. On the live site: top-ups, the billing portal, cancelling and team seats. The first Pro payment worked.
   2. One run on a real OpenAI key, and one on a real Claude key: own-key runs have only met stand-in servers.
   3. Once `ANTHROPIC_API_KEY` exists: one upload critique, one URL critique, one generation and one Stop on Claude. Neither Claude request path has ever run for real, and cancelling on Vercel (`supportsCancellation`) is untested until then.
 - The changelog doesn't list the critic or generator yet: it only covers things open to visitors. Add both, and billing, at launch.
 
 ## Next steps
 
-1. **User to-do (phase 6, live site):** add `STRIPE_SECRET_KEY` (test) and `KEY_ENCRYPTION_SECRET` (same value as `.env.local`, since both use one database) in Vercel. In Stripe's test dashboard, add a webhook for `https://glisten-ai-dark.vercel.app/api/stripe/webhook` with the events listed in `context/LIBRARY_DOCS.md`, and put its signing secret in Vercel as `STRIPE_WEBHOOK_SECRET`. Set the business name in Stripe (the portal shows "New Business").
+1. Done 2026-12-15: the Stripe test webhook, key and secrets are set up on the live site. The webhook "Glisten AI live site" gets the events listed in `context/LIBRARY_DOCS.md`; the account's other two webhooks belong to other projects. **User to-do:** set the business name in Stripe (the portal shows "New Business").
 2. **User to-do (phase 4):** when buying API credits, add `ANTHROPIC_API_KEY` (with a Console spend limit) to `.env.local` and Vercel, and make sure `CRITIC_ALLOWED_EMAILS` is set in Vercel. The private Blob store and `GEMINI_API_KEY` are set up locally (2026-12-13). Hosted critiques on the live site stay off until the Anthropic key exists.
-3. **User to-do:** add `RESEND_API_KEY` in Vercel for production magic links (`onboarding@resend.dev` only delivers to the Resend account owner until a domain is verified). The 4 auth/DB vars were added on 2026-11-19.
+3. Done 2026-12-15: `RESEND_API_KEY` is in Vercel. **User to-do, before opening:** verify a domain in Resend, so links reach people other than the Resend account's owner.
 4. **User to-do:** create GitHub and Google OAuth apps (callbacks `<site>/api/auth/callback/github` and `/google`) and add their IDs/secrets locally and in Vercel. Reset the Neon password (it was pasted in chat on 2026-11-17).
 5. **User to-do (from phase 2):** read the legal pages and sign off the refund numbers.
 6. Phase 8 (launch polish) on a new branch after phase 7 merges. From teams, it needs: handing a team to a new owner, deleting a team (with account deletion), and a verified Resend domain, since invite emails only reach the Resend account's owner until then.
