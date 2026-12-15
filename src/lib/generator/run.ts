@@ -1,11 +1,12 @@
 import "server-only";
 
-import { and, eq } from "drizzle-orm";
+import { and, eq, type SQL } from "drizzle-orm";
 
 import { AiError } from "@/lib/ai/errors";
 import { MODELS } from "@/lib/ai/models";
 import { resolveRunner, type Runner } from "@/lib/ai/runner";
 import { streamText, type AiPart, type ImageType } from "@/lib/ai/stream";
+import type { Tx } from "@/lib/billing/account";
 import {
   dropHold,
   holdCredits,
@@ -149,17 +150,11 @@ export async function createVersion(input: {
   const workspace = await workspaceOf(generation, input.userId);
 
   // A version whose start failed is still queued; this one replaces it.
-  const replaced = await db
-    .update(schema.generationVersion)
-    .set({ status: "stopped" })
-    .where(
-      and(
-        eq(schema.generationVersion.generationId, generation.id),
-        eq(schema.generationVersion.status, "queued"),
-      ),
-    )
-    .returning({ id: schema.generationVersion.id });
-  for (const { id } of replaced) await dropHold(id);
+  const replaced = await stopQueued(
+    db,
+    eq(schema.generationVersion.generationId, generation.id),
+  );
+  for (const id of replaced) await dropHold(id);
 
   const versionId = crypto.randomUUID();
   await holdCredits({
@@ -208,6 +203,19 @@ export async function createVersion(input: {
     .set({ updatedAt: now })
     .where(eq(schema.project.id, generation.projectId));
   return created.number;
+}
+
+/**
+ * Stops versions that haven't started, so nothing can start them any more, and
+ * returns their IDs. Call dropHold for each, after any transaction has ended.
+ */
+export async function stopQueued(connection: Tx | typeof db, versions: SQL) {
+  const stopped = await connection
+    .update(schema.generationVersion)
+    .set({ status: "stopped" })
+    .where(and(versions, eq(schema.generationVersion.status, "queued")))
+    .returning({ id: schema.generationVersion.id });
+  return stopped.map(({ id }) => id);
 }
 
 /** The workspace a generation is in, which pays for its next version. */

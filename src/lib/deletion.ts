@@ -12,13 +12,14 @@ import {
 } from "drizzle-orm";
 
 import type { Tx } from "@/lib/billing/account";
-import { STALE_AFTER_MS } from "@/lib/billing/credits";
+import { dropHold, STALE_AFTER_MS } from "@/lib/billing/credits";
 import { deleteCustomer } from "@/lib/billing/stripe";
 import { getCritique } from "@/lib/critic/queries";
 import { deleteImages } from "@/lib/critic/storage";
 import { db, schema } from "@/lib/db";
 import { InputError } from "@/lib/errors";
 import { getGeneration } from "@/lib/generator/queries";
+import { stopQueued } from "@/lib/generator/run";
 import { canManageBilling } from "@/lib/roles";
 import {
   canDelete,
@@ -82,6 +83,11 @@ export async function deleteGeneration(id: string, userId: string) {
   if (generation.versions.some(({ status }) => status === "running")) {
     throw stillRunning();
   }
+  const unstarted = await stopQueued(
+    db,
+    eq(schema.generationVersion.generationId, id),
+  );
+  for (const versionId of unstarted) await dropHold(versionId);
   await deleteImages(
     generation.versions.flatMap(({ referencePathname }) =>
       referencePathname ? [referencePathname] : [],
@@ -97,7 +103,7 @@ export async function deleteProject(id: string, userId: string) {
   await assertMayDelete(userId, project.organizationId, project.userId);
 
   const fresh = new Date(Date.now() - STALE_AFTER_MS);
-  await db.transaction(async (tx) => {
+  const unstarted = await db.transaction(async (tx) => {
     // Nothing can be added to the project while this lock is held.
     await tx
       .select({ id: schema.project.id })
@@ -129,9 +135,21 @@ export async function deleteProject(id: string, userId: string) {
       .limit(1);
     if (critique || version) throw stillRunning();
 
+    const stopped = await stopQueued(
+      tx,
+      inArray(
+        schema.generationVersion.generationId,
+        tx
+          .select({ id: schema.generation.id })
+          .from(schema.generation)
+          .where(eq(schema.generation.projectId, id)),
+      ),
+    );
     await deleteImages(await listImages(tx, eq(schema.project.id, id)));
     await tx.delete(schema.project).where(eq(schema.project.id, id));
+    return stopped;
   });
+  for (const versionId of unstarted) await dropHold(versionId);
 }
 
 /** The owner types the team's name. Its plan ends now, without a refund. */
