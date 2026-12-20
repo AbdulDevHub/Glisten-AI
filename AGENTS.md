@@ -17,7 +17,7 @@ Next.js App Router (TypeScript, `src/` dir, `@/*` → `src/*`) · Tailwind CSS 3
 Critic (phase 4, `src/lib/critic/`): `@anthropic-ai/sdk` (`beta.messages.parse` + zod output schema), private Vercel Blob (`@vercel/blob`) for images, `puppeteer-core` + `@sparticuz/chromium` for URL capture (local Chrome/Edge in dev).
 Generator (phase 5, `src/lib/generator/`): streamed TSX, compiled in the browser with `sucrase` and run in a sandboxed iframe. Both tools share `src/lib/ai/`.
 Billing (phase 6, `src/lib/billing/`, `src/lib/keys/`): `stripe` (Checkout, portal, webhook) and people's own Claude or OpenAI keys (`openai` is used only for those).
-Teams (phase 7, `src/lib/workspaces.ts`, `src/lib/teams.ts`): Better Auth's `organization` plugin, with seats billed through Stripe. No CMS (Prismic was removed in phase 1).
+Teams (phase 7, `src/lib/workspaces.ts`, `src/lib/teams.ts`): Better Auth's `organization` plugin, with seats billed through Stripe. Vercel Web Analytics (`@vercel/analytics`, cookie-free) sits in the root layout. No CMS (Prismic was removed in phase 1).
 
 ## Commands
 
