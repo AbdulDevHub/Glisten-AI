@@ -17,13 +17,13 @@ When old log entries stop being useful, fold them into "Earlier history" instead
 - **Access gate (user's choice):** until launch, only emails in `CRITIC_ALLOWED_EMAILS` can run the tools (on credits or their own key) or check out. Others see a Notice. Approved people need credits too: subscribe with Stripe's test card 4242 4242 4242 4242.
 - **Phase 3 merged** (PR #7): self-hosted Better Auth 1.7 + Drizzle on Neon. Magic-link sign-in (link printed to the dev server console when `RESEND_API_KEY` is unset; in production it answers "not connected yet"), GitHub/Google buttons appear only when their env vars are set. Migration `drizzle/0000_*.sql` applied to Neon (tables: user, session, account, verification).
 - Marketing pages moved into `src/app/(marketing)` (URLs unchanged; homepage pixel diff vs production ≤0.01%). New `/sign-in` and protected `/app` shell (dashboard, placeholder projects/critic/generator, settings). "Get Started" now points to `/sign-in`.
-- Still placeholder: hero/bento/showcase images and the agency use-case image (phase 8). The 404 page now has no header/footer since the root layout lost the site chrome (phase 8 adds error pages).
+- Still placeholder: hero/bento/showcase images and the agency use-case image (phase 8). The 404 and error pages (2026-12-20) are full-page screens over the star grid, without the header/footer.
 
 ## In progress
 
-- **Pick up here (2026-12-15).** PRs #12 to #15 are merged and live. The launch work is on `launch-polish`: the made-up claims rule and the SEO previews are done and in a pull request.
-  1. After the user merges it: check the titles, canonical links and share image on the live site.
-  2. Then, on a new branch: error pages in the site's style; the wrong daily limit in `docs/credits.mdx`; real homepage screenshots instead of the sample email app, with one that's readable on phones (the critic's top issue for the homepage); Vercel Web Analytics.
+- **Pick up here (2026-12-20).** PR #16 (SEO, made-up claims rule) is merged and live; the titles, canonical links and share image check out on the live site. Branch `launch-pages` adds error pages (`src/app/not-found.tsx`, `error.tsx`, `global-error.tsx`, shared `ErrorScreen`), the right daily limits in `docs/credits.mdx`, and Vercel Web Analytics (root layout; privacy policy updated 2026-12-20).
+  1. **User to-do:** turn on Web Analytics in the Vercel project, or the script 404s and nothing is counted.
+  2. Next: real homepage screenshots instead of the sample email app, with one that's readable on phones (the critic's top issue for the homepage). Needs a signed-in session with a real critique and generation to capture.
   3. Waiting on the user: a verified Resend domain, reading the legal pages, OAuth apps, and a Claude key before opening.
 - **Phase 8, PR 1 (safety), merged on 2026-12-15 (see the session log).** The user's choices: open free use with own keys first (paid plans stay with `CRITIC_ALLOWED_EMAILS`), owners hand over or delete teams before deleting their account, Vercel Web Analytics, and real homepage screenshots.
   - **URL capture on Vercel, fixed 2026-12-15 (PR #15):** the homepage used to hit the 75 s limit. With reduced motion, two live runs had the phone page loaded after 11 to 12 s. Vercel's logs show each run's timings: search `capture steps`.
