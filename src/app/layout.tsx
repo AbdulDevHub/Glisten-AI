@@ -1,6 +1,7 @@
 import "./globals.css";
 import type { Metadata, Viewport } from "next";
 import { DM_Sans } from "next/font/google";
+import { Analytics } from "@vercel/analytics/next";
 
 import { site } from "@/content/site";
 
@@ -31,7 +32,11 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en" className={dmSans.className}>
-      <body className="bg-[#070815] text-white">{children}</body>
+      <body className="bg-[#070815] text-white">
+        {children}
+        {/* Cookie-free page counts; Web Analytics must be on in Vercel. */}
+        <Analytics />
+      </body>
     </html>
   );
 }
