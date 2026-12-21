@@ -5,7 +5,7 @@ Purpose: layout, composition and accessibility rules that keep new pages and the
 Follow these for every new page or component. Add a rule when a recurring UI decision is made.
 -->
 
-- **The homepage keeps its look until its own redesign**, which the user has asked for (2026-12-21, after the other public pages). Until then, change only data and copy in `src/slices/*`.
+- **Homepage** (2026-12-21, the user left the direction to Claude): the title and two buttons over the star grid, then Glisten's loop as three real app screens on an orbit (`Orbit.tsx`: review, fix, ship). It turns once by itself, then follows the three step buttons. Then the use cases as constellation cards, the stack logos and the early-access call to action.
 - New pages reuse the homepage building blocks: `Bounded` for section width/padding (`max-w-6xl`, centered column), `ButtonLink` for CTAs, the `glass-container` class for framed media, `StarGrid` only in hero-style headers.
 - Section headings: `text-balance text-center text-5xl font-medium md:text-7xl`. Supporting copy: `mx-auto mt-6 max-w-md text-balance text-center text-slate-300`.
 - Emphasis inside headings uses the gold gradient text (`bg-gradient-to-b from-yellow-100 to-yellow-500 bg-clip-text text-transparent`), used sparingly.
