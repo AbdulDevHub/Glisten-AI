@@ -17,10 +17,11 @@ export default function Error({
     console.error(error);
   }, [error]);
 
+  // Matches the entry in the server logs.
   const digest =
-    error instanceof Error && "digest" in error
-      ? String((error as Error & { digest?: string }).digest ?? "")
-      : "";
+    typeof error === "object" && error !== null && "digest" in error
+      ? error.digest
+      : undefined;
 
   return (
     <ErrorScreen
@@ -36,7 +37,7 @@ export default function Error({
       }
     >
       <p>This page hit an error. Try again, or come back in a minute.</p>
-      {digest && (
+      {typeof digest === "string" && (
         <p className="mt-3 text-sm text-slate-500">Error code: {digest}</p>
       )}
     </ErrorScreen>

@@ -33,6 +33,9 @@ import {
 /** Ends before the route's 300 s limit, so the version is always closed. */
 const RUN_TIMEOUT_MS = 270_000;
 
+/** How often a run checks whether someone pressed Stop. */
+const STOP_CHECK_MS = 2000;
+
 type Version = GenerationDetail["versions"][number];
 
 /**
@@ -218,6 +221,36 @@ export async function stopQueued(connection: Tx | typeof db, versions: SQL) {
   return stopped.map(({ id }) => id);
 }
 
+/**
+ * Stops a version for the person who asked for it, and returns the status it
+ * has now ("done" when it finished first). The run may be on another server, so
+ * the row carries the message: runVersion sees it, ends and settles the credits.
+ */
+export async function stopVersion(
+  generationId: string,
+  number: number,
+  userId: string,
+) {
+  const generation = await getGeneration(generationId, userId);
+  const version = generation?.versions.find((v) => v.number === number);
+  if (!version) throw new InputError("That version doesn't exist.", 404);
+  if (version.userId !== userId) {
+    throw new InputError("Only whoever asked for this can stop it.", 403);
+  }
+  const here = eq(schema.generationVersion.id, version.id);
+  // Queued first: one that starts in between is caught by the second update.
+  for (const id of await stopQueued(db, here)) await dropHold(id);
+  await db
+    .update(schema.generationVersion)
+    .set({ status: "stopped" })
+    .where(and(here, eq(schema.generationVersion.status, "running")));
+  const now = await db.query.generationVersion.findFirst({
+    where: here,
+    columns: { status: true },
+  });
+  return now?.status ?? "stopped";
+}
+
 /** The workspace a generation is in, which pays for its next version. */
 async function workspaceOf(
   { project }: GenerationDetail,
@@ -291,7 +324,12 @@ export async function claimVersion(
             ? error.message
             : "Something went wrong on our side. Try again.",
       })
-      .where(eq(schema.generationVersion.id, version.id));
+      .where(
+        and(
+          eq(schema.generationVersion.id, version.id),
+          eq(schema.generationVersion.status, "running"),
+        ),
+      );
     throw error;
   }
 }
@@ -304,31 +342,47 @@ export type RunEvent =
 
 /**
  * Builds a claimed version, streaming its text and saving how it ended. It's
- * charged when it finishes, or when it's stopped after code has appeared.
+ * charged when it finishes, or when it's stopped after code has appeared. It
+ * ends early only when the row stops being "running" (see stopVersion).
  */
-export async function* runVersion(
-  {
-    generation,
-    version,
-    userId,
-    runner,
-    usageId,
-  }: {
-    generation: GenerationDetail;
-    version: Version;
-    userId: string;
-    runner: Runner;
-    usageId: string;
-  },
-  stopped: AbortSignal,
-): AsyncGenerator<RunEvent> {
+export async function* runVersion({
+  generation,
+  version,
+  userId,
+  runner,
+  usageId,
+}: {
+  generation: GenerationDetail;
+  version: Version;
+  userId: string;
+  runner: Runner;
+  usageId: string;
+}): AsyncGenerator<RunEvent> {
+  const running = and(
+    eq(schema.generationVersion.id, version.id),
+    eq(schema.generationVersion.status, "running"),
+  );
+  // Only while it's running, so an ending never replaces a Stop.
   const save = (
     values: Partial<typeof schema.generationVersion.$inferInsert>,
   ) =>
     db
       .update(schema.generationVersion)
       .set(values)
-      .where(eq(schema.generationVersion.id, version.id));
+      .where(running)
+      .returning({ id: schema.generationVersion.id });
+
+  const stop = new AbortController();
+  const stopped = stop.signal;
+  const watch = setInterval(() => {
+    db.query.generationVersion
+      .findFirst({ where: running, columns: { id: true } })
+      .then((row) => {
+        if (!row) stop.abort();
+      })
+      // The next check tries again.
+      .catch(() => {});
+  }, STOP_CHECK_MS);
 
   const timeout = AbortSignal.timeout(RUN_TIMEOUT_MS);
   // The visitor still needs an answer when the database can't be reached; the
@@ -364,12 +418,15 @@ export async function* runVersion(
           : "The AI didn't return a component. Try again.",
       );
     }
-    await save({ status: "done", reply: note, code });
+    const [saved] = await save({ status: "done", reply: note, code });
+    if (!saved) {
+      stop.abort();
+      stopped.throwIfAborted();
+    }
     await settleUsage(usageId, "kept", { tokens });
     yield { type: "done", note, code };
   } catch (error) {
     if (stopped.aborted) {
-      await saveEnding({ status: "stopped" });
       const charged = parseReply(reply).code !== "";
       await settleUsage(usageId, charged ? "kept" : "refunded", { tokens });
       yield { type: "stopped" };
@@ -386,6 +443,8 @@ export async function* runVersion(
     await saveEnding({ status: "failed", error: message });
     await settleUsage(usageId, "refunded", { tokens });
     yield { type: "error", message };
+  } finally {
+    clearInterval(watch);
   }
 }
 

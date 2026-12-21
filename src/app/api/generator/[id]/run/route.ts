@@ -1,19 +1,22 @@
 import { after, NextResponse, type NextRequest } from "next/server";
 
 import { canUseTools } from "@/lib/ai/access";
+import { settingsRoute } from "@/lib/api";
 import { auth } from "@/lib/auth";
-import { claimVersion, runVersion } from "@/lib/generator/run";
+import { getGeneration } from "@/lib/generator/queries";
+import { claimVersion, runVersion, stopVersion } from "@/lib/generator/run";
 import { InputError } from "@/lib/errors";
 
-// A full page at Max quality can take minutes. Vercel stops this function when
-// the visitor leaves (supportsCancellation in vercel.json).
+// A full page at Max quality can take minutes.
 export const maxDuration = 300;
 
-/** Builds a queued version, streaming RunEvents as one JSON object per line. */
-export async function POST(
-  request: NextRequest,
-  { params }: { params: Promise<{ id: string }> },
-) {
+type Context = { params: Promise<{ id: string }> };
+
+/**
+ * Builds a queued version, streaming RunEvents as one JSON object per line. It
+ * keeps going when the visitor leaves; only DELETE stops it.
+ */
+export async function POST(request: NextRequest, { params }: Context) {
   const session = await auth.api.getSession({ headers: request.headers });
   if (!session) {
     return NextResponse.json({ error: "Sign in first." }, { status: 401 });
@@ -46,22 +49,18 @@ export async function POST(
     );
   }
 
-  const stop = new AbortController();
-  request.signal.addEventListener("abort", () => stop.abort());
-  if (request.signal.aborted) stop.abort();
-
   const encoder = new TextEncoder();
   const { readable, writable } = new TransformStream<Uint8Array, Uint8Array>();
   const writer = writable.getWriter();
-  // The reader going away is the same as pressing Stop.
-  writer.closed.catch(() => stop.abort());
+  writer.closed.catch(() => {});
 
   const run = (async () => {
     try {
-      for await (const event of runVersion(claimed, stop.signal)) {
-        await writer
+      for await (const event of runVersion(claimed)) {
+        // Not awaited: a visitor who left or is slow mustn't hold up the run.
+        writer
           .write(encoder.encode(`${JSON.stringify(event)}\n`))
-          .catch(() => stop.abort());
+          .catch(() => {});
       }
     } catch (error) {
       console.error("[generator] stream failed:", error);
@@ -69,7 +68,7 @@ export async function POST(
       await writer.close().catch(() => {});
     }
   })();
-  // Keeps the function alive to save the result after a disconnect.
+  // Keeps the function alive to finish and save after a disconnect.
   after(() => run);
 
   return new Response(readable, {
@@ -79,4 +78,38 @@ export async function POST(
       "X-Accel-Buffering": "no",
     },
   });
+}
+
+/** How a version is going, for a page that isn't receiving its stream. */
+export async function GET(request: NextRequest, { params }: Context) {
+  const session = await auth.api.getSession({ headers: request.headers });
+  if (!session) {
+    return NextResponse.json({ error: "Sign in first." }, { status: 401 });
+  }
+  const { id } = await params;
+  const number = Number(request.nextUrl.searchParams.get("number"));
+  const generation = await getGeneration(id, session.user.id);
+  const version = generation?.versions.find((v) => v.number === number);
+  if (!version) {
+    return NextResponse.json(
+      { error: "That version doesn't exist." },
+      { status: 404 },
+    );
+  }
+  const { status, reply, code, error } = version;
+  return NextResponse.json(
+    { status, reply, code, error },
+    { headers: { "Cache-Control": "no-store" } },
+  );
+}
+
+/** Stops a version. Answers with the status it ended up with. */
+export async function DELETE(request: NextRequest, { params }: Context) {
+  const { id } = await params;
+  return settingsRoute(
+    async (user, { number }) => ({
+      status: await stopVersion(id, Number(number), user.id),
+    }),
+    { access: "anyone" },
+  )(request);
 }
