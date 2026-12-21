@@ -8,6 +8,8 @@ export type HeroContent = {
   body: Rich;
   button: LinkItem;
   image: ImageAsset;
+  /** Shown on phones, where the desktop picture is too small to read. */
+  mobileImage: ImageAsset;
 };
 
 export type BentoItem = {
@@ -71,6 +73,7 @@ export const hero: HeroContent = {
   ),
   button: { label: "See how it works", href: "/features" },
   image: images.hero,
+  mobileImage: images.heroMobile,
 };
 
 export const bento: BentoContent = {
@@ -93,7 +96,7 @@ export const bento: BentoContent = {
       body: (
         <p>Describe a component or page and get a React + Tailwind draft.</p>
       ),
-      image: images.smallScreenshot,
+      image: images.bentoGenerate,
     },
     {
       title: "Pinned critiques",
@@ -103,7 +106,7 @@ export const bento: BentoContent = {
           right on your screenshot with a severity and a fix.
         </p>
       ),
-      image: images.longScreenshot,
+      image: images.bentoPinned,
       wide: true,
     },
     {
@@ -114,7 +117,7 @@ export const bento: BentoContent = {
           each issue, then keep iterating in chat.
         </p>
       ),
-      image: images.longScreenshot,
+      image: images.bentoFix,
       wide: true,
     },
     {
@@ -125,7 +128,7 @@ export const bento: BentoContent = {
           credits.
         </p>
       ),
-      image: images.smallScreenshot,
+      image: images.bentoKeys,
     },
   ],
 };
