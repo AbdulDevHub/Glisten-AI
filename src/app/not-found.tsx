@@ -1,7 +1,10 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 
-import ButtonLink from "@/components/ButtonLink";
-import ErrorScreen from "@/components/ErrorScreen";
+import ErrorScreen, {
+  primaryActionClass,
+  secondaryActionClass,
+} from "@/components/ErrorScreen";
 
 export const metadata: Metadata = {
   title: "Page Not Found",
@@ -15,12 +18,22 @@ export default function NotFound() {
       title="Page Not Found"
       actions={
         <>
-          <ButtonLink href="/">Back to Home</ButtonLink>
-          <ButtonLink href="/docs">Read the Docs</ButtonLink>
+          <Link href="/" className={primaryActionClass}>
+            Back to home
+          </Link>
+          <Link href="/docs" className={secondaryActionClass}>
+            Read the docs
+          </Link>
+          <Link href="/contact" className={secondaryActionClass}>
+            Contact us
+          </Link>
         </>
       }
     >
-      <p>This page doesn&apos;t exist, or it has moved.</p>
+      <p>
+        There&rsquo;s nothing at this address. The page may have moved, or the
+        link may have a typo.
+      </p>
     </ErrorScreen>
   );
 }

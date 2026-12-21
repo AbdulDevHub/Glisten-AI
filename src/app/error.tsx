@@ -2,8 +2,12 @@
 
 import { useEffect } from "react";
 
-import ButtonLink, { buttonLinkClass } from "@/components/ButtonLink";
-import ErrorScreen from "@/components/ErrorScreen";
+import Link from "next/link";
+
+import ErrorScreen, {
+  primaryActionClass,
+  secondaryActionClass,
+} from "@/components/ErrorScreen";
 
 /** Shown when a page crashes. The root layout (and its styles) still render. */
 export default function Error({
@@ -29,16 +33,20 @@ export default function Error({
       title="Something Went Wrong"
       actions={
         <>
-          <button type="button" onClick={retry} className={buttonLinkClass}>
-            Try Again
+          <button type="button" onClick={retry} className={primaryActionClass}>
+            Try again
           </button>
-          <ButtonLink href="/">Back to Home</ButtonLink>
+          <Link href="/" className={secondaryActionClass}>
+            Back to home
+          </Link>
         </>
       }
     >
       <p>This page hit an error. Try again, or come back in a minute.</p>
       {typeof digest === "string" && (
-        <p className="mt-3 text-sm text-slate-500">Error code: {digest}</p>
+        <p className="mt-3 text-base text-slate-300 [overflow-wrap:anywhere]">
+          Error code: {digest}
+        </p>
       )}
     </ErrorScreen>
   );
