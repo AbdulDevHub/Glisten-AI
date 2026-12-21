@@ -8,7 +8,13 @@ import { starPath } from "@/components/pricing/geometry";
 type Heading = { id: string; text: string };
 
 /** An article's sections, with the one being read marked by a star. */
-export default function TableOfContents({ headings }: { headings: Heading[] }) {
+export default function TableOfContents({
+  title,
+  headings,
+}: {
+  title: string;
+  headings: Heading[];
+}) {
   const [current, setCurrent] = useState(headings[0]?.id);
 
   useEffect(() => {
@@ -30,7 +36,7 @@ export default function TableOfContents({ headings }: { headings: Heading[] }) {
   return (
     <nav aria-labelledby="contents">
       <h2 id="contents" className="font-medium">
-        In This Post
+        {title}
       </h2>
       <ul className="mt-3">
         {headings.map(({ id, text }) => (

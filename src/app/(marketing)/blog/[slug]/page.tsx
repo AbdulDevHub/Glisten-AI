@@ -8,9 +8,9 @@ import StarGrid from "@/components/StarGrid";
 import JsonLd from "@/components/JsonLd";
 import PostCover from "@/components/blog/PostCover";
 import PostPreview, { PostMeta } from "@/components/blog/PostPreview";
-import TableOfContents from "@/components/blog/TableOfContents";
-import { proseLinkClass } from "@/components/textLink";
-import { readPost } from "@/lib/blog";
+import TableOfContents from "@/components/articles/TableOfContents";
+import { articleProseClass } from "@/components/textLink";
+import { readArticle } from "@/lib/article";
 import { site } from "@/content/site";
 import { pageMetadata } from "@/lib/metadata";
 import { getPost, posts } from "@/content/blog";
@@ -67,13 +67,16 @@ export default async function BlogPostPage({ params }: Props) {
 
         <div className="mt-14 grid gap-12 lg:mt-20 lg:grid-cols-[minmax(0,42rem)_13rem] lg:justify-between">
           <div
-            className={`prose prose-lg prose-slate prose-invert max-w-none prose-headings:scroll-mt-16 prose-headings:font-medium prose-h2:mt-14 prose-h2:text-3xl prose-p:text-pretty ${proseLinkClass} prose-li:marker:text-yellow-300 [&>p:first-of-type]:mt-0 [&>p:first-of-type]:text-2xl [&>p:first-of-type]:leading-snug [&>p:first-of-type]:text-white`}
+            className={`${articleProseClass} [&>p:first-of-type]:mt-0 [&>p:first-of-type]:text-2xl [&>p:first-of-type]:leading-snug [&>p:first-of-type]:text-white`}
           >
             <Content />
           </div>
           <aside className="hidden lg:block">
             <div className="sticky top-12">
-              <TableOfContents headings={readPost(slug).headings} />
+              <TableOfContents
+                title="In This Post"
+                headings={readArticle("blog", slug).headings}
+              />
             </div>
           </aside>
         </div>

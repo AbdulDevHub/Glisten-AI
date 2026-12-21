@@ -8,7 +8,7 @@ const RUNS = [
   { label: "Page, Max quality", credits: runCost("generate", true) },
 ];
 
-/** What each kind of run costs, one star per credit. For blog posts. */
+/** What each kind of run costs, one star per credit. */
 export default function CreditCosts() {
   return (
     <dl className="not-prose my-10 divide-y divide-slate-100/10 rounded-2xl border border-slate-100/15 bg-[#0c0e20] px-5 py-2 text-base sm:px-6">

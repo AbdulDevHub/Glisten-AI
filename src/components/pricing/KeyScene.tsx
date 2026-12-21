@@ -1,3 +1,5 @@
+"use client";
+
 import { starPath } from "./geometry";
 import { flare, useScene } from "./useScene";
 

@@ -15,6 +15,15 @@ export function starPath(radius: number) {
   return `M0-${r}Q${c}-${c} ${r} 0 ${c} ${c} 0 ${r}-${c} ${c}-${r} 0-${c}-${c} 0-${r}Z`;
 }
 
+/** Faint background stars, spread evenly but not in rows. Always the same. */
+export function dust(count: number, width: number, height: number) {
+  return Array.from({ length: count }, (_, i) => ({
+    x: round(((i * 0.7549) % 1) * width),
+    y: round(((i * 0.5698) % 1) * height),
+    size: 0.8 + ((i * 0.618) % 1) * 1.6,
+  }));
+}
+
 /** Evenly fills a disc, from the middle outwards, like a sunflower's seeds. */
 export function discPoints(count: number, radius: number): Point[] {
   return Array.from({ length: count }, (_, i) => {

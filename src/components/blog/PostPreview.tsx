@@ -2,7 +2,7 @@ import clsx from "clsx";
 import Link from "next/link";
 
 import { formatDate, type BlogPost } from "@/content/blog";
-import { readPost } from "@/lib/blog";
+import { readArticle } from "@/lib/article";
 
 import PostCover from "./PostCover";
 
@@ -66,7 +66,7 @@ export function PostMeta({ post }: { post: BlogPost }) {
   return (
     <p className="flex flex-wrap gap-x-5 text-sm text-slate-400">
       <time dateTime={post.date}>{formatDate(post.date)}</time>
-      <span>{readPost(post.slug).minutes} min read</span>
+      <span>{readArticle("blog", post.slug).minutes} min read</span>
     </p>
   );
 }

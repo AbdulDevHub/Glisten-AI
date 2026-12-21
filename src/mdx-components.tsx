@@ -6,8 +6,8 @@ import { slugify } from "@/lib/slugify";
 const components: MDXComponents = {
   // Wide tables scroll inside their own box instead of the whole page.
   table: (props) => (
-    <div className="overflow-x-auto">
-      <table {...props} />
+    <div className="my-8 overflow-x-auto">
+      <table {...props} className="my-0" />
     </div>
   ),
   // So a table of contents can link to each section.

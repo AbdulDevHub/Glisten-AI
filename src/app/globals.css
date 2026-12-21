@@ -30,7 +30,7 @@
   }
 }
 
-/* The light that runs along a blog cover's constellation. The hover copy has
+/* The light that runs along a constellation. The hover copy has
    its own name, so the animation starts again. */
 .cover-beam {
   stroke-dasharray: 0.16 2;
@@ -60,6 +60,32 @@
 @keyframes cover-beam-again {
   to {
     stroke-dashoffset: -1;
+  }
+}
+
+/* The docs home page: the route draws itself while its stars appear in turn. */
+@media (prefers-reduced-motion: no-preference) {
+  .route-draw {
+    stroke-dasharray: 1 1;
+    animation: route-draw 1.6s 0.15s cubic-bezier(0.45, 0, 0.2, 1) backwards;
+  }
+
+  .star-in {
+    animation: star-in 0.6s var(--delay) cubic-bezier(0.23, 1, 0.32, 1)
+      backwards;
+  }
+}
+
+@keyframes route-draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+}
+
+@keyframes star-in {
+  from {
+    opacity: 0;
+    scale: 0;
   }
 }
 

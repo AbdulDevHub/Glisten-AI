@@ -1,6 +1,6 @@
 import clsx from "clsx";
 
-import { starPath } from "@/components/pricing/geometry";
+import { dust, starPath } from "@/components/pricing/geometry";
 import type { BlogPost } from "@/content/blog";
 
 type Star = { x: number; y: number; size: number; gold?: boolean };
@@ -75,12 +75,7 @@ const COVERS: Record<BlogPost["cover"], Constellation> = {
   loop: loop(),
 };
 
-/** Faint stars, spread evenly but not in rows. The same on every render. */
-const DUST = Array.from({ length: 70 }, (_, i) => ({
-  x: round(((i * 0.7549) % 1) * 400),
-  y: round(((i * 0.5698) % 1) * 240),
-  size: 0.8 + ((i * 0.618) % 1) * 1.6,
-}));
+const DUST = dust(70, 400, 240);
 
 /**
  * A post's picture: its subject as a constellation. Light runs along the line

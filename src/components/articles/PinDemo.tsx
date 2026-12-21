@@ -12,7 +12,7 @@ const SIDES = [
 ] as const;
 const FIXED = 24;
 
-/** A made-up pinned issue that readers can fix. For blog posts. */
+/** A made-up pinned issue that readers can fix. */
 export default function PinDemo() {
   const [fixed, setFixed] = useState(false);
 

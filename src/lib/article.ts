@@ -8,12 +8,12 @@ import { slugify } from "@/lib/slugify";
 const WORDS_PER_MINUTE = 220;
 
 /**
- * Reading time and section headings, from a post's MDX file. Keep `##` headings
- * plain text: mdx-components.tsx gives only those an id to link to.
+ * Reading time and section headings, from an article's MDX file. Keep `##`
+ * headings plain text: mdx-components.tsx gives only those an id to link to.
  */
-export function readPost(slug: string) {
+export function readArticle(collection: "blog" | "docs", slug: string) {
   const source = readFileSync(
-    path.join(process.cwd(), "src/content/blog", `${slug}.mdx`),
+    path.join(process.cwd(), "src/content", collection, `${slug}.mdx`),
     "utf8",
   );
   const lines = source

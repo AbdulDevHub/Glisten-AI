@@ -1,8 +1,8 @@
-# The generator
+import VersionDemo from "@/components/articles/VersionDemo";
 
 The generator turns a description into a single-file React component styled with Tailwind CSS.
 
-## Starting a generation
+## Starting a Generation
 
 You can start from:
 
@@ -10,15 +10,17 @@ You can start from:
 - **A reference image:** attach a screenshot or sketch for the layout to follow.
 - **A critique:** press **Fix with AI** on a critique, and the generator receives the original image plus every issue to address.
 
-## The preview
+## The Preview
 
 You see the code as it's written, and the live preview opens when the file is complete. Switch between desktop and phone widths, or go full screen. The preview runs in a sandboxed frame with its own origin, so generated code can't reach your account or other pages.
 
 If a component crashes, the preview shows the error and a **Fix this error** button that sends it back to the generator.
 
-## Iterating in chat
+## Iterating in Chat
 
 Ask for changes in plain language, such as "make the header sticky" or "use a two-column layout on desktop". Each tweak creates a new version. Select an earlier version to look at it again, and your next request builds on the version you have selected.
+
+<VersionDemo />
 
 Press **Stop** to cancel a version while it's being written. If you leave the page, it keeps going, and the finished version is there when you come back.
 
@@ -27,6 +29,6 @@ Press **Stop** to cancel a version while it's being written. If you leave the pa
 - **TSX:** one component with Tailwind classes and no other packages, ready to paste into a React or Next.js project that already uses Tailwind.
 - **HTML:** a standalone file that loads React and Tailwind from a CDN, handy for quick prototypes.
 
-## Good prompts
+## Good Prompts
 
 Be specific about content and constraints: "A pricing table with three plans, monthly/yearly toggle, dark background, the middle plan highlighted" works far better than "a pricing section".
