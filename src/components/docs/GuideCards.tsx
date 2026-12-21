@@ -1,8 +1,8 @@
 import clsx from "clsx";
 import Image from "next/image";
-import Link from "next/link";
 import type { ReactNode } from "react";
 
+import PictureCard from "@/components/PictureCard";
 import KeyScene from "@/components/pricing/KeyScene";
 import { discPoints, starPath } from "@/components/pricing/geometry";
 import { docs, type DocSlug } from "@/content/docs";
@@ -26,37 +26,15 @@ const CARDS: Record<DocSlug, { span: string; picture: ReactNode }> = {
 export default function GuideCards() {
   return (
     <div className="grid w-full gap-5 lg:grid-cols-12">
-      {docs.map(({ slug, title, description }) => {
-        const { span, picture } = CARDS[slug];
-        return (
-          <article
-            key={slug}
-            data-card="0"
-            className={clsx(
-              "group relative flex flex-col overflow-hidden rounded-3xl border border-slate-100/15 bg-[#0c0e20] ring-yellow-300 transition-[border-color,box-shadow] duration-300 hover:border-yellow-200/60 hover:shadow-[0_24px_70px_-24px_rgba(255,208,87,0.5)] has-[a:focus-visible]:ring-2",
-              span,
-            )}
-          >
-            <div
-              aria-hidden
-              className="relative h-72 overflow-hidden bg-[radial-gradient(80%_100%_at_50%_30%,rgba(59,130,246,0.3),transparent)] lg:h-80"
-            >
-              {picture}
-            </div>
-            <div className="border-t border-slate-100/10 p-6 md:p-7">
-              <h2 className="text-2xl font-medium">
-                <Link
-                  href={`/docs/${slug}`}
-                  className="outline-none transition-colors after:absolute after:inset-0 group-hover:text-yellow-200"
-                >
-                  {title}
-                </Link>
-              </h2>
-              <p className="mt-2 text-pretty text-slate-300">{description}</p>
-            </div>
-          </article>
-        );
-      })}
+      {docs.map(({ slug, title, description }) => (
+        <PictureCard
+          key={slug}
+          href={`/docs/${slug}`}
+          title={title}
+          description={description}
+          {...CARDS[slug]}
+        />
+      ))}
     </div>
   );
 }
