@@ -38,32 +38,34 @@ export default async function BlogPostPage({ params }: Props) {
         }}
       />
       <div className="w-full max-w-5xl">
-        <header className="relative">
+        <header className="relative grid items-center gap-12 lg:grid-cols-[minmax(0,1fr)_27rem]">
           <StarGrid />
-          <Link
-            href="/blog"
-            className="-ml-1 inline-flex min-h-11 items-center gap-2 rounded px-1 text-slate-300 outline-none ring-yellow-300 transition-colors hover:text-yellow-200 focus-visible:ring-2"
-          >
-            <PiArrowLeftBold aria-hidden />
-            All Posts
-          </Link>
-          <h1 className="mt-6 max-w-4xl text-balance text-5xl font-medium md:text-7xl">
-            {post.title}
-          </h1>
-          <p className="mt-6 max-w-2xl text-pretty text-xl text-slate-300">
-            {post.description}
-          </p>
-          <div className="mt-6 flex flex-wrap gap-x-5 text-sm">
-            <p className="text-white">{post.author}</p>
-            <PostMeta post={post} />
+          <div>
+            <Link
+              href="/blog"
+              className="-ml-1 inline-flex min-h-11 items-center gap-2 rounded px-1 text-slate-300 outline-none ring-yellow-300 transition-colors hover:text-yellow-200 focus-visible:ring-2"
+            >
+              <PiArrowLeftBold aria-hidden />
+              All Posts
+            </Link>
+            <h1 className="mt-4 text-balance text-5xl font-medium md:text-6xl">
+              {post.title}
+            </h1>
+            <p className="mt-6 max-w-2xl text-pretty text-xl text-slate-300">
+              {post.description}
+            </p>
+            <div className="mt-6 flex flex-wrap gap-x-5 text-sm">
+              <p className="text-white">{post.author}</p>
+              <PostMeta post={post} />
+            </div>
           </div>
+          <PostCover
+            cover={post.cover}
+            className="relative aspect-[3/2] rounded-3xl border border-slate-100/15 sm:aspect-[21/9] lg:aspect-[5/4]"
+          />
         </header>
-        <PostCover
-          cover={post.cover}
-          className="mt-12 aspect-[3/2] rounded-3xl border border-slate-100/15 sm:aspect-[21/9]"
-        />
 
-        <div className="mt-14 grid gap-12 lg:grid-cols-[minmax(0,42rem)_13rem] lg:justify-between">
+        <div className="mt-14 grid gap-12 lg:mt-20 lg:grid-cols-[minmax(0,42rem)_13rem] lg:justify-between">
           <div
             className={`prose prose-lg prose-slate prose-invert max-w-none prose-headings:scroll-mt-16 prose-headings:font-medium prose-h2:mt-14 prose-h2:text-3xl prose-p:text-pretty ${proseLinkClass} prose-li:marker:text-yellow-300 [&>p:first-of-type]:mt-0 [&>p:first-of-type]:text-2xl [&>p:first-of-type]:leading-snug [&>p:first-of-type]:text-white`}
           >
