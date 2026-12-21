@@ -1,12 +1,23 @@
 import type { MDXComponents } from "mdx/types";
 import Link from "next/link";
 
+import { slugify } from "@/lib/slugify";
+
 const components: MDXComponents = {
   // Wide tables scroll inside their own box instead of the whole page.
   table: (props) => (
     <div className="overflow-x-auto">
       <table {...props} />
     </div>
+  ),
+  // So a table of contents can link to each section.
+  h2: ({ children, ...props }) => (
+    <h2
+      id={typeof children === "string" ? slugify(children) : undefined}
+      {...props}
+    >
+      {children}
+    </h2>
   ),
   // Internal links use client-side navigation; external ones open normally.
   a: ({ href = "", children, ...props }) =>

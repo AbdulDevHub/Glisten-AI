@@ -30,6 +30,39 @@
   }
 }
 
+/* The light that runs along a blog cover's constellation. The hover copy has
+   its own name, so the animation starts again. */
+.cover-beam {
+  stroke-dasharray: 0.16 2;
+  stroke-dashoffset: 0.17;
+  animation: cover-beam 2.2s 0.3s cubic-bezier(0.45, 0, 0.2, 1);
+}
+
+@media (hover: hover) {
+  .group:hover .cover-beam {
+    animation: cover-beam-again 1.8s cubic-bezier(0.45, 0, 0.2, 1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cover-beam,
+  .group:hover .cover-beam {
+    animation: none;
+  }
+}
+
+@keyframes cover-beam {
+  to {
+    stroke-dashoffset: -1;
+  }
+}
+
+@keyframes cover-beam-again {
+  to {
+    stroke-dashoffset: -1;
+  }
+}
+
 /*---------------- Scrollbar ----------*/
 ::-webkit-scrollbar {
   width: 10px;

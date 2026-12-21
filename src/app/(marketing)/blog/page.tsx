@@ -1,10 +1,13 @@
 import type { Metadata } from "next";
 import { pageMetadata } from "@/lib/metadata";
-import Link from "next/link";
+import clsx from "clsx";
+import { PiRssSimpleBold } from "react-icons/pi";
 
 import Bounded from "@/components/Bounded";
+import { buttonLinkClass } from "@/components/ButtonLink";
 import PageHeader from "@/components/PageHeader";
-import { formatDate, posts } from "@/content/blog";
+import PostPreview from "@/components/blog/PostPreview";
+import { posts } from "@/content/blog";
 
 const page = pageMetadata({
   title: "Blog",
@@ -22,37 +25,35 @@ export const metadata: Metadata = {
 };
 
 export default function BlogIndexPage() {
+  const [newest, ...older] = posts;
   return (
     <Bounded>
-      <PageHeader eyebrow="Blog" heading="Notes from the build">
-        <p>
-          What we&rsquo;re building, why, and what we learn along the way.{" "}
-          <a href="/blog/rss.xml" className="underline hover:text-white">
+      {/* Full width, so the stars reach as far as the homepage's. */}
+      <div className="w-full">
+        <PageHeader heading="Notes From the Build">
+          <p>
+            What we&rsquo;re building, why, and what we learn along the way.
+          </p>
+          <a
+            href="/blog/rss.xml"
+            className={clsx(
+              buttonLinkClass,
+              "mt-8 items-center gap-2 text-base",
+            )}
+          >
+            <PiRssSimpleBold aria-hidden />
             RSS feed
           </a>
-        </p>
-      </PageHeader>
+        </PageHeader>
+      </div>
 
-      <div className="mt-16 grid w-full max-w-3xl gap-10">
-        {posts.map((post) => (
-          <article
-            key={post.slug}
-            className="glass-container relative rounded-lg bg-gradient-to-b from-gray-900 to-gray-950 p-6"
-          >
-            <time dateTime={post.date} className="text-sm text-slate-400">
-              {formatDate(post.date)}
-            </time>
-            <h2 className="mt-2 text-2xl md:text-3xl">
-              <Link
-                href={`/blog/${post.slug}`}
-                className="after:absolute after:inset-0 hover:underline"
-              >
-                {post.title}
-              </Link>
-            </h2>
-            <p className="mt-3 text-slate-300">{post.description}</p>
-          </article>
-        ))}
+      <div className="mt-20 w-full max-w-5xl">
+        <PostPreview post={newest} featured />
+        <div className="mt-16 grid gap-12 border-t border-slate-100/15 pt-16">
+          {older.map((post) => (
+            <PostPreview key={post.slug} post={post} />
+          ))}
+        </div>
       </div>
     </Bounded>
   );
