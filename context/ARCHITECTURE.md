@@ -25,7 +25,7 @@ src/
     sitemap.ts, robots.ts (disallows /api/, /app, /sign-in)
     layout.tsx          root layout: html/body, DM Sans font, bg #070815, default metadata (no site chrome)
   proxy.ts              optimistic /app gate: no Better Auth session cookie → /sign-in?next=…
-  slices/               homepage sections (Hero, Bento, Showcase, CaseStudies, Integrations, CallToAction, RichText);
+  slices/               homepage sections (Hero, Bento, Showcase, CaseStudies, Integrations, CallToAction);
                         presentational, each takes typed props from src/content
   components/           shared UI: Bounded, ButtonLink, NavBar, Header, Footer, StarGrid, WordMark
   content/              typed site content: site.ts (nav, meta), home.tsx (section copy), case-studies.tsx,
