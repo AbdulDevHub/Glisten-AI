@@ -8,7 +8,7 @@ type Star = { x: number; y: number; size: number; chapter: number };
 const ARMS = 2;
 /** How far each arm winds, in turns. */
 const WINDING = 0.95;
-/** The course project is the core. The quiet years are the empty ring. */
+/** The first chapter is the core. The second lights the empty ring. */
 const CORE = 46;
 const RING = 74;
 const INNER = 96;
@@ -25,10 +25,10 @@ function round(value: number) {
   return Math.round(value * 10) / 10;
 }
 
-/** One star per commit, winding outwards in the order they were made. */
+/** Winds outwards, chapter by chapter. */
 function drawStars(): Star[] {
-  const [first, , ...later] = chapters.map(({ commits }, chapter) =>
-    Array.from({ length: commits }, () => chapter),
+  const [first, , ...later] = chapters.map(({ stars }, chapter) =>
+    Array.from({ length: stars }, () => chapter),
   );
   const core = discPoints(first.length, CORE).map((point, i) => ({
     ...point,
@@ -64,7 +64,7 @@ const BANDS = Array.from({ length: ARMS }, (_, arm) => {
 });
 
 /**
- * The project's history as a galaxy. It grows with the story: later stars
+ * A galaxy that grows with the story: later stars
  * wait in the dark until their `chapter`. Without a chapter, all of it shines.
  */
 export default function Galaxy({

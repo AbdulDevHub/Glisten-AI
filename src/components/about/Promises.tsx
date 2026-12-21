@@ -2,20 +2,19 @@ import clsx from "clsx";
 
 import PictureCard from "@/components/PictureCard";
 import { starPath } from "@/components/pricing/geometry";
-import { REPO_URL } from "@/content/about";
 
 const EASE =
   "transition duration-500 ease-[cubic-bezier(0.23,1,0.32,1)] motion-reduce:transition-none";
 
-/** How Glisten is run. Each picture acts its promise out on hover. */
+/** What customers can count on. Each picture acts its promise out on hover. */
 export default function Promises() {
   return (
     <div className="mt-14 grid w-full gap-5 lg:grid-cols-12">
       <PictureCard
         as="h3"
         href="/blog/why-we-are-building-glisten"
-        title="Honest Copy"
-        description="No invented customers, logos or reviews. If something is planned and not ready, we say so."
+        title="Claims You Can Check"
+        description="We don’t invent customers, logos or reviews. If a feature isn’t ready, we say so."
         span="lg:col-span-7"
         picture={<FakeReview />}
       />
@@ -37,11 +36,11 @@ export default function Promises() {
       />
       <PictureCard
         as="h3"
-        href={REPO_URL}
-        title="Built in the Open"
-        description="The code is public on GitHub, commit by commit. The galaxy above is drawn from it."
+        href="/docs/critic"
+        title="You Have the Last Word"
+        description="Every suggestion comes with its reason. Fix it yourself, send it to the generator or leave it as it is."
         span="lg:col-span-7"
-        picture={<Commits />}
+        picture={<Issues />}
       />
     </div>
   );
@@ -209,48 +208,52 @@ function Padlock() {
   );
 }
 
-/** Real commits from the repository. Long messages are cut short. */
-const LOG = [
-  { text: "Initial commit", when: "Apr 2024" },
-  { text: "Upgrade to Next 16", when: "Nov 2026" },
-  { text: "Add design critic", when: "Nov 2026" },
-  { text: "Add the component generator", when: "Dec 2026" },
+const ISSUES = [
+  { text: "Low contrast on the price", color: "fill-red-400", done: true },
+  { text: "Two buttons compete", color: "fill-yellow-300", done: true },
+  { text: "Uneven card padding", color: "fill-blue-300", done: false },
 ];
 
-function Commits() {
+/** A critique's issues: two accepted, one left alone. */
+function Issues() {
   return (
     <svg viewBox="0 0 500 240" className="size-full p-4">
-      <path d="M40 36V204" strokeWidth="2" className="stroke-blue-200/40" />
-      <path
-        d="M40 36V204"
-        pathLength={1}
-        strokeWidth="3"
-        strokeLinecap="round"
-        className="cover-beam stroke-yellow-100"
-      />
-      {LOG.map(({ text, when }, i) => (
-        <g key={text} transform={`translate(40 ${36 + i * 56})`}>
-          <path
-            d={starPath(i === LOG.length - 1 ? 20 : 14)}
-            style={{ transitionDelay: `${i * 70}ms` }}
-            className={clsx(EASE, "fill-[#ffd057] group-hover:rotate-90")}
+      {ISSUES.map(({ text, color, done }, i) => (
+        <g key={text} transform={`translate(40 ${18 + i * 72})`}>
+          <rect
+            width="420"
+            height="58"
+            rx="16"
+            className="fill-[#161a38] stroke-blue-200/30"
           />
-          <g
-            style={{ transitionDelay: `${i * 70}ms` }}
-            className={clsx(EASE, "group-hover:translate-x-2")}
+          <circle cx="32" cy="29" r="14" className={color} />
+          <text
+            x="32"
+            y="34.5"
+            fontSize="16"
+            fontWeight="600"
+            textAnchor="middle"
+            className="fill-slate-950"
           >
-            <text x="36" y="7" fontSize="20" className="fill-blue-50">
-              {text}
-            </text>
-            <text
-              x="430"
-              y="7"
-              fontSize="16"
-              textAnchor="end"
-              className="fill-slate-300"
-            >
-              {when}
-            </text>
+            {i + 1}
+          </text>
+          <text x="60" y="35.5" fontSize="19" className="fill-blue-50">
+            {text}
+          </text>
+          <g transform="translate(386 29)">
+            <circle
+              r="15"
+              fill="none"
+              strokeWidth="2"
+              className="stroke-blue-200/50"
+            />
+            {done && (
+              <path
+                d={starPath(19)}
+                style={{ transitionDelay: `${i * 90}ms` }}
+                className={clsx(EASE, "fill-[#ffd057] group-hover:rotate-90")}
+              />
+            )}
           </g>
         </g>
       ))}
