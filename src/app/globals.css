@@ -63,6 +63,24 @@
   }
 }
 
+/* The invisible browser slider on top of StarSlider. Its handle has to be as
+   wide as twice EDGE there, so the drawn star sits where the pointer grabs. */
+.star-slider {
+  appearance: none;
+}
+
+.star-slider::-webkit-slider-thumb {
+  appearance: none;
+  width: 2rem;
+  height: 2.75rem;
+}
+
+.star-slider::-moz-range-thumb {
+  width: 2rem;
+  height: 2.75rem;
+  border: 0;
+}
+
 /*---------------- Scrollbar ----------*/
 ::-webkit-scrollbar {
   width: 10px;

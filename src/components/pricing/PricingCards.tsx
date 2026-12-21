@@ -11,6 +11,7 @@ import CardFrame from "./CardFrame";
 import CreditScene, { type CreditLayout } from "./CreditScene";
 import { starPath } from "./geometry";
 import KeyScene, { type Provider } from "./KeyScene";
+import StarSlider from "./StarSlider";
 import TeamScene from "./TeamScene";
 
 /** The three plans, each with a picture that answers to its own control. */
@@ -112,15 +113,14 @@ function TeamCard({ plan }: { plan: Plan }) {
             Team Size
             <span className="tabular-nums text-white">{seatLabel(seats)}</span>
           </span>
-          <input
-            type="range"
-            aria-label="Team Size"
+          <StarSlider
+            label="Team Size"
+            valueText={`${seatLabel(seats)}, ${credits} credits for ${total} a month`}
             min={1}
             max={TEAM.maxSeats}
             value={seats}
-            onChange={(event) => setSeats(Number(event.target.value))}
-            aria-valuetext={`${seatLabel(seats)}, ${credits} credits for ${total} a month`}
-            className="mt-2 block h-[3.375rem] w-full cursor-pointer rounded-full accent-[#ffd057] outline-none ring-yellow-300 [color-scheme:dark] focus-visible:ring-2"
+            onChange={setSeats}
+            className="mt-2 h-[3.375rem]"
           />
         </label>
       }

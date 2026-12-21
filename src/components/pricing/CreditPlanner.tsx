@@ -15,6 +15,7 @@ import {
 } from "@/lib/billing/costs";
 
 import { starPath } from "./geometry";
+import StarSlider from "./StarSlider";
 
 const COLUMNS = 20;
 const GAP = 14;
@@ -66,16 +67,12 @@ export default function CreditPlanner() {
                 <Stars count={cost} />
                 {creditLabel(cost)} each
               </span>
-              <input
-                type="range"
-                aria-label={label}
-                min={0}
+              <StarSlider
+                label={label}
                 max={max}
                 value={counts[action]}
-                onChange={(event) =>
-                  setCounts({ ...counts, [action]: Number(event.target.value) })
-                }
-                className="mt-1 block h-11 w-full cursor-pointer rounded-full accent-[#ffd057] outline-none ring-yellow-300 [color-scheme:dark] focus-visible:ring-2"
+                onChange={(count) => setCounts({ ...counts, [action]: count })}
+                className="mt-1 h-11"
               />
             </label>
           );
