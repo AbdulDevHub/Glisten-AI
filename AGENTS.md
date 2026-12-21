@@ -36,7 +36,7 @@ Teams (phase 7, `src/lib/workspaces.ts`, `src/lib/teams.ts`): Better Auth's `org
 - **Do not change the homepage's look.** Keep the markup, Tailwind classes and GSAP timelines of `src/slices/*` and `src/components/*`; swap only the data source and copy. Visually diff the homepage after touching them.
 - Stay on Tailwind 3.x (v4 would shift the design). Class order comes from `prettier-plugin-tailwindcss`.
 - GSAP animations: `"use client"` components, `useGSAP` with `{ scope: container }`, and always respect `usePrefersReducedMotion`.
-- Content lives in the repo (typed TS in `src/content/`, MDX for long-form). No CMS. MDX collections (docs, blog, legal) keep metadata in a typed registry (`docs.ts`, `blog.ts`, `legal.ts`) and the body in `src/content/<collection>/<slug>.mdx`; add both when adding a page.
+- Content lives in the repo (typed TS in `src/content/`, MDX for long-form). No CMS. MDX collections (docs, blog, legal) keep metadata in a typed registry (`docs.ts`, `blog.ts`, `legal.ts`) and the body in `src/content/<collection>/<slug>.mdx`; add both when adding a page. A blog post also needs a `cover` constellation, drawn in `src/components/blog/PostCover.tsx`.
 - The product isn't launched: pages describing planned features show `<Notice />`, and use cases are labelled as examples, not customer stories.
 - Public pages get their metadata from `pageMetadata()` (`src/lib/metadata.ts`): title without the site name, description and path. Add new pages to `src/app/sitemap.ts`. On the homepage, keep `<JsonLd>` last: `Bounded` spaces the first section with `first:`.
 - Copy must be honest: no fake customer logos, endorsements or integrations we don't support.
