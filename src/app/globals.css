@@ -194,6 +194,49 @@
   }
 }
 
+/* The changelog's patches: dealt out one by one at the top, then sewn on as
+   they scroll into view (where the browser can do that; elsewhere they're
+   simply there). */
+@media (prefers-reduced-motion: no-preference) {
+  .patch-in {
+    animation: patch-in 0.7s var(--delay) cubic-bezier(0.23, 1, 0.32, 1)
+      backwards;
+  }
+
+  @supports (animation-timeline: view()) {
+    .patch-sew {
+      animation: patch-sew linear both;
+      animation-timeline: view();
+      animation-range: entry 10% entry 100%;
+    }
+
+    .patch-sew .patch-thread {
+      animation: patch-thread linear both;
+      animation-timeline: view();
+      animation-range: entry 0% cover 60%;
+    }
+  }
+}
+
+@keyframes patch-in {
+  from {
+    opacity: 0;
+    transform: translateY(-3rem) rotate(-30deg) scale(1.3);
+  }
+}
+
+@keyframes patch-sew {
+  from {
+    transform: rotate(-35deg) scale(0.7);
+  }
+}
+
+@keyframes patch-thread {
+  from {
+    transform: rotate(-120deg);
+  }
+}
+
 /* The numbered pins on the features page's sample. Three calls, then quiet. */
 .pin-ping {
   opacity: 0;
