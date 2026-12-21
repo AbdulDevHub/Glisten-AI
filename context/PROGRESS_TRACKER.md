@@ -21,11 +21,10 @@ When old log entries stop being useful, fold them into "Earlier history" instead
 
 ## In progress
 
-- **Pick up here (2026-12-20).** PR #16 (SEO, made-up claims rule) is merged and live; the titles, canonical links and share image check out on the live site. Branch `launch-pages` adds error pages (`src/app/not-found.tsx`, `error.tsx`, `global-error.tsx`, shared `ErrorScreen`), the right daily limits in `docs/credits.mdx`, and Vercel Web Analytics (root layout; privacy policy updated 2026-12-20).
-  1. **User to-do:** turn on Web Analytics in the Vercel project, or the script 404s and nothing is counted.
-  2. Branch `homepage-shots` (on top of `launch-pages`): the hero, bento and showcase pictures are now real app screenshots of a made-up coffee shop, "Ember & Oak", with a separate hero picture for phones (`mobileImage`). They were made in Gemini test mode, so the hero shows "Reviewed by Gemini Flash (test run)": retake it once a Claude key exists.
+- **Pick up here (2026-12-20).** PRs #16 (SEO), #17 (error pages, daily limits in the docs, Vercel Web Analytics) and #18 (real homepage screenshots) are merged and live. Web Analytics is switched on in Vercel and its script loads.
+  1. Branch `keep-runs-going`: generator runs carry on when the page closes, reloads or loses its connection, and Stop is its own request (see `context/ARCHITECTURE.md`). Tested on a production build with a local stand-in for Gemini, plus one real Gemini run. **Still to check on Vercel:** close the page during a run there and see it finish. The same branch fixes the crash pages (error code now shown, no serif font).
+  2. Homepage pictures (PR #18): the hero, bento and showcase pictures are now real app screenshots of a made-up coffee shop, "Ember & Oak", with a separate hero picture for phones (`mobileImage`). They were made in Gemini test mode, so the hero shows "Reviewed by Gemini Flash (test run)": retake it once a Claude key exists.
      - When replacing a homepage picture, give it a new file name: the image cache keeps serving the old one under the same name.
-     - Closing or reloading the generator page stops a run that is still going.
   3. Waiting on the user: a verified Resend domain, reading the legal pages, OAuth apps, and a Claude key before opening.
 - **Phase 8, PR 1 (safety), merged on 2026-12-15 (see the session log).** The user's choices: open free use with own keys first (paid plans stay with `CRITIC_ALLOWED_EMAILS`), owners hand over or delete teams before deleting their account, Vercel Web Analytics, and real homepage screenshots.
   - **URL capture on Vercel, fixed 2026-12-15 (PR #15):** the homepage used to hit the 75 s limit. With reduced motion, two live runs had the phone page loaded after 11 to 12 s. Vercel's logs show each run's timings: search `capture steps`.
@@ -38,7 +37,7 @@ When old log entries stop being useful, fold them into "Earlier history" instead
 - **Still untested from phases 4 to 6:**
   1. On the live site: top-ups, the billing portal, cancelling and team seats. The first Pro payment worked.
   2. One run on a real OpenAI key, and one on a real Claude key: own-key runs have only met stand-in servers.
-  3. Once `ANTHROPIC_API_KEY` exists: one upload critique, one URL critique, one generation and one Stop on Claude. Neither Claude request path has ever run for real, and cancelling on Vercel (`supportsCancellation`) is untested until then.
+  3. Once `ANTHROPIC_API_KEY` exists: one upload critique, one URL critique, one generation and one Stop on Claude. Neither Claude request path has ever run for real.
 - The changelog doesn't list the critic or generator yet: it only covers things open to visitors. Add both, and billing, at launch.
 
 ## Next steps

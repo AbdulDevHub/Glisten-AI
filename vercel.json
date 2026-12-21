@@ -1,9 +1,4 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
-  "fluid": true,
-  "functions": {
-    "src/app/api/generator/[id]/run/route.ts": {
-      "supportsCancellation": true
-    }
-  }
+  "fluid": true
 }

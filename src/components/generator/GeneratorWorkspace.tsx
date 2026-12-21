@@ -30,6 +30,12 @@ export type WorkspaceVersion = {
   author: string | null;
 };
 
+/** How often to ask about a run this page isn't receiving. */
+const POLL_MS = 4000;
+
+/** After Stop, the run needs a moment to end and give its credits back. */
+const STOP_MS = 3000;
+
 const tabClass = (active: boolean) =>
   clsx(
     "min-h-11 rounded-full px-4 text-sm outline-none ring-yellow-300 transition-colors focus-visible:ring-2",
@@ -41,7 +47,8 @@ const tabClass = (active: boolean) =>
 /**
  * The generator's chat, versions, live code and preview. A queued version
  * (new, or just sent from the chat) starts building as soon as it's shown to
- * the person who asked for it.
+ * the person who asked for it. It keeps building when the page closes; a page
+ * opened meanwhile asks the server until it's finished.
  */
 export default function GeneratorWorkspace({
   generationId,
@@ -71,6 +78,7 @@ export default function GeneratorWorkspace({
   const [message, setMessage] = useState("");
   const [maxQuality, setMaxQuality] = useState(false);
   const [sending, setSending] = useState(false);
+  const [stopping, setStopping] = useState(false);
   const [error, setError] = useState("");
   const [previewError, setPreviewError] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
@@ -80,7 +88,11 @@ export default function GeneratorWorkspace({
 
   const version = versions.find((v) => v.number === selected);
   const queued = versions.find((v) => v.status === "queued" && v.mine)?.number;
-  const busy = live !== null || queued !== undefined || sending;
+  const running = versions.find((v) => v.status === "running");
+  // Running on the server, but its stream goes to another page (or got lost).
+  const away = live === null ? running?.number : undefined;
+  const busy =
+    live !== null || queued !== undefined || running !== undefined || sending;
   const streaming = live?.number === selected;
   const code = streaming ? parseReply(live.text).code : (version?.code ?? "");
   const ready = Boolean(code) && !streaming;
@@ -103,14 +115,12 @@ export default function GeneratorWorkspace({
       patch(number, { status: "running" });
 
       let text = "";
-      let ended = false;
       const handle = (event: RunEvent) => {
         if (event.type === "delta") {
           text += event.text;
           setLive({ number, text });
           return;
         }
-        ended = true;
         if (event.type === "done") {
           patch(number, {
             status: "done",
@@ -132,16 +142,16 @@ export default function GeneratorWorkspace({
           body: JSON.stringify({ number }),
           signal: abort.signal,
         });
-        if (response.status === 409) {
-          // Another tab already ran it: show what the server has.
-          window.location.reload();
-          return;
-        }
+        // Another tab already started it: the version stays "running" here,
+        // so the page asks the server how it's going.
+        if (response.status === 409) return;
         if (!response.ok || !response.body) {
           const data = (await response.json().catch(() => ({}))) as {
             error?: string;
           };
-          throw new Error(data.error ?? "This couldn't start. Try again.");
+          throw new RefusedError(
+            data.error ?? "This couldn't start. Try again.",
+          );
         }
         const reader = response.body
           .pipeThrough(new TextDecoderStream())
@@ -155,15 +165,11 @@ export default function GeneratorWorkspace({
           buffer = lines.pop() ?? "";
           for (const line of lines) handle(JSON.parse(line) as RunEvent);
         }
-        if (!ended) throw new Error("The connection was lost. Try again.");
       } catch (err) {
-        if (abort.signal.aborted) handle({ type: "stopped" });
-        else {
-          handle({
-            type: "error",
-            message:
-              err instanceof Error ? err.message : "Something went wrong.",
-          });
+        // A lost connection (or a closed page) doesn't end the run, so only a
+        // refusal from the server counts as a failure.
+        if (err instanceof RefusedError) {
+          handle({ type: "error", message: err.message });
         }
       } finally {
         if (controller.current === abort) controller.current = null;
@@ -188,8 +194,85 @@ export default function GeneratorWorkspace({
     if (list.current) list.current.scrollTop = list.current.scrollHeight;
   }, [count]);
 
-  // Leaving the page stops the run, so it doesn't keep costing credits.
+  // Ends the stream to this page. The run itself goes on.
   useEffect(() => () => controller.current?.abort(), []);
+
+  useEffect(() => {
+    if (away === undefined) return;
+    let left = false;
+    let timer: ReturnType<typeof setTimeout>;
+    const check = async () => {
+      try {
+        const response = await fetch(
+          `/api/generator/${generationId}/run?number=${away}`,
+        );
+        if (left) return;
+        if (response.ok) {
+          const now = (await response.json()) as Pick<
+            WorkspaceVersion,
+            "status" | "reply" | "code" | "error"
+          >;
+          if (left) return;
+          if (now.status !== "running") {
+            // "queued" means the request to start it never arrived.
+            patch(away, now);
+            if (now.code) {
+              setSelected(away);
+              setTab("preview");
+            }
+            router.refresh();
+            return;
+          }
+        } else if (response.status === 401 || response.status === 404) {
+          // Signed out, deleted, or no longer in the team: asking again won't help.
+          patch(away, {
+            status: "failed",
+            error: "This version can't be opened any more. Refresh the page.",
+          });
+          return;
+        }
+      } catch {
+        // Offline: the next check tries again.
+      }
+      if (!left) timer = setTimeout(() => void check(), POLL_MS);
+    };
+    timer = setTimeout(() => void check(), POLL_MS);
+    return () => {
+      left = true;
+      clearTimeout(timer);
+    };
+  }, [away, generationId, patch, router]);
+
+  async function stop(number: number) {
+    setError("");
+    setStopping(true);
+    try {
+      const response = await fetch(`/api/generator/${generationId}/run`, {
+        method: "DELETE",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ number }),
+      });
+      const data = (await response.json().catch(() => ({}))) as {
+        status?: WorkspaceVersion["status"];
+        error?: string;
+      };
+      if (!response.ok) {
+        throw new Error(data.error ?? "This couldn't be stopped. Try again.");
+      }
+      // Otherwise it finished first, and its result is on the way.
+      if (data.status === "stopped") {
+        controller.current?.abort();
+        await new Promise((resolve) => setTimeout(resolve, STOP_MS));
+        patch(number, { status: "stopped" });
+        // Shows the settled balance.
+        router.refresh();
+      }
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Something went wrong.");
+    } finally {
+      setStopping(false);
+    }
+  }
 
   async function send(prompt: string, baseNumber: number | null) {
     if (busy || !prompt.trim()) return false;
@@ -201,12 +284,7 @@ export default function GeneratorWorkspace({
     body.set("maxQuality", String(maxQuality));
     if (baseNumber !== null) body.set("baseNumber", String(baseNumber));
     try {
-      let response = await fetch("/api/generator", { method: "POST", body });
-      // Right after Stop, the server may still be closing the last version.
-      for (let tries = 0; response.status === 409 && tries < 3; tries++) {
-        await new Promise((resolve) => setTimeout(resolve, 1000));
-        response = await fetch("/api/generator", { method: "POST", body });
-      }
+      const response = await fetch("/api/generator", { method: "POST", body });
       const data = (await response.json().catch(() => ({}))) as {
         number?: number;
         error?: string;
@@ -380,17 +458,14 @@ export default function GeneratorWorkspace({
                 />
                 Max quality
               </label>
-              {live ? (
+              {running?.mine ? (
                 <button
                   type="button"
-                  onClick={() => {
-                    controller.current?.abort();
-                    // Once the server has settled the run, shows the balance.
-                    setTimeout(() => router.refresh(), 2000);
-                  }}
+                  disabled={stopping}
+                  onClick={() => void stop(running.number)}
                   className={buttonClass}
                 >
-                  Stop
+                  {stopping ? "Stopping…" : "Stop"}
                 </button>
               ) : (
                 <button
@@ -499,7 +574,7 @@ export default function GeneratorWorkspace({
               {streaming || version?.status === "queued"
                 ? "The preview appears when the code is finished."
                 : version?.status === "running"
-                  ? "This version is still running. Refresh the page in a moment."
+                  ? "This version is still being written. It appears here when it's finished."
                   : "This version has no code to preview."}
             </p>
           )}
@@ -555,6 +630,9 @@ export default function GeneratorWorkspace({
     </div>
   );
 }
+
+/** The server answered, and said no. */
+class RefusedError extends Error {}
 
 function VersionNote({
   version,
