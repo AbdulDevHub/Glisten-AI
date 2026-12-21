@@ -19,7 +19,7 @@ export default function ReleaseEntry({ release }: { release: Release }) {
   return (
     <li
       id={slug}
-      className="group/entry relative grid scroll-mt-6 gap-6 pb-16 last:pb-0 lg:grid-cols-[13rem_minmax(0,1fr)] lg:gap-14 lg:pb-20"
+      className="group/entry relative grid gap-6 pb-16 last:pb-0 lg:grid-cols-[13rem_minmax(0,1fr)] lg:gap-14 lg:pb-20"
     >
       {/* The thread to the next patch. */}
       <span

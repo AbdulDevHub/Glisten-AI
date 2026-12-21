@@ -72,7 +72,7 @@ export default async function BlogPostPage({ params }: Props) {
             <Content />
           </div>
           <aside className="hidden lg:block">
-            <div className="sticky top-12">
+            <div className="sticky top-28">
               <TableOfContents
                 title="In This Post"
                 headings={readArticle("blog", slug).headings}

@@ -3,9 +3,8 @@ import { pageMetadata } from "@/lib/metadata";
 import clsx from "clsx";
 import { PiRssSimpleBold } from "react-icons/pi";
 
-import Bounded from "@/components/Bounded";
 import { buttonLinkClass } from "@/components/ButtonLink";
-import PageHeader from "@/components/PageHeader";
+import SkyHeader from "@/components/SkyHeader";
 import PostPreview from "@/components/blog/PostPreview";
 import { posts } from "@/content/blog";
 
@@ -27,10 +26,13 @@ export const metadata: Metadata = {
 export default function BlogIndexPage() {
   const [newest, ...older] = posts;
   return (
-    <Bounded>
-      {/* Full width, so the stars reach as far as the homepage's. */}
-      <div className="w-full">
-        <PageHeader heading="Notes From the Build">
+    <SkyHeader
+      hour="gold"
+      sky="h-[52rem]"
+      star="right-[7%] top-[13%]"
+      heading="Notes From the Build"
+      intro={
+        <>
           <p>
             What we&rsquo;re building, why, and what we learn along the way.
           </p>
@@ -38,23 +40,25 @@ export default function BlogIndexPage() {
             href="/blog/rss.xml"
             className={clsx(
               buttonLinkClass,
-              "mt-8 items-center gap-2 text-base",
+              "mt-7 min-h-11 items-center gap-2 text-base",
             )}
           >
             <PiRssSimpleBold aria-hidden />
             RSS feed
           </a>
-        </PageHeader>
-      </div>
-
-      <div className="mt-20 w-full max-w-5xl">
-        <PostPreview post={newest} featured />
-        <div className="mt-16 grid gap-12 border-t border-slate-100/15 pt-16">
+        </>
+      }
+    >
+      <div className="mt-14 w-full">
+        <div className="rounded-[2rem] border border-slate-100/15 bg-[#0c0e20] p-3 pb-7 shadow-[0_50px_120px_-40px_rgba(0,0,0,0.9)] md:p-5 md:pr-10">
+          <PostPreview post={newest} featured />
+        </div>
+        <div className="mx-auto mt-16 grid max-w-5xl gap-12">
           {older.map((post) => (
             <PostPreview key={post.slug} post={post} />
           ))}
         </div>
       </div>
-    </Bounded>
+    </SkyHeader>
   );
 }

@@ -39,7 +39,7 @@ export default function Story() {
     <section ref={story} className="relative px-4 md:px-6">
       <div className="mx-auto max-w-6xl lg:grid lg:grid-cols-2 lg:gap-x-16">
         <div className="pb-6 pt-10 text-center lg:flex lg:min-h-[calc(100svh-6rem)] lg:flex-col lg:justify-center lg:pb-24 lg:pt-0 lg:text-left">
-          <h1 className="text-balance text-[2.7rem] font-medium leading-[1.05] sm:text-5xl md:text-6xl xl:text-[4.2rem]">
+          <h1 className="text-balance text-[2.7rem] font-medium leading-none tracking-[-0.035em] sm:text-5xl md:text-7xl">
             Catch Design Problems Before Your Users Do
           </h1>
           <p className="mx-auto mt-6 max-w-md text-pretty text-lg text-slate-300 lg:mx-0">

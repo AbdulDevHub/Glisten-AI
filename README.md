@@ -90,7 +90,6 @@ src/
   components/   Shared UI for the site, critic, generator, billing and teams
   content/      Site copy, docs, blog posts and legal pages
   lib/          Critic, generator, billing, keys, database and sign-in code
-  slices/       Homepage sections and their GSAP animations
 context/        Architecture, build plan and progress notes
 drizzle/        Database migrations
 ```

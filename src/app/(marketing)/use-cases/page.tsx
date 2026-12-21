@@ -16,7 +16,7 @@ export default function UseCasesPage() {
     <>
       <UseCaseHero />
       <Bounded>
-        <h2 className="text-balance text-center text-5xl font-medium md:text-7xl">
+        <h2 className="text-balance text-center text-5xl font-medium leading-none tracking-[-0.03em] md:text-7xl">
           Side by Side
         </h2>
         <p className="mx-auto mt-6 max-w-2xl text-balance text-center text-lg text-slate-300">

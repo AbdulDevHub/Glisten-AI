@@ -47,7 +47,7 @@ export default function DocsHero() {
   const [active, setActive] = useState(0);
 
   return (
-    <section className="relative isolate overflow-hidden px-4 md:px-6">
+    <section className="relative isolate -mt-24 overflow-hidden px-4 pt-24 md:px-6">
       <div
         aria-hidden
         className="absolute inset-0 -z-10 bg-[radial-gradient(50%_55%_at_50%_50%,rgba(37,99,235,0.38),transparent)] [mask-image:linear-gradient(transparent,black_18%,black_75%,transparent)]"
@@ -91,7 +91,7 @@ export default function DocsHero() {
         </svg>
 
         <div className="text-center lg:absolute lg:left-1/2 lg:top-[57%] lg:w-[34rem] lg:-translate-x-1/2 lg:-translate-y-1/2">
-          <h1 className="text-balance text-5xl font-medium md:text-7xl lg:text-6xl xl:text-[5.25rem] xl:leading-none">
+          <h1 className="text-balance text-5xl font-medium leading-none tracking-[-0.035em] md:text-7xl lg:text-6xl xl:text-[5.25rem]">
             Find Your Way Around
           </h1>
           <p className="mx-auto mt-6 max-w-sm text-balance text-lg text-slate-300">

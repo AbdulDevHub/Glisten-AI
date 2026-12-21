@@ -8,7 +8,7 @@ import { docs } from "@/content/docs";
 /** The guides as a trail of stars. Small screens only get the way back. */
 export default function DocsNav({ current }: { current: string }) {
   return (
-    <nav aria-label="Docs" className="lg:sticky lg:top-12 lg:self-start">
+    <nav aria-label="Docs" className="lg:sticky lg:top-28 lg:self-start">
       <Link
         href="/docs"
         className="-ml-1 inline-flex min-h-11 items-center gap-2 rounded px-1 text-slate-300 outline-none ring-yellow-300 transition-colors hover:text-yellow-200 focus-visible:ring-2"

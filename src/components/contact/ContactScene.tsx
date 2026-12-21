@@ -6,6 +6,7 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { PiPaperPlaneTiltFill } from "react-icons/pi";
 
+import Sky from "@/components/Sky";
 import { textLinkClass } from "@/components/textLink";
 import {
   contactLimits,
@@ -117,21 +118,18 @@ export default function ContactScene() {
   }
 
   return (
-    <section className="relative isolate overflow-hidden px-4 pb-32 pt-10 md:px-6">
+    <section className="relative isolate -mt-24 overflow-hidden px-4 pb-44 pt-32 md:px-6 md:pb-64 md:pt-36">
       <Suspense>
         <TopicFromUrl onTopic={setTopic} />
       </Suspense>
-      <div
-        aria-hidden
-        className="absolute inset-0 -z-10 bg-[radial-gradient(45%_60%_at_25%_60%,rgba(37,99,235,0.4),transparent)] [mask-image:linear-gradient(transparent,black_18%,black_75%,transparent)]"
-      />
+      <Sky hour="blue" star={null} className="h-full" />
       <div className="mx-auto grid max-w-6xl items-center gap-x-16 gap-y-8 lg:grid-cols-2">
         <div>
           <div className="text-center lg:text-left">
-            <h1 className="text-balance text-5xl font-medium md:text-6xl xl:text-[4.1rem] xl:leading-[1.05]">
+            <h1 className="text-balance text-5xl font-medium leading-none tracking-[-0.035em] md:text-7xl">
               Send Us a Message
             </h1>
-            <p className="mx-auto mt-5 max-w-md text-pretty text-lg text-slate-300 lg:mx-0">
+            <p className="mx-auto mt-5 max-w-md text-pretty text-lg text-slate-100 lg:mx-0">
               Ask a question, report a bug or tell us what you think. We read
               every message and reply by email.
             </p>

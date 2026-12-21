@@ -47,7 +47,7 @@ export default async function DocPage({ params }: Props) {
           </nav>
         </article>
         <aside className="hidden xl:block">
-          <div className="sticky top-12">
+          <div className="sticky top-28">
             <TableOfContents
               title="In This Guide"
               headings={readArticle("docs", slug).headings}

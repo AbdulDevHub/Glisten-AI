@@ -1,5 +1,6 @@
 import Bounded from "@/components/Bounded";
 import Notice from "@/components/Notice";
+import SkyHeader from "@/components/SkyHeader";
 import PatchCollection from "@/components/changelog/PatchCollection";
 import ReleaseEntry from "@/components/changelog/ReleaseEntry";
 import { changelog, type Release } from "@/content/changelog";
@@ -31,22 +32,20 @@ function byMonth() {
 export default function ChangelogPage() {
   return (
     <>
-      <section className="relative isolate overflow-hidden px-4 pb-10 pt-10 md:px-6">
-        <div
-          aria-hidden
-          className="absolute inset-0 -z-10 bg-[radial-gradient(50%_60%_at_50%_70%,rgba(37,99,235,0.35),transparent)] [mask-image:linear-gradient(transparent,black_18%,black_75%,transparent)]"
-        />
-        <div className="mx-auto max-w-6xl text-center">
-          <h1 className="text-balance text-5xl font-medium md:text-7xl">
-            What&rsquo;s New in Glisten
-          </h1>
-          <p className="mx-auto mt-6 max-w-lg text-balance text-lg text-slate-300">
+      <SkyHeader
+        hour="night"
+        sky="h-[52rem]"
+        star="left-[6%] top-[17%]"
+        heading="What’s New in Glisten"
+        intro={
+          <p>
             Every release earns a mission patch. Pick one to see what it
             brought.
           </p>
-          <PatchCollection />
-        </div>
-      </section>
+        }
+      >
+        <PatchCollection />
+      </SkyHeader>
 
       <Bounded>
         {byMonth().map(([month, releases]) => (

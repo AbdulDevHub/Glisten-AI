@@ -21,7 +21,8 @@ When old log entries stop being useful, fold them into "Earlier history" instead
 
 ## In progress
 
-- **Start here (design work, updated 2026-12-21, branch `site-redesign`):** every public page is redesigned and committed: home (an orbit of three real app screens), features, use cases, pricing, docs, blog, changelog (mission patches), about (a galaxy; copy rewritten to sound like a SaaS business, with no origin story), contact (an airmail letter), sign in (an observatory), legal (a constellation and an "In Short" box each), 404 (a black hole) and the error page (a broken ring of stars). The rules for each page are in `context/UI_RULES.md`. **Next: the signed-in app**, starting with the critic results, then the dashboard, critic, generator, projects, settings (account, billing, keys, team) and the invite page. Each page gets its own picture idea in the star style, professional and honest copy (no internals or origins), checks at 360/390/768/1024/1440 px and with reduced motion, then a `reviewer-agent` pass; show the user and commit only once they approve. The user wants Stripe's checkout to match the site: its page now has our colours, and a checkout page of our own is the fuller option. Ask about that when the billing pages are redesigned, near the end.
+- **Start here (updated 2026-12-21):** branch `homepage-opus-5-6`, created from `site-redesign`, holds a second design of every public page: starry skies, one per page (see the session log). It isn't committed; the user still has to choose between the two versions.
+- **The version on `site-redesign` (2026-12-21):** every public page is redesigned and committed: home (an orbit of three real app screens), features, use cases, pricing, docs, blog, changelog (mission patches), about (a galaxy; copy rewritten to sound like a SaaS business, with no origin story), contact (an airmail letter), sign in (an observatory), legal (a constellation and an "In Short" box each), 404 (a black hole) and the error page (a broken ring of stars). The rules for each page are in `context/UI_RULES.md`. **Next: the signed-in app**, starting with the critic results, then the dashboard, critic, generator, projects, settings (account, billing, keys, team) and the invite page. Each page gets its own picture idea in the star style, professional and honest copy (no internals or origins), checks at 360/390/768/1024/1440 px and with reduced motion, then a `reviewer-agent` pass; show the user and commit only once they approve. The user wants Stripe's checkout to match the site: its page now has our colours, and a checkout page of our own is the fuller option. Ask about that when the billing pages are redesigned, near the end.
   - Also done: the star slider on `/pricing`, a new footer and top menu hover (both show on the homepage too, as the user asked) and article headers with the cover beside the title. `/docs` is redesigned: a constellation around the title, picture cards, a new guide layout and three figures (`src/components/articles/`).
   - Everything is committed on the branch, but nothing is pushed and there is no PR yet. Lint, types, tests and the build pass. Still to check: the star slider in Firefox and Safari.
   - Checks: `ui-checker-agent` or screenshots at 1440 and 390 px, with and without reduced motion. The Playwright window gets throttled in the background, so measure smoothness in a separate headless Chrome.
@@ -70,6 +71,18 @@ When old log entries stop being useful, fold them into "Earlier history" instead
 - Working-tree files use CRLF (`core.autocrlf`). Use whole-file writes or normalize `\r\n` before scripted string replacements.
 
 ## Session log
+
+### 2026-12-21 (the other public pages, branch `homepage-opus-5-6`)
+
+- First built around a balloon flight; the user found that too much, since Glisten suggests stars, so every balloon became a star, a constellation or (on the homepage's sample page) Saturn. At the user's request, Works With Your Stack came back and the gold key band moved below the audiences. New `Sky` and `SkyHeader` give features, use cases, blog, contact, pricing and the changelog their own hour of sky over the same hills.
+- Rebuilt: the six checks on `/features` (pieces of the coffee shop page, fixed on hover or on scroll), the `/use-cases` opening (three constellations) and the top of each use case. About, legal and the error pages changed only lightly.
+- The menu now leaves on scroll down and comes back on scroll up, on every public page.
+- Removed as unused: `PageHeader`, `Highlight`, `src/slices/` and the `glass-container` styles.
+
+### 2026-12-21 (homepage, branch `homepage-opus-5-6`)
+
+- The user asked for a second homepage right after the orbit one, to see what Opus 5.6 makes. The orbit version is still on `site-redesign`; the user has not chosen between them yet.
+- Replaced the orbit, use-case cards and stack logos. Checked at five widths, with the keyboard, by dragging and with reduced motion.
 
 ### 2026-12-15 (phase 8, safety)
 

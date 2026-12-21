@@ -38,11 +38,15 @@ export default function NavBar({ navigation }: NavBarProps) {
           </button>
         </div>
 
-        {/* Mobile Nav */}
+        {/* Mobile Nav. Closed, it is cut to nothing, not moved off the side:
+            some phones widen the page to fit what is out there. */}
         <div
+          data-open={open || undefined}
           className={clsx(
-            "ga-4 fixed bottom-0 left-0 right-0 top-0 z-40 flex flex-col items-end bg-[#070815] pr-4 pt-14 transition-transform duration-300 ease-in-out motion-reduce:transition-none md:hidden",
-            open ? "translate-x-0" : "translate-x-[100%]",
+            "phone-menu fixed bottom-0 left-0 right-0 top-0 z-40 flex flex-col items-end bg-[#070815] pr-4 pt-14 transition-[clip-path,visibility] duration-300 ease-in-out motion-reduce:transition-none md:hidden",
+            open
+              ? "[clip-path:inset(0)]"
+              : "invisible [clip-path:inset(0_0_0_100%)]",
           )}
         >
           <button

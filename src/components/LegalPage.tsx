@@ -38,7 +38,7 @@ export default async function LegalPage({
           className="mx-auto w-full max-w-xs bg-[radial-gradient(closest-side,rgba(37,99,235,0.35),transparent)] sm:max-w-sm lg:order-last lg:max-w-lg"
         />
         <div className="text-center lg:text-left">
-          <h1 className="text-balance text-5xl font-medium md:text-6xl xl:text-[4.2rem] xl:leading-[1.05]">
+          <h1 className="text-balance text-5xl font-medium leading-none tracking-[-0.035em] md:text-7xl">
             {page.title}
           </h1>
           <p className="mx-auto mt-6 max-w-md text-pretty text-xl text-slate-300 lg:mx-0">
@@ -83,7 +83,7 @@ export default async function LegalPage({
           <Content />
         </article>
         <aside className="hidden lg:block">
-          <div className="sticky top-8 max-h-[calc(100dvh-4rem)] overflow-y-auto pl-1">
+          <div className="sticky top-28 max-h-[calc(100dvh-8rem)] overflow-y-auto pl-1">
             <TableOfContents
               title="On This Page"
               headings={readArticle("legal", slug).headings}

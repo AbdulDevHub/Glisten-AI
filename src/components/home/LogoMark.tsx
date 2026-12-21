@@ -1,14 +1,7 @@
-// src/slices/Integrations/StylizedLogoMark.tsx
-
-function StylizedLogoMark() {
+/** The logo in blue glass. Its star is a hole, so a light behind it shows through. */
+export default function LogoMark({ className }: { className?: string }) {
   return (
-    <svg
-      xmlns="http://www.w3.org/2000/svg"
-      width="150"
-      fill="none"
-      viewBox="0 0 100 89"
-      className="pulsing-logo shrink-0 opacity-70 brightness-100"
-    >
+    <svg aria-hidden fill="none" viewBox="0 0 100 89" className={className}>
       <mask id="path-1-inside-1_135_14210" fill="#fff">
         <path
           fillRule="evenodd"
@@ -143,5 +136,3 @@ function StylizedLogoMark() {
     </svg>
   );
 }
-
-export default StylizedLogoMark;

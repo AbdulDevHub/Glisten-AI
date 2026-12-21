@@ -33,7 +33,7 @@ Teams (phase 7, `src/lib/workspaces.ts`, `src/lib/teams.ts`): Better Auth's `org
 
 ## Conventions & constraints
 
-- The homepage (redesigned 2026-12-21) is `src/components/home/` plus the `Integrations` and `CallToAction` slices; its copy is in `src/content/home.tsx`. Visually check it after touching shared components.
+- The homepage (redesigned 2026-12-21) is `src/components/home/`; its copy is in `src/content/home.tsx`. `Teardown.tsx` moves the camera by tweening the CSS variables of `.sample-*` in `globals.css`, and the classes in `flaws` must be the ones `SamplePage.tsx` really uses. Visually check it after touching shared components.
 - Stay on Tailwind 3.x (v4 would shift the design). Class order comes from `prettier-plugin-tailwindcss`.
 - GSAP animations: `"use client"` components, `useGSAP` with `{ scope: container }`, and always respect `usePrefersReducedMotion`.
 - Content lives in the repo (typed TS in `src/content/`, MDX for long-form). No CMS. MDX collections (docs, blog, legal) keep metadata in a typed registry (`docs.ts`, `blog.ts`, `legal.ts`) and the body in `src/content/<collection>/<slug>.mdx`; add both when adding a page. A blog post also needs a `cover` constellation, drawn in `src/components/blog/PostCover.tsx`; a guide needs a `map` place for its star and a picture in `src/components/docs/GuideCards.tsx`, and its title comes from `docs.ts`, so its MDX has no `#` heading. Keep `##` headings plain text, since the contents lists link to them. Figures for either go in `src/components/articles/`.

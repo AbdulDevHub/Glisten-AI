@@ -11,7 +11,7 @@ It describes the target layout; sections marked (planned) don't exist yet. Updat
 src/
   app/
     (marketing)/        layout.tsx adds Header + <main> + Footer
-      page.tsx          homepage: composes the slices with content from src/content/home.tsx
+      page.tsx          homepage: composes src/components/home with content from src/content/home.tsx
       features/ pricing/ docs/[slug] blog/[slug] blog/rss.xml changelog/ use-cases/[slug] about/ contact/
       terms/ privacy/ refunds/
     (auth)/sign-in/     magic link + GitHub/Google (when configured); one page for sign-in and sign-up; noindex
@@ -25,8 +25,6 @@ src/
     sitemap.ts, robots.ts (disallows /api/, /app, /sign-in)
     layout.tsx          root layout: html/body, DM Sans font, bg #070815, default metadata (no site chrome)
   proxy.ts              optimistic /app gate: no Better Auth session cookie → /sign-in?next=…
-  slices/               homepage sections (Hero, Bento, Showcase, CaseStudies, Integrations, CallToAction);
-                        presentational, each takes typed props from src/content
   components/           shared UI: Bounded, ButtonLink, NavBar, Header, Footer, StarGrid, WordMark
   content/              typed site content: site.ts (nav, meta), home.tsx (section copy), case-studies.tsx,
                         images.ts (local image registry),

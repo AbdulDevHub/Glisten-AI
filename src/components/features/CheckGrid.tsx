@@ -1,192 +1,168 @@
 import clsx from "clsx";
 import type { ReactNode } from "react";
 
+import { Wipe } from "@/components/home/SamplePage";
 import { starPath } from "@/components/pricing/geometry";
 import { checks, type CheckId } from "@/content/features";
 
-const MOVE =
-  "transition duration-500 ease-[cubic-bezier(0.23,1,0.32,1)] motion-reduce:transition-none";
-const INK = "fill-blue-100";
-const SOFT = "fill-blue-200/40";
+const roast = (name: string, taste: string) => (
+  <span className="rounded-xl bg-[#f1e3cb] px-3 py-2.5">
+    <b className="block text-lg leading-tight">{name}</b>
+    <span className="text-sm">{taste}</span>
+  </span>
+);
 
-/** Each flaw, drawn on a 240 by 130 page. Pointing at it puts it right. */
-const DRAWINGS: Record<CheckId, { star: [number, number]; art: ReactNode }> = {
+const button = (label: string, className: string) => (
+  <span className={clsx("rounded-full px-5 py-3 font-medium", className)}>
+    {label}
+  </span>
+);
+
+const RUST = "bg-[#b04a22] text-white";
+
+/** A piece of the coffee shop's page (`FixDemo.tsx`), before and after. */
+const PIECES: Record<CheckId, { before: ReactNode; after: ReactNode }> = {
   spacing: {
-    star: [88, 18],
-    art: (
-      <>
-        <rect x="30" y="35" width="52" height="60" rx="8" className={INK} />
-        <rect
-          x="86"
-          y="35"
-          width="52"
-          height="60"
-          rx="8"
-          className={clsx(SOFT, MOVE, "group-hover:translate-x-[8px]")}
-        />
-        <rect x="158" y="35" width="52" height="60" rx="8" className={SOFT} />
-      </>
+    before: (
+      <div className="flex">
+        {roast("Dawn", "Bright")}
+        <span className="w-1" />
+        {roast("Noon", "Nutty")}
+        <span className="w-9" />
+        {roast("Dusk", "Dark")}
+      </div>
+    ),
+    after: (
+      <div className="flex gap-3">
+        {roast("Dawn", "Bright")}
+        {roast("Noon", "Nutty")}
+        {roast("Dusk", "Dark")}
+      </div>
     ),
   },
   alignment: {
-    star: [38, 65],
-    art: (
-      <>
-        <path
-          d="M60 14V116"
-          strokeDasharray="3 5"
-          className="stroke-yellow-200/70"
-        />
-        <rect x="60" y="24" width="120" height="16" rx="4" className={INK} />
-        <rect
-          x="72"
-          y="57"
-          width="96"
-          height="16"
-          rx="4"
-          className={clsx(INK, MOVE, "group-hover:-translate-x-3")}
-        />
-        <rect x="60" y="90" width="138" height="16" rx="4" className={SOFT} />
-      </>
+    before: (
+      <div>
+        <b className="ml-3 block text-2xl">How We Roast</b>
+        <span className="mt-1 block">Small batches, every Tuesday</span>
+        <span className="ml-5 mt-1 block">Packed the same afternoon</span>
+      </div>
+    ),
+    after: (
+      <div>
+        <b className="block text-2xl">How We Roast</b>
+        <span className="mt-1 block">Small batches, every Tuesday</span>
+        <span className="mt-1 block">Packed the same afternoon</span>
+      </div>
     ),
   },
   contrast: {
-    star: [204, 22],
-    art: (
-      <>
-        <rect x="36" y="22" width="168" height="86" rx="12" className={INK} />
-        <text
-          x="120"
-          y="81"
-          textAnchor="middle"
-          fontSize="46"
-          fontWeight="500"
-          className={clsx(MOVE, "fill-blue-200 group-hover:fill-[#12142e]")}
-        >
-          Read
-        </text>
-      </>
+    before: (
+      <p className="max-w-[16rem] text-xl text-[#e3d5bf]">
+        Whole beans in a paper bag you can put in the compost.
+      </p>
+    ),
+    after: (
+      <p className="max-w-[16rem] text-xl text-[#5c4632]">
+        Whole beans in a paper bag you can put in the compost.
+      </p>
     ),
   },
   typography: {
-    star: [212, 30],
-    art: (
-      // Each letter shrinks towards its own 0,0, which is on the line.
-      <g fontWeight="500" className={INK}>
-        <text x="32" y="92" fontSize="72">
-          A
-        </text>
-        <g transform="translate(90 92)">
-          <text
-            fontSize="58"
-            className={clsx(MOVE, "group-hover:scale-[0.62]")}
-          >
-            a
-          </text>
-        </g>
-        <text x="136" y="92" fontSize="36">
-          a
-        </text>
-        <g transform="translate(170 92)">
-          <text
-            fontSize="46"
-            className={clsx(MOVE, "group-hover:scale-[0.78]")}
-          >
-            a
-          </text>
-        </g>
-      </g>
+    before: (
+      <p className="font-medium leading-tight">
+        <span className="text-3xl font-light">Coffee </span>
+        <span className="text-lg font-bold">with a </span>
+        <span className="text-4xl">story</span>
+        <span className="block text-xs">Grind it fresh </span>
+        <span className="text-2xl font-bold">each morning.</span>
+      </p>
+    ),
+    after: (
+      <p>
+        <span className="block text-3xl font-bold leading-tight">
+          Coffee with a story
+        </span>
+        <span className="mt-1 block text-lg">Grind it fresh each morning.</span>
+      </p>
     ),
   },
   hierarchy: {
-    star: [204, 34],
-    art: (
-      <>
-        <rect x="28" y="44" width="86" height="42" rx="21" className={INK} />
-        <rect
-          x="126"
-          y="44"
-          width="86"
-          height="42"
-          rx="21"
-          className={clsx(
-            MOVE,
-            "fill-blue-100 stroke-blue-100 group-hover:fill-transparent",
-          )}
-        />
-        <g strokeWidth="5" strokeLinecap="round">
-          <path d="M52 65h38" className="stroke-[#12142e]" />
-          <path
-            d="M150 65h38"
-            className={clsx(
-              MOVE,
-              "stroke-[#12142e] group-hover:stroke-blue-100",
-            )}
-          />
-        </g>
-      </>
+    before: (
+      <div className="flex gap-3">
+        {button("Buy a bag", RUST)}
+        {button("See all roasts", RUST)}
+      </div>
+    ),
+    after: (
+      <div className="flex gap-3">
+        {button("Buy a bag", RUST)}
+        {button("See all roasts", "ring-1 ring-inset ring-[#7a3416]/60")}
+      </div>
     ),
   },
   accessibility: {
-    star: [164, 28],
-    art: (
-      <>
-        <circle
-          cx="120"
-          cy="65"
-          r="44"
-          strokeDasharray="3 5"
-          className="fill-none stroke-yellow-200/70"
-        />
-        <g
-          className={clsx(
-            MOVE,
-            "origin-center scale-[0.4] [transform-box:fill-box] group-hover:scale-100",
-          )}
-        >
-          <circle cx="120" cy="65" r="42" className={INK} />
-          <path
-            d="M104 65l11 12 21-24"
-            strokeWidth="7"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            className="fill-none stroke-[#12142e]"
-          />
-        </g>
-      </>
+    before: (
+      <div className="grid gap-3 text-lg">
+        <span className="flex items-center gap-2.5">
+          <span className="size-3 rounded-full bg-[#2f8f5b]" />
+          House roast
+        </span>
+        <span className="flex items-center gap-2.5">
+          <span className="size-3 rounded-full bg-[#c8402a]" />
+          Decaf
+        </span>
+      </div>
+    ),
+    after: (
+      <div className="grid gap-3 text-lg">
+        <span className="flex items-center gap-2.5">
+          <span className="size-3 rounded-full bg-[#2f8f5b]" />
+          House roast: in stock
+        </span>
+        <span className="flex items-center gap-2.5">
+          <span className="size-3 rounded-full bg-[#c8402a]" />
+          Decaf: sold out
+        </span>
+      </div>
     ),
   },
 };
 
-/** The six things the critic checks, each shown as a small flaw. */
+/** The six things the critic checks, each shown on a piece of a real page. */
 export default function CheckGrid() {
   return (
-    <ul className="mt-14 grid w-full gap-x-8 gap-y-12 sm:grid-cols-2 lg:grid-cols-3 lg:gap-x-14 lg:gap-y-16">
-      {checks.map(({ id, title, body }) => {
-        const { star, art } = DRAWINGS[id];
-        return (
-          <li key={id} className="group">
-            <svg
-              aria-hidden
-              viewBox="0 0 240 130"
-              className="w-full bg-[radial-gradient(50%_50%_at_50%_50%,rgba(59,130,246,0.35),transparent)]"
-            >
-              {art}
-              <g transform={`translate(${star.join(" ")})`}>
-                <path
-                  d={starPath(13)}
-                  className={clsx(
-                    MOVE,
-                    "fill-red-400 group-hover:rotate-90 group-hover:scale-125 group-hover:fill-[#ffd057]",
-                  )}
-                />
-              </g>
-            </svg>
-            <h3 className="mt-5 text-2xl font-medium">{title}</h3>
-            <p className="mt-2 max-w-sm text-pretty text-slate-300">{body}</p>
-          </li>
-        );
-      })}
+    <ul className="mt-12 grid w-full gap-x-6 gap-y-10 sm:grid-cols-2 md:mt-16 lg:grid-cols-3 lg:gap-x-8 lg:gap-y-14">
+      {checks.map(({ id, title, body }) => (
+        <li key={id} className="check-slab group">
+          <div
+            aria-hidden
+            className="relative h-44 rounded-3xl bg-[#fffaf0] text-[#3b2a1c] shadow-[0_10px_0_-1px_#dcc6a2,0_34px_50px_-22px_rgba(29,58,82,0.55)] transition-transform duration-500 ease-[cubic-bezier(0.23,1,0.32,1)] motion-reduce:transition-none [@media(hover:hover)]:group-hover:-translate-y-1.5"
+          >
+            <Wipe
+              before={<Middle>{PIECES[id].before}</Middle>}
+              after={<Middle>{PIECES[id].after}</Middle>}
+            />
+            <span className="absolute -right-3 -top-3 grid size-10 place-items-center">
+              <span className="pin-number absolute inset-1 rounded-full bg-red-400 ring-4 ring-red-400/30" />
+              <svg
+                viewBox="-16 -16 32 32"
+                className="pin-star absolute -inset-1.5 fill-[#ffd057] stroke-[#8a5a00]"
+              >
+                <path d={starPath(15)} vectorEffect="non-scaling-stroke" />
+              </svg>
+            </span>
+          </div>
+          <h3 className="mt-7 text-2xl font-bold text-[#102a40]">{title}</h3>
+          <p className="mt-1.5 max-w-sm text-pretty text-lg text-[#27465c]">
+            {body}
+          </p>
+        </li>
+      ))}
     </ul>
   );
+}
+
+function Middle({ children }: { children: ReactNode }) {
+  return <div className="flex h-full items-center px-4">{children}</div>;
 }
