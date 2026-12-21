@@ -30,7 +30,7 @@ src/
   components/           shared UI: Bounded, ButtonLink, NavBar, Header, Footer, StarGrid, WordMark
   content/              typed site content: site.ts (nav, meta), home.tsx (section copy), case-studies.tsx,
                         images.ts (local image registry),
-                        use-cases.tsx, features.tsx, pricing.ts, changelog.ts, contact.ts, about.mdx,
+                        use-cases.tsx, features.tsx, pricing.ts, changelog.ts, contact.ts, about.ts,
                         docs.ts + docs/*.mdx, blog.ts + blog/*.mdx, legal.ts + legal/*.mdx
   mdx-components.tsx    MDX element overrides (internal links → next/link, scrollable tables)
   hooks/                usePrefersReducedMotion
