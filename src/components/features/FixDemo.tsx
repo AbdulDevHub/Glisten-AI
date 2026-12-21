@@ -43,6 +43,8 @@ const ISSUES = [
 ] as const;
 
 const [CONTRAST, HIERARCHY, ALIGNMENT, SPACING] = [0, 1, 2, 3];
+/** Milliseconds over a row before it counts, so passing over it doesn't. */
+const DWELL = 90;
 /** Milliseconds between two fixes when all of them are applied. */
 const PAUSE = 650;
 
@@ -54,6 +56,7 @@ export default function FixDemo() {
   const [running, setRunning] = useState(false);
   const sample = useRef<HTMLDivElement>(null);
   const before = useRef<Flip.FlipState | null>(null);
+  const dwell = useRef<ReturnType<typeof setTimeout>>(undefined);
   const prefersReducedMotion = usePrefersReducedMotion();
 
   const done = fixed.length === ISSUES.length;
@@ -77,6 +80,14 @@ export default function FixDemo() {
     },
     { scope: sample, dependencies: [fixed] },
   );
+
+  useEffect(() => () => clearTimeout(dwell.current), []);
+
+  function point(index: number, wait = 0) {
+    clearTimeout(dwell.current);
+    if (running) return;
+    dwell.current = setTimeout(() => setSelected(index), wait);
+  }
 
   function fixNext() {
     const next = ISSUES.findIndex((_, i) => !fixed.includes(i));
@@ -117,6 +128,7 @@ export default function FixDemo() {
       fixed={fixed.includes(index)}
       selected={index === selected}
       onSelect={() => setSelected(index)}
+      onPoint={() => point(index)}
       className={place}
     />
   );
@@ -193,6 +205,8 @@ export default function FixDemo() {
                 type="button"
                 aria-pressed={i === selected}
                 onClick={() => setSelected(i)}
+                onPointerEnter={() => point(i, DWELL)}
+                onPointerLeave={() => clearTimeout(dwell.current)}
                 className={clsx(
                   "flex min-h-11 w-full items-center gap-3 rounded-xl px-2 text-left outline-none ring-yellow-300 transition-colors focus-visible:ring-2",
                   i === selected
@@ -289,26 +303,41 @@ type PinProps = {
   fixed: boolean;
   selected: boolean;
   onSelect: () => void;
+  onPoint: () => void;
   className: string;
 };
 
 /** A shortcut for the mouse: the list beside it does the same for everyone. */
-function Pin({ index, fixed, selected, onSelect, className }: PinProps) {
+function Pin(props: PinProps) {
+  const { index, fixed, selected, onSelect, onPoint, className } = props;
   return (
     <button
       type="button"
       tabIndex={-1}
       onClick={onSelect}
-      className={clsx("absolute grid size-11 place-items-center", className)}
+      onPointerEnter={onPoint}
+      className={clsx(
+        "group/pin absolute z-10 grid size-11 cursor-pointer place-items-center",
+        className,
+      )}
     >
       <span
         className={clsx(
-          "rounded-full transition-shadow motion-reduce:transition-none",
+          "relative rounded-full transition duration-300 ease-[cubic-bezier(0.23,1,0.32,1)] group-hover/pin:scale-125 motion-reduce:transition-none",
           selected &&
             !fixed &&
             "shadow-[0_0_0_4px_rgba(35,24,21,0.16),0_6px_16px_rgba(35,24,21,0.3)]",
         )}
       >
+        {/* A ring that shows it can be pointed at. */}
+        {!fixed && (
+          <span
+            className={clsx(
+              "pin-ping absolute inset-0 rounded-full",
+              severityStyles[ISSUES[index].severity].pin,
+            )}
+          />
+        )}
         <Marker index={index} fixed={fixed} />
       </span>
     </button>

@@ -65,7 +65,7 @@ const LATEST = TREE.length - 1;
 const DROPPED = "M150 100L250 58H350";
 const KEPT = "M50 100H150L250 150H450";
 
-function Versions() {
+export function Versions() {
   return (
     <svg viewBox="0 0 500 210" className="size-full px-4">
       <g fill="none" strokeWidth="2">
@@ -104,7 +104,7 @@ function Versions() {
 }
 
 /** One page at both capture widths. */
-function Widths() {
+export function Widths() {
   return (
     <svg viewBox="0 0 400 280" className="size-full p-4">
       <g className={clsx(EASE, "group-hover:-translate-x-2")}>

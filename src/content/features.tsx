@@ -40,10 +40,23 @@ export const checks = [
 
 export type CheckId = (typeof checks)[number]["id"];
 
+/** `example` is what the picture shows being asked for. */
 export const waysIn = [
-  { title: "A Prompt", body: "Describe the page or component you need." },
-  { title: "A Picture", body: "Attach a screenshot or sketch to follow." },
-  { title: "A Critique", body: "Send every issue over with Fix with AI." },
+  {
+    title: "A Prompt",
+    body: "Describe the page or component you need.",
+    example: "“A landing page for a small coffee roaster”",
+  },
+  {
+    title: "A Picture",
+    body: "Attach a screenshot or sketch to follow.",
+    example: "“Follow the layout of my sketch”",
+  },
+  {
+    title: "A Critique",
+    body: "Send every issue over with Fix with AI.",
+    example: "“Fix every issue from the critique”",
+  },
 ];
 
 export const waysOut = [
