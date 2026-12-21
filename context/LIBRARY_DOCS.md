@@ -34,7 +34,7 @@ Add a section when a new non-trivial SDK is adopted.
 
 ## Stripe (`stripe`)
 - The SDK pins the API version. A subscription's period end is on its items, and an invoice's subscription is at `parent.subscription_details.subscription`.
-- Prices are found by lookup key, and the portal settings by `metadata.app = "glisten"`. Webhook events needed: `checkout.session.completed`, `checkout.session.async_payment_succeeded`, `invoice.paid`, `customer.subscription.created`, `.updated`, `.deleted`, `charge.refunded`.
+- Prices are found by lookup key, and the portal settings by `metadata.app = "glisten"`. Webhook events needed: `checkout.session.completed`, `checkout.session.async_payment_succeeded`, `invoice.paid`, `customer.subscription.created`, `.updated`, `.deleted`, `charge.refunded`, `charge.dispute.created`, `charge.dispute.funds_withdrawn`, `charge.dispute.closed`. Stripe's test cards `pm_card_createDispute` and `pm_card_createDisputeInquiry` make disputes; sending `winning_evidence` as the evidence wins one.
 - Test mode only until the user says otherwise. Verify webhook signatures on the raw body. Credits are granted from `invoice.paid`, never from the redirect after checkout.
 
 ## Better Auth + Drizzle (planned)

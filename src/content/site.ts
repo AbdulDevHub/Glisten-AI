@@ -2,7 +2,7 @@ import type { ImageAsset, NavItem } from "./types";
 
 export const site = {
   name: "Glisten AI",
-  url: process.env.NEXT_PUBLIC_SITE_URL ?? "https://glisten-ai-dark.vercel.app",
+  url: process.env.NEXT_PUBLIC_SITE_URL || "https://glisten-ai-dark.vercel.app",
   description:
     "Glisten AI critiques your UI screenshots and turns the fixes into clean React and Tailwind code.",
   ogImage: {

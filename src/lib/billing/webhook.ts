@@ -25,6 +25,13 @@ import { db, schema } from "@/lib/db";
 const GRACE_MS = 3 * 24 * 60 * 60 * 1000;
 /** Statuses that end the plan and its monthly credits. */
 const ENDED = ["canceled", "unpaid", "incomplete_expired"];
+/** Dispute statuses that leave us the money: a bank only asking, or a win. */
+const HARMLESS = [
+  "warning_needs_response",
+  "warning_under_review",
+  "warning_closed",
+  "won",
+];
 
 export async function handleStripeEvent(event: Stripe.Event) {
   if (event.livemode !== stripeIsLive()) return;
@@ -42,6 +49,10 @@ export async function handleStripeEvent(event: Stripe.Event) {
       );
     case "charge.refunded":
       return removeTopUp(event.data.object);
+    case "charge.dispute.created":
+    case "charge.dispute.funds_withdrawn":
+    case "charge.dispute.closed":
+      return syncDispute(event.data.object);
   }
 }
 
@@ -84,6 +95,8 @@ async function grantTopUp({ id, customer, mode }: Stripe.Checkout.Session) {
     ) {
       return;
     }
+    const frozen =
+      payment && charge?.disputed && (await isDisputed(payment.id));
     await tx
       .insert(schema.creditGrant)
       .values({
@@ -93,6 +106,7 @@ async function grantTopUp({ id, customer, mode }: Stripe.Checkout.Session) {
         kind: "topup",
         amount: TOP_UP.credits,
         remaining: TOP_UP.credits,
+        expiresAt: frozen ? new Date() : null,
         stripeRef: id,
         paymentIntentId: payment?.id,
       })
@@ -114,6 +128,68 @@ async function removeTopUp({ customer, payment_intent }: Stripe.Charge) {
       .set({ remaining: 0, expiresAt: new Date() })
       .where(eq(schema.creditGrant.paymentIntentId, paymentIntentId));
   });
+}
+
+/**
+ * Freezes the credits a disputed payment bought, by ending them now. A top-up
+ * comes back if we win; a month of a plan is over by the time that's decided.
+ */
+async function syncDispute({ payment_intent }: Stripe.Dispute) {
+  const paymentIntentId = idOf(payment_intent);
+  if (!paymentIntentId) return;
+  const stripe = getStripe();
+  const { customer } = await stripe.paymentIntents.retrieve(paymentIntentId);
+  await withAccount(customer, async (tx, account) => {
+    const topUp = eq(schema.creditGrant.paymentIntentId, paymentIntentId);
+    if (!(await isDisputed(paymentIntentId))) {
+      const payment = await stripe.paymentIntents.retrieve(paymentIntentId, {
+        expand: ["latest_charge"],
+      });
+      // A refunded top-up stays ended.
+      if ((payment.latest_charge as Stripe.Charge | null)?.refunded) return;
+      await tx.update(schema.creditGrant).set({ expiresAt: null }).where(topUp);
+      return;
+    }
+    const { data: payments } = await stripe.invoicePayments.list({
+      payment: { type: "payment_intent", payment_intent: paymentIntentId },
+    });
+    const invoices = payments.flatMap(({ invoice }) => idOf(invoice) ?? []);
+    await tx
+      .update(schema.creditGrant)
+      .set({ expiresAt: new Date() })
+      .where(
+        and(
+          ownedBy(schema.creditGrant, account),
+          or(topUp, inArray(schema.creditGrant.stripeRef, invoices)),
+          or(
+            isNull(schema.creditGrant.expiresAt),
+            gt(schema.creditGrant.expiresAt, new Date()),
+          ),
+        ),
+      );
+  });
+}
+
+/** Whether a dispute has taken a payment's money back, or still might. */
+async function isDisputed(paymentIntentId: string) {
+  const { data } = await getStripe().disputes.list({
+    payment_intent: paymentIntentId,
+  });
+  return data.some(({ status }) => !HARMLESS.includes(status));
+}
+
+/** The same for an invoice, for when its paid event comes after the dispute. */
+async function isInvoiceDisputed(invoice: string) {
+  const { data } = await getStripe().invoicePayments.list({
+    invoice,
+    expand: ["data.payment.payment_intent.latest_charge"],
+  });
+  for (const { payment } of data) {
+    const paid = payment.payment_intent as Stripe.PaymentIntent | undefined;
+    const charge = paid?.latest_charge as Stripe.Charge | null | undefined;
+    if (paid && charge?.disputed && (await isDisputed(paid.id))) return true;
+  }
+  return false;
 }
 
 /**
@@ -164,7 +240,7 @@ async function grantPlanCredits({ id, customer }: Stripe.Invoice) {
     const newer = await tx.query.creditGrant.findFirst({
       where: and(monthly, gt(schema.creditGrant.expiresAt, expiresAt)),
     });
-    if (newer) return;
+    if (newer || (await isInvoiceDisputed(id))) return;
 
     const [granted] = await tx
       .insert(schema.creditGrant)
