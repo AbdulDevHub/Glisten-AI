@@ -1,6 +1,6 @@
 import "server-only";
 
-import { and, desc, eq, inArray } from "drizzle-orm";
+import { and, desc, eq, inArray, notInArray } from "drizzle-orm";
 import type { AnyPgColumn } from "drizzle-orm/pg-core";
 
 import { stripeIsLive } from "@/lib/billing/mode";
@@ -60,6 +60,22 @@ export async function lockAccount(tx: Tx, account: Account) {
           .where(eq(schema.user.id, account.userId))
           .for("no key update");
   return Boolean(row);
+}
+
+/** Whether an account has ever paid for a plan, so it has invoices to see. */
+export async function hasHadPlan(account: Account) {
+  const plan = await db.query.subscription.findFirst({
+    where: and(
+      ownedBy(schema.subscription, account),
+      eq(schema.subscription.livemode, stripeIsLive()),
+      notInArray(schema.subscription.status, [
+        "incomplete",
+        "incomplete_expired",
+      ]),
+    ),
+    columns: { id: true },
+  });
+  return Boolean(plan);
 }
 
 /** The account's current plan (Pro for a person, Team for a team), if any. */

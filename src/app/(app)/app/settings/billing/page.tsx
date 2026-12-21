@@ -10,7 +10,7 @@ import Notice from "@/components/Notice";
 import { settings, team as teamCopy } from "@/content/app";
 import { canBuy as isBuyer } from "@/lib/ai/access";
 import { modelName } from "@/lib/ai/models";
-import { accountOf, getSubscription } from "@/lib/billing/account";
+import { accountOf, getSubscription, hasHadPlan } from "@/lib/billing/account";
 import { priceLabel, PRO, seatLabel, TEAM, TOP_UP } from "@/lib/billing/costs";
 import { getBalance, listUsage } from "@/lib/billing/credits";
 import { stripeIsLive } from "@/lib/billing/mode";
@@ -48,7 +48,8 @@ export default async function BillingPage({
   const canBuy = isBuyer(user.email) && isOwner;
   const balance = await getBalance(account);
   const plan = await getSubscription(account);
-  if (!canBuy && !teamId && !plan) {
+  const pastPlan = isOwner && !plan && (await hasHadPlan(account));
+  if (!canBuy && !teamId && !plan && !pastPlan) {
     return <Notice>{settings.closed}</Notice>;
   }
   const [usage, arrived] = await Promise.all([
@@ -75,7 +76,15 @@ export default async function BillingPage({
             canBuy={canBuy}
           />
         ) : (
-          <ProPlan plan={plan} />
+          <ProPlan plan={plan} canBuy={canBuy} />
+        )}
+        {pastPlan && (
+          <div className="mt-6 border-t border-slate-100/10 pt-5">
+            <p className="mb-3 text-sm text-slate-400">
+              Your last plan has ended. Its invoices are still on Stripe.
+            </p>
+            <BillingButton teamId={teamId}>View past invoices</BillingButton>
+          </div>
         )}
       </div>
 
@@ -104,7 +113,7 @@ export default async function BillingPage({
   );
 }
 
-function ProPlan({ plan }: { plan: Plan }) {
+function ProPlan({ plan, canBuy }: { plan: Plan; canBuy: boolean }) {
   if (!plan) {
     return (
       <>
@@ -119,11 +128,17 @@ function ProPlan({ plan }: { plan: Plan }) {
           </Link>{" "}
           for free.
         </p>
-        <div className="mt-4">
-          <BillingButton teamId={null} purchase="plan">
-            Subscribe to Pro
-          </BillingButton>
-        </div>
+        {canBuy ? (
+          <div className="mt-4">
+            <BillingButton teamId={null} purchase="plan">
+              Subscribe to Pro
+            </BillingButton>
+          </div>
+        ) : (
+          <p className="mt-3 text-sm text-slate-400">
+            Plans aren&apos;t on sale yet, so you can&apos;t subscribe for now.
+          </p>
+        )}
       </>
     );
   }
