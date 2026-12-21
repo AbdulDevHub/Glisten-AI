@@ -18,13 +18,19 @@ export default function TableOfContents({
   const [current, setCurrent] = useState(headings[0]?.id);
 
   useEffect(() => {
-    // A section becomes current when its heading reaches the top third.
+    // The current section is the last one whose heading has reached the top
+    // third. Everything above the screen counts, so long jumps work too.
+    const reached = new Set<string>();
     const observer = new IntersectionObserver(
       (entries) => {
-        const reached = entries.find((entry) => entry.isIntersecting);
-        if (reached) setCurrent(reached.target.id);
+        for (const { target, isIntersecting } of entries) {
+          if (isIntersecting) reached.add(target.id);
+          else reached.delete(target.id);
+        }
+        const last = headings.findLast(({ id }) => reached.has(id));
+        setCurrent((last ?? headings[0])?.id);
       },
-      { rootMargin: "0px 0px -66% 0px" },
+      { rootMargin: "100000px 0px -66% 0px" },
     );
     for (const { id } of headings) {
       const heading = document.getElementById(id);

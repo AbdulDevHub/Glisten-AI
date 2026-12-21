@@ -11,7 +11,10 @@ const WORDS_PER_MINUTE = 220;
  * Reading time and section headings, from an article's MDX file. Keep `##`
  * headings plain text: mdx-components.tsx gives only those an id to link to.
  */
-export function readArticle(collection: "blog" | "docs", slug: string) {
+export function readArticle(
+  collection: "blog" | "docs" | "legal",
+  slug: string,
+) {
   const source = readFileSync(
     path.join(process.cwd(), "src/content", collection, `${slug}.mdx`),
     "utf8",
