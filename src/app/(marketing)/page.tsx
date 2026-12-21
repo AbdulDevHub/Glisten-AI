@@ -1,21 +1,11 @@
 import type { Metadata } from "next";
 
-import {
-  bento,
-  callToAction,
-  caseStudiesSection,
-  hero,
-  homeMeta,
-  integrations,
-  showcase,
-} from "@/content/home";
+import { callToAction, hero, homeMeta, integrations } from "@/content/home";
 import JsonLd from "@/components/JsonLd";
 import { site } from "@/content/site";
 import { pageMetadata } from "@/lib/metadata";
-import Hero from "@/slices/Hero";
-import Bento from "@/slices/Bento";
-import Showcase from "@/slices/Showcase";
-import CaseStudies from "@/slices/CaseStudies";
+import HomeHero from "@/components/home/HomeHero";
+import UseCaseCards from "@/components/home/UseCaseCards";
 import Integrations from "@/slices/Integrations";
 import CallToAction from "@/slices/CallToAction";
 
@@ -28,13 +18,11 @@ export const metadata: Metadata = {
 export default function Home() {
   return (
     <>
-      <Hero content={hero} />
-      <Bento content={bento} />
-      <Showcase content={showcase} />
-      <CaseStudies content={caseStudiesSection} />
+      <HomeHero content={hero} />
+      <UseCaseCards />
       <Integrations content={integrations} />
       <CallToAction content={callToAction} />
-      {/* Last: the first section's spacing depends on being the first child. */}
+      {/* Last: Bounded spaces the first section with `first:`. */}
       <JsonLd
         data={{
           "@type": "WebSite",

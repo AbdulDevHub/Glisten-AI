@@ -1,45 +1,19 @@
-import Highlight from "@/components/Highlight";
 import { images } from "./images";
 import type { ImageAsset, LinkItem, Rich } from "./types";
-import { useCases } from "./use-cases";
+
+/** One step of the loop on the homepage's orbit. */
+export type LoopStep = {
+  title: string;
+  body: string;
+  image: ImageAsset;
+};
 
 export type HeroContent = {
   heading: string;
-  body: Rich;
-  button: LinkItem;
-  image: ImageAsset;
-  /** Shown on phones, where the desktop picture is too small to read. */
-  mobileImage: ImageAsset;
-};
-
-export type BentoItem = {
-  title: string;
-  body: Rich;
-  image: ImageAsset;
-  wide?: boolean;
-};
-
-export type BentoContent = {
-  heading: Rich;
-  body: Rich;
-  items: BentoItem[];
-};
-
-export type ShowcaseContent = {
-  /** Each entry renders as its own <h2> line. */
-  heading: string[];
-  subheading: Rich;
-  body: Rich;
-  icon: "gear" | "cycle";
-  button: LinkItem;
-  image: ImageAsset;
-  reverse?: boolean;
-};
-
-export type CaseStudiesContent = {
-  heading: string;
-  body: Rich;
-  slugs: string[];
+  body: string;
+  primary: LinkItem;
+  secondary: LinkItem;
+  steps: LoopStep[];
 };
 
 /** Tools Glisten actually works with (AI providers and the code it outputs). */
@@ -64,106 +38,31 @@ export const homeMeta = {
 };
 
 export const hero: HeroContent = {
-  heading: "Designs that shine, reviewed and built by AI.",
-  body: (
-    <p>
-      Get a pinned, prioritized critique of any screenshot, then turn the fixes
-      into clean React and Tailwind code.
-    </p>
-  ),
-  button: { label: "See how it works", href: "/features" },
-  image: images.hero,
-  mobileImage: images.heroMobile,
-};
-
-export const bento: BentoContent = {
-  heading: (
-    <>
-      Your second
-      <br />
-      <Highlight>pair of eyes</Highlight>.
-    </>
-  ),
-  body: (
-    <p>
-      A critic that spots what&rsquo;s off, and a generator that builds what
-      comes next.
-    </p>
-  ),
-  items: [
+  heading: "Design Feedback That Comes With the Fix",
+  body: "Glisten pins every issue in your interface, explains why it matters, and writes the React and Tailwind code that fixes it.",
+  primary: { label: "See how it works", href: "/features" },
+  secondary: { label: "View pricing", href: "/pricing" },
+  steps: [
     {
-      title: "Generate from a prompt",
-      body: (
-        <p>Describe a component or page and get a React + Tailwind draft.</p>
-      ),
+      title: "Review",
+      body: "Upload a screenshot or paste a URL. Each issue is pinned where it happens, with a severity and a fix.",
+      image: images.hero,
+    },
+    {
+      title: "Fix",
+      body: "Send the critique to the generator. It writes a new version that addresses every issue.",
       image: images.bentoGenerate,
     },
     {
-      title: "Pinned critiques",
-      body: (
-        <p>
-          Spacing, alignment, contrast, typography and hierarchy issues, pinned
-          right on your screenshot with a severity and a fix.
-        </p>
-      ),
-      image: images.bentoPinned,
-      wide: true,
-    },
-    {
-      title: "Fix with AI",
-      body: (
-        <p>
-          Send a critique to the generator and get revised code that addresses
-          each issue, then keep iterating in chat.
-        </p>
-      ),
-      image: images.bentoFix,
-      wide: true,
-    },
-    {
-      title: "Bring your own key",
-      body: (
-        <p>
-          Use your own Claude or OpenAI key for free, or pick a plan with hosted
-          credits.
-        </p>
-      ),
-      image: images.bentoKeys,
+      title: "Ship",
+      body: "Ask for changes in chat, then export a React component or a standalone HTML file.",
+      image: images.showcase,
     },
   ],
 };
 
-export const showcase: ShowcaseContent = {
-  heading: ["Your Glisten.", "Your workflow."],
-  subheading: <h3>Critique, fix, repeat.</h3>,
-  body: (
-    <p>
-      Upload a screenshot or paste a URL and Glisten reviews it at desktop and
-      mobile widths, with every issue pinned where it happens.
-      <br />
-      <br />
-      When you&rsquo;re happy, export the generated React and Tailwind code or
-      plain HTML and drop it into your project.
-    </p>
-  ),
-  icon: "gear",
-  button: { label: "See pricing", href: "/pricing" },
-  image: images.showcase,
-};
-
-export const caseStudiesSection: CaseStudiesContent = {
-  heading: "Built for people who ship UI",
-  body: (
-    <p>
-      Example workflows for the people Glisten is designed for. These are
-      illustrations, not customer stories.
-    </p>
-  ),
-  slugs: useCases.map((useCase) => useCase.slug),
-};
-
 export const integrations: IntegrationsContent = {
-  heading: "Works with your stack.",
+  heading: "Works With Your Stack",
   body: (
     <p>
       Bring your own Claude or OpenAI key, and get code that drops straight into
@@ -175,6 +74,9 @@ export const integrations: IntegrationsContent = {
 };
 
 export const callToAction: CallToActionContent = {
-  heading: "AI powered insights for designers",
-  button: { label: "View pricing", href: "/pricing" },
+  heading: "Be There When It Opens",
+  button: {
+    label: "Tell me when it launches",
+    href: "/contact?topic=early-access",
+  },
 };
