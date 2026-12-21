@@ -1,7 +1,8 @@
+import Bounded from "@/components/Bounded";
+import Notice from "@/components/Notice";
+import Trails from "@/components/use-cases/Trails";
+import UseCaseHero from "@/components/use-cases/UseCaseHero";
 import { pageMetadata } from "@/lib/metadata";
-
-import { caseStudiesSection } from "@/content/home";
-import CaseStudies from "@/slices/CaseStudies";
 
 export const metadata = pageMetadata({
   title: "Use Cases",
@@ -13,8 +14,20 @@ export const metadata = pageMetadata({
 export default function UseCasesPage() {
   return (
     <>
-      <h1 className="sr-only">Use cases</h1>
-      <CaseStudies content={caseStudiesSection} />
+      <UseCaseHero />
+      <Bounded>
+        <h2 className="text-balance text-center text-5xl font-medium md:text-7xl">
+          Side by Side
+        </h2>
+        <p className="mx-auto mt-6 max-w-2xl text-balance text-center text-lg text-slate-300">
+          Each gold star is one credit. Your own API key uses none.
+        </p>
+        <Trails />
+        <Notice>
+          These are examples of how Glisten can be used, not customer stories.
+          It is still in development.
+        </Notice>
+      </Bounded>
     </>
   );
 }
