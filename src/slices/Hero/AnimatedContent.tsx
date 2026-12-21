@@ -2,7 +2,7 @@
 
 import ButtonLink from "@/components/ButtonLink";
 import StarGrid from "@/components/StarGrid";
-import Image from "next/image";
+import { getImageProps } from "next/image";
 import type { HeroContent } from "@/content/home";
 import { useRef } from "react";
 import gsap from "gsap";
@@ -10,6 +10,8 @@ import { useGSAP } from "@gsap/react";
 import usePrefersReducedMotion from "@/hooks/usePrefersReducedMotion";
 
 export default function AnimatedContent({ content }: { content: HeroContent }) {
+  const { props: image } = getImageProps({ ...content.image, priority: true });
+  const { props: mobileImage } = getImageProps(content.mobileImage);
   const container = useRef(null);
   const prefersReducedMotion = usePrefersReducedMotion();
   gsap.registerPlugin(useGSAP);
@@ -84,14 +86,16 @@ export default function AnimatedContent({ content }: { content: HeroContent }) {
 
       <div className="hero__image glass-container mt-16 w-fit opacity-0">
         <div className="hero__glow absolute inset-0 -z-10 bg-blue-500/30 opacity-0 blur-2xl filter" />
-        <Image
-          className="rounded-lg"
-          src={content.image.src}
-          alt={content.image.alt}
-          width={content.image.width}
-          height={content.image.height}
-          priority
-        />
+        <picture>
+          <source
+            media="(max-width: 639px)"
+            srcSet={mobileImage.srcSet}
+            width={mobileImage.width}
+            height={mobileImage.height}
+          />
+          {/* eslint-disable-next-line jsx-a11y/alt-text -- alt is in the props */}
+          <img {...image} className="rounded-lg" />
+        </picture>
       </div>
     </div>
   );
