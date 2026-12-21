@@ -1,24 +1,25 @@
 import {
-  MAX_QUALITY_MULTIPLIER,
   priceLabel,
   PRO,
   runCost,
+  type RunAction,
   TEAM,
   TOP_UP,
 } from "@/lib/billing/costs";
 
 /** Plans agreed in context/BUILD_PLAN.md. Charged amounts come from costs.ts. */
 export type Plan = {
+  id: "byok" | "pro" | "team";
   name: string;
   price: string;
   period: string;
   summary: string;
   features: string[];
-  highlight?: boolean;
 };
 
 export const plans: Plan[] = [
   {
+    id: "byok",
     name: "BYOK",
     price: "$0",
     period: "forever",
@@ -32,6 +33,7 @@ export const plans: Plan[] = [
     ],
   },
   {
+    id: "pro",
     name: "Pro",
     price: priceLabel(PRO),
     period: "per month",
@@ -42,9 +44,9 @@ export const plans: Plan[] = [
       `Top-up packs: ${TOP_UP.credits} credits for ${priceLabel(TOP_UP)}`,
       "Everything in BYOK",
     ],
-    highlight: true,
   },
   {
+    id: "team",
     name: "Team",
     price: priceLabel(TEAM),
     period: "per seat / month",
@@ -58,22 +60,52 @@ export const plans: Plan[] = [
   },
 ];
 
-export const creditCosts = [
+/** What the Pro card can show a month of credits being spent on. */
+export const creditRuns = [
   {
-    action: "Critique a screenshot or URL",
-    credits: String(runCost("critique", false)),
+    value: "critique",
+    label: "Critiques",
+    noun: "critiques",
+    credits: runCost("critique", false),
   },
   {
-    action: "Generate a component or page",
-    credits: String(runCost("generate", false)),
+    value: "page",
+    label: "Pages",
+    noun: "pages or components",
+    credits: runCost("generate", false),
   },
   {
-    action: "Tweak a generation in chat",
-    credits: String(runCost("tweak", false)),
+    value: "max",
+    label: "Max Quality",
+    noun: "Max quality pages",
+    credits: runCost("generate", true),
+  },
+];
+
+/** The month planner's sliders. What a run costs comes from costs.ts. */
+export const plannerRuns: {
+  action: RunAction;
+  label: string;
+  start: number;
+  max: number;
+}[] = [
+  { action: "critique", label: "Critiques", start: 30, max: 100 },
+  { action: "generate", label: "Pages and Components", start: 25, max: 60 },
+  { action: "tweak", label: "Chat Tweaks", start: 60, max: 120 },
+];
+
+export const creditRules = [
+  {
+    title: "When a Run Fails",
+    text: "Credits are taken when a run starts and come back automatically if it fails.",
   },
   {
-    action: "Max quality (Claude Opus)",
-    credits: `×${MAX_QUALITY_MULTIPLIER}`,
+    title: "When the Month Ends",
+    text: "Monthly credits reset at each renewal. Top-up credits don't expire.",
+  },
+  {
+    title: "On Your Own Key",
+    text: "Runs on your own Claude or OpenAI key never use credits.",
   },
 ];
 

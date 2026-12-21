@@ -3,6 +3,7 @@ import { test } from "node:test";
 
 import {
   allocateCredits,
+  monthOnPro,
   priceLabel,
   proratedCredits,
   runCost,
@@ -79,4 +80,11 @@ test("prices show cents only when there are any", () => {
   assert.equal(priceLabel({ priceCents: 2900 }), "$29");
   assert.equal(priceLabel({ priceCents: 1450 }), "$14.50");
   assert.equal(priceLabel({ priceCents: 0 }), "$0");
+});
+
+test("a month on Pro adds top-ups only once the plan runs out", () => {
+  assert.deepEqual(monthOnPro(0), { topUps: 0, left: 200, priceCents: 1200 });
+  assert.deepEqual(monthOnPro(200), { topUps: 0, left: 0, priceCents: 1200 });
+  assert.deepEqual(monthOnPro(201), { topUps: 1, left: 99, priceCents: 2200 });
+  assert.deepEqual(monthOnPro(450), { topUps: 3, left: 50, priceCents: 4200 });
 });
