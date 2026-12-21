@@ -1,27 +1,20 @@
 import Link from "next/link";
 
-import StarGrid from "@/components/StarGrid";
 import WordMark from "@/components/WordMark";
 
-/** Sign-in pages: a centred card over the star grid, without the site chrome. */
+/** Sign-in pages: one full screen, with only the logo from the site's menu. */
 export default function AuthLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
   return (
-    <main className="relative grid min-h-dvh place-items-center overflow-hidden px-4 py-12">
-      <div
-        aria-hidden
-        className="pointer-events-none absolute inset-x-0 top-24 grid place-items-center"
-      >
-        <StarGrid />
-      </div>
-      <div className="relative w-full max-w-md">
+    <main className="relative isolate overflow-hidden px-4 md:px-6">
+      <div className="mx-auto flex min-h-dvh w-full max-w-6xl flex-col">
         <Link
           href="/"
           aria-label="Glisten AI home"
-          className="mx-auto mb-8 block w-fit"
+          className="mt-6 block w-fit rounded outline-none ring-yellow-300 ring-offset-4 ring-offset-[#070815] focus-visible:ring-2"
         >
           <WordMark />
         </Link>

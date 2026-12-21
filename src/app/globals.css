@@ -237,6 +237,40 @@
   }
 }
 
+/* The star on the sign-in page, while the link is being sent. */
+.searching-star {
+  transform: scale(0.45);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .searching-star {
+    animation: searching-star 0.8s ease-in-out infinite alternate;
+  }
+}
+
+@keyframes searching-star {
+  from {
+    transform: scale(0.3);
+  }
+
+  to {
+    transform: scale(0.6);
+  }
+}
+
+/* The stars around the black hole on the 404 page. */
+@media (prefers-reduced-motion: no-preference) {
+  .slow-spin {
+    animation: slow-spin 24s linear infinite;
+  }
+}
+
+@keyframes slow-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
 /* The numbered pins on the features page's sample. Three calls, then quiet. */
 .pin-ping {
   opacity: 0;
