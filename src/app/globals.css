@@ -177,6 +177,23 @@
   }
 }
 
+/* The about page's galaxy. A full turn would tip the stars onto their sides. */
+@media (prefers-reduced-motion: no-preference) {
+  .galaxy-sway {
+    animation: galaxy-sway 24s ease-in-out infinite alternate;
+  }
+}
+
+@keyframes galaxy-sway {
+  from {
+    transform: rotate(-14deg);
+  }
+
+  to {
+    transform: rotate(14deg);
+  }
+}
+
 /* The numbered pins on the features page's sample. Three calls, then quiet. */
 .pin-ping {
   opacity: 0;
