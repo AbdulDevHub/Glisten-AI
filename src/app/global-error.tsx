@@ -9,7 +9,11 @@ import "./globals.css";
 export default function GlobalError({ retry }: { retry: () => void }) {
   return (
     <html lang="en">
-      <body className="grid min-h-dvh place-items-center bg-[#070815] px-4 text-center font-sans text-white">
+      {/* The site font is set by the layout this replaces. */}
+      <body
+        className="grid min-h-dvh place-items-center bg-[#070815] px-4 text-center text-white"
+        style={{ fontFamily: "system-ui, sans-serif" }}
+      >
         <title>Something Went Wrong · Glisten AI</title>
         <main className="max-w-md">
           <p className="bg-gradient-to-b from-yellow-100 to-yellow-500 bg-clip-text text-7xl font-medium text-transparent">
