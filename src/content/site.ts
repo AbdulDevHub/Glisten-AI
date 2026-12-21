@@ -1,4 +1,4 @@
-import type { ImageAsset, NavItem } from "./types";
+import type { ImageAsset, LinkItem, NavItem } from "./types";
 
 export const site = {
   name: "Glisten AI",
@@ -20,17 +20,32 @@ export const site = {
     { label: "Get Started", href: "/sign-in", cta: true },
   ] satisfies NavItem[],
   footerNavigation: [
-    { label: "Features", href: "/features" },
-    { label: "Pricing", href: "/pricing" },
-    { label: "Docs", href: "/docs" },
-    { label: "Blog", href: "/blog" },
-    { label: "Changelog", href: "/changelog" },
-    { label: "About", href: "/about" },
-    { label: "Contact", href: "/contact" },
-    { label: "Terms", href: "/terms" },
-    { label: "Privacy", href: "/privacy" },
-    { label: "Refunds", href: "/refunds" },
-  ] satisfies NavItem[],
+    {
+      title: "Product",
+      links: [
+        { label: "Features", href: "/features" },
+        { label: "Pricing", href: "/pricing" },
+        { label: "Docs", href: "/docs" },
+        { label: "Changelog", href: "/changelog" },
+      ],
+    },
+    {
+      title: "Company",
+      links: [
+        { label: "About", href: "/about" },
+        { label: "Blog", href: "/blog" },
+        { label: "Contact", href: "/contact" },
+      ],
+    },
+    {
+      title: "Legal",
+      links: [
+        { label: "Terms", href: "/terms" },
+        { label: "Privacy", href: "/privacy" },
+        { label: "Refunds", href: "/refunds" },
+      ],
+    },
+  ] satisfies { title: string; links: LinkItem[] }[],
 };
 
 /** Shown on pages that describe the product before it launches. */
