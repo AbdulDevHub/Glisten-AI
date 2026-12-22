@@ -19,12 +19,27 @@ When old log entries stop being useful, fold them into "Earlier history" instead
 - Marketing pages moved into `src/app/(marketing)` (URLs unchanged; homepage pixel diff vs production ≤0.01%). New `/sign-in` and protected `/app` shell (dashboard, placeholder projects/critic/generator, settings). "Get Started" now points to `/sign-in`.
 - The agency use-case photo is a public domain one (source in `images.ts`). The 404 and error pages (2026-12-20) are full-page screens over the star grid, without the header/footer.
 
+## On ice (since 2026-12-22)
+
+- **Paused by choice, not blocked.** The goal was a SaaS site to base future ones on, and the user is happy with it. The local folder was deleted; GitHub `main` holds everything except `.env.local`. The site stays live, in Stripe's test mode, for approved emails only (`OPEN_TO_EVERYONE` is unset in Vercel). "In progress" below is the launch list for whenever work resumes.
+- **To restart:**
+  1. Clone the repo and run `npm install`.
+  2. Copy `.env.example` to `.env.local` and fill it in from the user's saved copy. The database URLs must point to `glisten_dev`, never `neondb` (the live one).
+  3. If there's no saved copy, get new values from each service's dashboard. Vercel won't show the ones marked "Secret" again. Local work can use its own `BETTER_AUTH_SECRET` and `KEY_ENCRYPTION_SECRET`; leave the live ones alone, because changing them signs people out and makes saved keys unreadable.
+  4. Run `npm run db:migrate` (on `glisten_dev`), then `npm run dev`.
+  5. Check that the live site still works and that the Neon, Vercel, Stripe, Resend and Gemini accounts are still active, then update packages.
+
 ## In progress
 
-- **Start here (updated 2026-12-21):** the redesign is finished and live. PR #21 brought the public pages (the star version; the orbit homepage was dropped) and PR #22 every signed-in page. The rules for each page are in `context/UI_RULES.md`.
+- **Start here (updated 2026-12-22):** every page has the star look and is live, including sign-in (PR #24) and our own checkout (PR #25). No branch or PR is open. The public pages were checked live after the merge: 15 addresses at desktop and phone sizes, no errors.
+- **The user does these first, on the live site, then reports back:**
+  1. Sign in with GitHub or Google and see the sky light up.
+  2. Buy something with the test card 4242 4242 4242 4242. It proves the publishable key reached the live build; "The card form couldn't load" means redeploy.
+  3. Run one critique on their own Gemini key. None has ever finished: Google answered 503 each time, while generations worked.
+- **Suggested order after that (the user hasn't confirmed it):** a Claude key with a spending limit (then test real runs and compare their cost with the prices), and only then `OPEN_TO_EVERYONE=true` in Vercel. Opening ends the Gemini stand-in, so without a Claude key the user's runs on credits would stop.
 - **Next is launch work.** Waiting on the user: a domain (they have none yet, so email sign-in is hidden; `vercel.app` can't be verified in Resend), `OPEN_TO_EVERYONE=true` in Vercel once strangers may use their own keys, a Claude key with a spending limit, publishing the Google sign-in app, reading the legal pages and refund numbers, the business name in Stripe, and a trademark check on "Glisten". Then: real runs on Claude and OpenAI keys, retaking the app pictures that say "test run" (the label itself is now just "Gemini 3.8 Flash"), and on launch day the privacy policy, changelog, "not launched" notices and `SoftwareApplication` JSON-LD.
-- **To check on the live site:** a critique and a generation, "Manage billing", "Copy invite link", and the pages on a real phone. The star slider hasn't been checked in Firefox or Safari.
-- **Our own checkout page (2026-12-22, branch `checkout-page`):** `/app/checkout`, with the Pay Card look. It needs `NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY` (set locally and in Vercel; added to the build, so redeploy after changing it). **To check on the live site:** one test payment, and that the card fields use DM Sans (a local copy can't show it).
+- **Also still to check on the live site:** a critique and a generation, "Manage billing", "Copy invite link", and the pages on a real phone. The star slider hasn't been checked in Firefox or Safari.
+- **Our own checkout page (merged 2026-12-22, PR #25):** `/app/checkout`, with the Pay Card look. It needs `NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY` (the user set it locally and in Vercel; it's added to the build, so redeploy after changing it). DM Sans in Stripe's fields is confirmed over HTTPS on the live site. **Not tested:** buying Team seats there, and a real phone. It charges in US dollars, while Stripe's hosted page can also offer the buyer's own currency.
 - **For screenshots:** measure smoothness in a separate headless Chrome, since the Playwright window gets throttled in the background.
 - **Launch work, still open (2026-12-20).** PRs #16 (SEO), #17 (error pages, daily limits in the docs, Vercel Web Analytics) and #18 (real homepage screenshots) are merged and live. Web Analytics is switched on in Vercel and its script loads.
   1. Branch `keep-runs-going`: generator runs carry on when the page closes, reloads or loses its connection, and Stop is its own request (see `context/ARCHITECTURE.md`). Tested on a production build with a local stand-in for Gemini, plus one real Gemini run. **Still to check on Vercel:** close the page during a run there and see it finish. The same branch fixes the crash pages (error code now shown, no serif font).
@@ -49,18 +64,18 @@ When old log entries stop being useful, fold them into "Earlier history" instead
 
 1. Done 2026-12-15: the Stripe test webhook, key and secrets are set up on the live site. The webhook "Glisten AI live site" gets the events listed in `context/LIBRARY_DOCS.md`; the account's other two webhooks belong to other projects. **User to-do:** set the business name in Stripe (the portal shows "New Business").
 2. **User to-do (phase 4):** when buying API credits, add `ANTHROPIC_API_KEY` (with a Console spend limit) to `.env.local` and Vercel, and make sure `CRITIC_ALLOWED_EMAILS` is set in Vercel. The private Blob store and `GEMINI_API_KEY` are set up locally (2026-12-13). Hosted critiques on the live site stay off until the Anthropic key exists.
-2. **User to-do, after this branch is deployed:** open `/sign-in` on the live site and check the redesigned page with the GitHub and Google buttons (their keys are only in Vercel, not in `.env.local`, so they were tested here with stand-in keys only).
-3. **Before opening:** the privacy policy (updated 2026-12-21) says Glisten is in limited testing, takes no real payments and may run on Gemini. Update it at launch.
-3. Done 2026-12-15: `RESEND_API_KEY` is in Vercel. **User to-do, before opening:** verify a domain in Resend, so links reach people other than the Resend account's owner.
-4. **GitHub and Google sign-in (2026-12-20):** both apps exist (callbacks for the live site and `localhost:3000`) and their keys are in Vercel. The user signed in with both on the live site and saw their saved work. Google is in testing mode, so only listed test users get in. **At launch:** fill in its Branding page and publish it. (The Neon password that was pasted in chat on 2026-11-17 is dealt with; the user confirmed on 2026-12-15.)
-5. **User to-do (from phase 2):** read the legal pages and sign off the refund numbers.
-6. Phase 8 (launch polish) on a new branch after phase 7 merges. From teams, it needs: handing a team to a new owner, deleting a team (with account deletion), and a verified Resend domain, since invite emails only reach the Resend account's owner until then.
-7. **Before launch (phase 8), from phase 6:**
+3. **User to-do, after this branch is deployed:** open `/sign-in` on the live site and check the redesigned page with the GitHub and Google buttons (their keys are only in Vercel, not in `.env.local`, so they were tested here with stand-in keys only).
+4. **Before opening:** the privacy policy (updated 2026-12-21) says Glisten is in limited testing, takes no real payments and may run on Gemini. Update it at launch.
+5. Done 2026-12-15: `RESEND_API_KEY` is in Vercel. **User to-do, before opening:** verify a domain in Resend, so links reach people other than the Resend account's owner.
+6. **GitHub and Google sign-in (2026-12-20):** both apps exist (callbacks for the live site and `localhost:3000`) and their keys are in Vercel. The user signed in with both on the live site and saw their saved work. Google is in testing mode, so only listed test users get in. **At launch:** fill in its Branding page and publish it. (The Neon password that was pasted in chat on 2026-11-17 is dealt with; the user confirmed on 2026-12-15.)
+7. **User to-do (from phase 2):** read the legal pages and sign off the refund numbers.
+8. Phase 8 (launch polish) on a new branch after phase 7 merges. From teams, it needs: handing a team to a new owner, deleting a team (with account deletion), and a verified Resend domain, since invite emails only reach the Resend account's owner until then.
+9. **Before launch (phase 8), from phase 6:**
    - Check prices against real costs: `usage` records tokens per run. Estimate: 200 credits cost $10–20 in Claude usage against a $12 plan, and tweaks cost the most per credit.
    - Use a separate database for local work. Add sales tax, and account deletion (also cancel the Stripe subscription). Disputes are handled (branch `billing-safety`, 2026-12-20), and the live site's test-mode webhook gets the three `charge.dispute.*` events. The live-mode webhook will need the full list in `context/LIBRARY_DOCS.md`.
    - Refunds are manual in Stripe. Check usage first; after refunding a subscription, cancel it, which ends its credits. A fully refunded top-up loses what's left of it.
    - Done 2026-12-20 (branch `billing-safety`): someone whose plan has ended gets a View Past Invoices button.
-8. **SEO (phase 8, branch `launch-polish`, 2026-12-15):** every public page has its own title, canonical link and sharing preview (`src/lib/metadata.ts`), with a new 1200×630 share image; the homepage and blog posts have JSON-LD. At opening, add `SoftwareApplication` JSON-LD with the real prices. **User to-do, at launch:** add the site to Google Search Console and submit `/sitemap.xml`.
+10. **SEO (phase 8, branch `launch-polish`, 2026-12-15):** every public page has its own title, canonical link and sharing preview (`src/lib/metadata.ts`), with a new 1200×630 share image; the homepage and blog posts have JSON-LD. At opening, add `SoftwareApplication` JSON-LD with the real prices. **User to-do, at launch:** add the site to Google Search Console and submit `/sitemap.xml`.
 
 ## Notes for the next session
 
@@ -68,6 +83,7 @@ When old log entries stop being useful, fold them into "Earlier history" instead
 - **User to-do:** delete the Prismic webhook (it now 404s on `/api/revalidate`) and any Prismic env vars in Vercel. Before launch, also check for a trademark conflict with the "Glisten" name.
 - Every page under `/app` that shows user data must call `requireSession()` itself: layouts don't re-run on client navigation, and `src/proxy.ts` only checks that a cookie exists.
 - Screenshots: scratchpad `shots.cjs` signs in through a real magic link by reading the dev log, so run `next dev -p 3000` (port must match `BETTER_AUTH_URL`) with output to `dev.log`; delete `phase3-*@example.com` test users afterwards.
+- If a local page keeps reloading itself under `next dev`, stop the server, delete `.next/dev` and start it again.
 - Working-tree files use CRLF (`core.autocrlf`). Use whole-file writes or normalize `\r\n` before scripted string replacements.
 
 ## Session log
