@@ -155,14 +155,13 @@ export default function Stack() {
 
   return (
     <section ref={section} className="px-3 md:px-6">
-      <div className="relative isolate mx-auto max-w-[88rem] overflow-hidden rounded-[2rem] px-5 py-14 ring-1 ring-inset ring-blue-100/10 md:rounded-[3rem] md:px-14 md:py-20">
+      <div className="relative isolate mx-auto max-w-[88rem] overflow-hidden rounded-[2rem] bg-[linear-gradient(#040a18,#1b2540)] px-5 py-14 ring-1 ring-inset ring-blue-100/10 md:rounded-[3rem] md:px-14 md:py-20">
         <Image
           src={glow}
           alt=""
           fill
           sizes="(min-width: 1408px) 1408px, 100vw"
           quality={90}
-          placeholder="blur"
           className="-z-10 object-cover"
         />
         <div aria-hidden className="absolute inset-0 -z-10">

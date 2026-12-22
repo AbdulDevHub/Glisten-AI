@@ -796,3 +796,108 @@ html:has(.site-header) {
     --fixed: 1;
   }
 }
+
+/* Dropdowns. Browsers that can't style the open list show their own, in dark. */
+select {
+  color-scheme: dark;
+}
+
+@supports (appearance: base-select) {
+  select,
+  ::picker(select) {
+    appearance: base-select;
+  }
+
+  /* One line fills the field, so the rest of a long choice stays hidden and
+     never runs under the arrow. The open list shows it in full. */
+  select:not([multiple]) {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.75rem;
+    height: 2.75rem;
+    padding-block: 0;
+    overflow: hidden;
+    cursor: pointer;
+    line-height: calc(2.75rem - 2px);
+    overflow-wrap: anywhere;
+    white-space: normal;
+  }
+
+  select::picker-icon {
+    content: "";
+    flex: none;
+    align-self: center;
+    margin-inline-start: auto;
+    width: 0.75rem;
+    height: 0.75rem;
+    background: currentColor;
+    clip-path: polygon(0 32%, 12% 20%, 50% 58%, 88% 20%, 100% 32%, 50% 82%);
+    transition: rotate 200ms;
+  }
+
+  select:open::picker-icon {
+    rotate: 180deg;
+  }
+
+  ::picker(select) {
+    box-sizing: border-box;
+    width: max(anchor-size(width), 11rem);
+    max-height: 20rem;
+    margin-block: 0.5rem;
+    padding: 0.375rem;
+    overflow-y: auto;
+    border: 1px solid rgb(219 234 254 / 0.2);
+    border-radius: 1rem;
+    background: #0d1240;
+    box-shadow: 0 1.5rem 3rem rgb(3 4 15 / 0.7);
+    color: #fff;
+    scrollbar-color: rgb(219 234 254 / 0.35) transparent;
+    scrollbar-width: thin;
+  }
+
+  option {
+    align-items: center;
+    gap: 0.625rem;
+    min-height: 2.75rem;
+    padding: 0.5rem 0.75rem;
+    border-radius: 0.625rem;
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+    white-space: normal;
+  }
+
+  option:hover,
+  option:focus-visible {
+    background: rgb(219 234 254 / 0.14);
+    outline: none;
+  }
+
+  option:checked {
+    color: #ffd057;
+  }
+
+  /* The chosen one gets our star instead of a tick. */
+  option::checkmark {
+    content: "";
+    flex: none;
+    width: 0.875rem;
+    height: 0.875rem;
+    background: #ffd057;
+    clip-path: polygon(
+      50% 0,
+      60% 40%,
+      100% 50%,
+      60% 60%,
+      50% 100%,
+      40% 60%,
+      0 50%,
+      40% 40%
+    );
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    select::picker-icon {
+      transition: none;
+    }
+  }
+}

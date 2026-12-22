@@ -214,7 +214,7 @@ export default function TeamPeople({
                         }),
                       )
                     }
-                    className={clsx(inputClass, "!mt-0 !w-auto text-sm")}
+                    className={clsx(inputClass, "!mt-0 !w-28 text-sm")}
                   >
                     <option value="member">{roleNames.member}</option>
                     <option value="admin">{roleNames.admin}</option>

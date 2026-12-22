@@ -21,11 +21,11 @@ When old log entries stop being useful, fold them into "Earlier history" instead
 
 ## In progress
 
-- **Start here (updated 2026-12-21):** branch `homepage-opus-5-6`, created from `site-redesign`, holds a second design of every public page: starry skies, one per page (see the session log). It isn't committed; the user still has to choose between the two versions.
-- **The version on `site-redesign` (2026-12-21):** every public page is redesigned and committed: home (an orbit of three real app screens), features, use cases, pricing, docs, blog, changelog (mission patches), about (a galaxy; copy rewritten to sound like a SaaS business, with no origin story), contact (an airmail letter), sign in (an observatory), legal (a constellation and an "In Short" box each), 404 (a black hole) and the error page (a broken ring of stars). The rules for each page are in `context/UI_RULES.md`. **Next: the signed-in app**, starting with the critic results, then the dashboard, critic, generator, projects, settings (account, billing, keys, team) and the invite page. Each page gets its own picture idea in the star style, professional and honest copy (no internals or origins), checks at 360/390/768/1024/1440 px and with reduced motion, then a `reviewer-agent` pass; show the user and commit only once they approve. The user wants Stripe's checkout to match the site: its page now has our colours, and a checkout page of our own is the fuller option. Ask about that when the billing pages are redesigned, near the end.
-  - Also done: the star slider on `/pricing`, a new footer and top menu hover (both show on the homepage too, as the user asked) and article headers with the cover beside the title. `/docs` is redesigned: a constellation around the title, picture cards, a new guide layout and three figures (`src/components/articles/`).
-  - Everything is committed on the branch, but nothing is pushed and there is no PR yet. Lint, types, tests and the build pass. Still to check: the star slider in Firefox and Safari.
-  - Checks: `ui-checker-agent` or screenshots at 1440 and 390 px, with and without reduced motion. The Playwright window gets throttled in the background, so measure smoothness in a separate headless Chrome.
+- **Start here (updated 2026-12-21):** the redesign is finished and live. PR #21 brought the public pages (the star version; the orbit homepage was dropped) and PR #22 every signed-in page. The rules for each page are in `context/UI_RULES.md`.
+- **Next is launch work.** Waiting on the user: a verified Resend domain, a Claude key with a spending limit, publishing the Google sign-in app, reading the legal pages and refund numbers, the business name in Stripe, and a trademark check on "Glisten". Then: real runs on Claude and OpenAI keys, retaking the app pictures that say "test run", and on launch day the privacy policy, changelog, "not launched" notices and `SoftwareApplication` JSON-LD.
+- **To check on the live site:** a critique and a generation, "Manage billing", "Copy invite link", and the pages on a real phone. The star slider hasn't been checked in Firefox or Safari.
+- **Optional, the user's idea (2026-12-21):** a checkout page of our own with the Pay Card look, a live card preview that fills in as you type and flips for the security code. It's in Archive Mountain, `Designs/Pay Card Component` (live: https://archive-mountain.netlify.app/projects/pay-card/). Card fields must stay Stripe's own (Elements), so the preview can only react to what Stripe reports (brand, focus, complete), never show the real number. Stripe's hosted page already has our colours.
+- **For screenshots:** measure smoothness in a separate headless Chrome, since the Playwright window gets throttled in the background.
 - **Launch work, still open (2026-12-20).** PRs #16 (SEO), #17 (error pages, daily limits in the docs, Vercel Web Analytics) and #18 (real homepage screenshots) are merged and live. Web Analytics is switched on in Vercel and its script loads.
   1. Branch `keep-runs-going`: generator runs carry on when the page closes, reloads or loses its connection, and Stop is its own request (see `context/ARCHITECTURE.md`). Tested on a production build with a local stand-in for Gemini, plus one real Gemini run. **Still to check on Vercel:** close the page during a run there and see it finish. The same branch fixes the crash pages (error code now shown, no serif font).
   2. Homepage pictures (PR #18): the hero, bento and showcase pictures are now real app screenshots of a made-up coffee shop, "Ember & Oak", with a separate hero picture for phones (`mobileImage`). They were made in Gemini test mode, so the hero shows "Reviewed by Gemini Flash (test run)": retake it once a Claude key exists.
@@ -71,6 +71,11 @@ When old log entries stop being useful, fold them into "Earlier history" instead
 - Working-tree files use CRLF (`core.autocrlf`). Use whole-file writes or normalize `\r\n` before scripted string replacements.
 
 ## Session log
+
+### 2026-12-21 (Dropdowns, branch `dropdown-polish`)
+
+- PR #22 merged; the live public pages load at 1440 and 390 px without errors.
+- Dropdowns got the site's look instead of the browser's grey list. Works With Your Stack no longer shows a hard line while its background loads (its blur placeholder is gone).
 
 ### 2026-12-21 (Critic, branch `dashboard-redesign`)
 
