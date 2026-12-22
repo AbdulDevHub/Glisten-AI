@@ -64,7 +64,6 @@ Teams (phase 7, `src/lib/workspaces.ts`, `src/lib/teams.ts`): Better Auth's `org
 
 - Never commit secrets; `.env*.local` is gitignored, so document new vars in `.env.example`.
 - Stripe stays in test mode until the user explicitly says to go live.
-- `Prismic-Course-Images/` holds original course assets: reuse them, don't delete them.
 
 ## Where to look for more
 
