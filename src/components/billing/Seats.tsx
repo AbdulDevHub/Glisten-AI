@@ -4,7 +4,11 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 
 import BillingButton from "@/components/billing/BillingButton";
-import { buttonClass, inputClass } from "@/components/critic/styles";
+import {
+  buttonClass,
+  inputClass,
+  quietButtonClass,
+} from "@/components/critic/styles";
 import { priceLabel, seatLabel, TEAM, toSeats } from "@/lib/billing/costs";
 import type { SeatPreview } from "@/lib/billing/seats";
 import { sendJson } from "@/lib/send-json";
@@ -23,7 +27,7 @@ function SeatInput({
 }) {
   return (
     <label className="block w-28">
-      <span className="text-sm text-slate-300">Seats</span>
+      <span className="font-medium">Seats</span>
       <input
         type="number"
         inputMode="numeric"
@@ -49,9 +53,9 @@ export function ChooseSeats({
   const [value, setValue] = useState(String(Math.max(used, 2)));
   const seats = toSeats(value);
   return (
-    <div className="mt-4">
+    <div className="mt-6">
       <SeatInput value={value} onChange={setValue} />
-      <p className="mb-4 mt-2 text-sm text-slate-400">
+      <p className="mb-5 mt-3 text-pretty text-slate-300">
         {!seats
           ? `Choose from 1 to ${TEAM.maxSeats} seats.`
           : seats < used
@@ -59,7 +63,7 @@ export function ChooseSeats({
             : `${monthly(seats)} per month, with ${seats * TEAM.monthlyCredits} credits.`}
       </p>
       {seats && (
-        <BillingButton teamId={teamId} purchase="plan" seats={seats}>
+        <BillingButton teamId={teamId} purchase="plan" seats={seats} primary>
           Subscribe with {seatLabel(seats)}
         </BillingButton>
       )}
@@ -126,7 +130,7 @@ export function ChangeSeats({
   }
 
   return (
-    <div className="mt-4">
+    <div className="mt-6">
       <div className="flex flex-wrap items-end gap-3">
         <SeatInput
           value={value}
@@ -169,7 +173,7 @@ export function ChangeSeats({
                 setPreview(null);
                 setValue(String(current));
               }}
-              className="min-h-11 text-sm text-blue-200 underline outline-none ring-yellow-300 hover:text-yellow-300 focus-visible:ring-2 disabled:opacity-60"
+              className={quietButtonClass}
             >
               Cancel
             </button>

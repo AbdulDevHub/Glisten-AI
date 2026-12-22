@@ -1,11 +1,20 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import clsx from "clsx";
+import { PiMagicWand, PiMagnifyingGlass } from "react-icons/pi";
 
 import BillingButton from "@/components/billing/BillingButton";
+import SkyPanel from "@/components/app/SkyPanel";
 import PurchaseStatus from "@/components/billing/PurchaseStatus";
 import { ChangeSeats, ChooseSeats } from "@/components/billing/Seats";
-import { cardClass } from "@/components/critic/styles";
+import CreditStars, { creditsPerStar } from "@/components/billing/CreditStars";
+import {
+  cardClass,
+  panelClass,
+  sectionTitleClass,
+} from "@/components/critic/styles";
+import { starPath } from "@/components/pricing/geometry";
+import { textLinkClass } from "@/components/textLink";
 import Notice from "@/components/Notice";
 import { settings, team as teamCopy } from "@/content/app";
 import { canBuy as isBuyer } from "@/lib/ai/access";
@@ -56,56 +65,74 @@ export default async function BillingPage({
     listUsage(account),
     session ? purchaseArrived(account, session) : false,
   ]);
+  const perStar = creditsPerStar(balance.total);
 
   return (
     <>
       {session && <PurchaseStatus arrived={arrived} />}
       {isOwner && !stripeIsLive() && (
-        <p className="mb-6 rounded-lg border border-yellow-200/30 bg-yellow-100/5 px-4 py-3 text-sm text-yellow-100">
+        <p className="mb-4 rounded-2xl border border-yellow-200/30 bg-yellow-100/5 px-4 py-3 text-sm text-yellow-100">
           {settings.testMode}
         </p>
       )}
 
-      <div className={clsx(cardClass, "p-5")}>
-        <h2 className="text-xl font-medium">Plan</h2>
-        {teamId ? (
-          <TeamPlan
-            teamId={teamId}
-            plan={plan}
-            isOwner={isOwner}
-            canBuy={canBuy}
-          />
-        ) : (
-          <ProPlan plan={plan} canBuy={canBuy} />
-        )}
-        {pastPlan && (
-          <div className="mt-6 border-t border-slate-100/10 pt-5">
-            <p className="mb-3 text-sm text-slate-400">
-              Your last plan has ended. Its invoices are still on Stripe.
-            </p>
-            <BillingButton teamId={teamId}>View past invoices</BillingButton>
-          </div>
-        )}
-      </div>
+      <div className="grid gap-4 lg:grid-cols-2">
+        <div className={panelClass}>
+          <h2 className={sectionTitleClass}>Plan</h2>
+          {teamId ? (
+            <TeamPlan
+              teamId={teamId}
+              plan={plan}
+              isOwner={isOwner}
+              canBuy={canBuy}
+            />
+          ) : (
+            <ProPlan plan={plan} canBuy={canBuy} />
+          )}
+          {pastPlan && (
+            <div className="mt-8 border-t border-slate-100/10 pt-6">
+              <p className="mb-3 text-slate-300">
+                Your last plan has ended. Its invoices are still on Stripe.
+              </p>
+              <BillingButton teamId={teamId}>View past invoices</BillingButton>
+            </div>
+          )}
+        </div>
 
-      <div className={clsx(cardClass, "mt-6 p-5")}>
-        <h2 className="text-xl font-medium">
-          {teamId ? "Shared Credits" : "Credits"}
-        </h2>
-        <p className="mt-2 text-4xl font-medium tabular-nums text-white">
-          {balance.total}
-        </p>
-        <p className="mt-1 text-sm text-slate-400">
-          {balance.monthly} monthly, {balance.topUp} from top-ups. Monthly
-          credits are used first.
-        </p>
-        {plan && canBuy && (
-          <div className="mt-4">
-            <BillingButton teamId={teamId} purchase="topup">
-              Buy {TOP_UP.credits} credits for {priceLabel(TOP_UP)}
-            </BillingButton>
+        <SkyPanel className="flex flex-col p-6 md:p-8">
+          <h2 className={sectionTitleClass}>
+            {teamId ? "Shared Credits" : "Credits"}
+          </h2>
+          <div className="mt-4 flex items-center justify-between gap-4">
+            <p className="text-7xl font-medium tabular-nums leading-none tracking-[-0.05em]">
+              {balance.total}
+            </p>
+            <CreditStars
+              monthly={balance.monthly}
+              topUp={balance.topUp}
+              className="w-1/2 max-w-52"
+            />
           </div>
-        )}
+          <ul className="mt-4 flex flex-wrap gap-x-5 gap-y-1 text-blue-50">
+            <CreditKind className="fill-[#ffd057]">
+              {balance.monthly} monthly
+            </CreditKind>
+            <CreditKind className="fill-blue-100">
+              {balance.topUp} from top-ups
+            </CreditKind>
+          </ul>
+          <p className="mt-2 text-pretty text-sm text-blue-100/80">
+            Monthly credits are used first.
+            {perStar > 1 && ` Each star is up to ${perStar} credits.`}
+          </p>
+          {plan && canBuy && (
+            <div className="mt-auto pt-6">
+              <BillingButton teamId={teamId} purchase="topup" primary>
+                Buy {TOP_UP.credits} credits for {priceLabel(TOP_UP)}
+              </BillingButton>
+            </div>
+          )}
+        </SkyPanel>
       </div>
 
       <UsageList usage={usage} workspace={workspace} />
@@ -117,25 +144,22 @@ function ProPlan({ plan, canBuy }: { plan: Plan; canBuy: boolean }) {
   if (!plan) {
     return (
       <>
-        <p className="mt-2 text-slate-300">
+        <p className="mt-4 text-pretty text-slate-300">
           You&apos;re not subscribed. Pro is {priceLabel(PRO)} per month and
           includes {PRO.monthlyCredits} credits every month. Or{" "}
-          <Link
-            href="/app/settings/keys"
-            className="text-blue-200 underline hover:text-yellow-300"
-          >
+          <Link href="/app/settings/keys" className={textLinkClass}>
             use your own API key
           </Link>{" "}
           for free.
         </p>
         {canBuy ? (
-          <div className="mt-4">
-            <BillingButton teamId={null} purchase="plan">
+          <div className="mt-6">
+            <BillingButton teamId={null} purchase="plan" primary>
               Subscribe to Pro
             </BillingButton>
           </div>
         ) : (
-          <p className="mt-3 text-sm text-slate-400">
+          <p className="mt-4 text-pretty text-slate-300">
             Plans aren&apos;t on sale yet, so you can&apos;t subscribe for now.
           </p>
         )}
@@ -144,9 +168,9 @@ function ProPlan({ plan, canBuy }: { plan: Plan; canBuy: boolean }) {
   }
   return (
     <>
-      <p className="mt-2 text-white">Pro, {priceLabel(PRO)} per month</p>
+      <PlanPrice name="Pro">{priceLabel(PRO)} per month</PlanPrice>
       <PlanDate plan={plan} name="Pro" />
-      <div className="mt-4">
+      <div className="mt-6">
         <BillingButton teamId={null}>Manage billing</BillingButton>
       </div>
     </>
@@ -169,7 +193,7 @@ async function TeamPlan({
   if (!plan) {
     return (
       <>
-        <p className="mt-2 text-slate-300">{teamCopy.readOnly}</p>
+        <p className="mt-4 text-pretty text-slate-300">{teamCopy.readOnly}</p>
         {canBuy ? (
           <>
             <p className="mt-3 text-slate-300">
@@ -179,7 +203,7 @@ async function TeamPlan({
             <ChooseSeats teamId={teamId} used={used} />
           </>
         ) : (
-          <p className="mt-3 text-sm text-slate-400">
+          <p className="mt-4 text-pretty text-slate-300">
             {isOwner
               ? "Plans aren't on sale yet, so this team can't subscribe for now."
               : "Only the team's owner can subscribe."}
@@ -190,10 +214,10 @@ async function TeamPlan({
   }
   return (
     <>
-      <p className="mt-2 text-white">
-        Team, {seatLabel(plan.seats)} at {priceLabel(TEAM)} per month each
-      </p>
-      <p className="mt-1 text-sm text-slate-400">
+      <PlanPrice name="Team">
+        {seatLabel(plan.seats)} at {priceLabel(TEAM)} per month each
+      </PlanPrice>
+      <p className="mt-1 text-pretty text-slate-300">
         {used} in use{invites > 0 && `, ${invites} of them by open invites`}.
       </p>
       <PlanDate plan={plan} name="the team's plan" />
@@ -213,7 +237,7 @@ async function TeamPlan({
           </div>
         </>
       ) : (
-        <p className="mt-3 text-sm text-slate-400">
+        <p className="mt-4 text-pretty text-slate-300">
           Only the team&apos;s owner can change seats and billing.
         </p>
       )}
@@ -221,9 +245,43 @@ async function TeamPlan({
   );
 }
 
+function CreditKind({
+  className,
+  children,
+}: {
+  className: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <li className="flex items-center gap-2">
+      <svg aria-hidden viewBox="-8 -8 16 16" className="size-4">
+        <path d={starPath(8)} className={className} />
+      </svg>
+      {children}
+    </li>
+  );
+}
+
+function PlanPrice({
+  name,
+  children,
+}: {
+  name: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <>
+      <p className="mt-4 text-6xl font-medium leading-none tracking-[-0.04em]">
+        {name}
+      </p>
+      <p className="mt-4 text-lg text-white">{children}</p>
+    </>
+  );
+}
+
 function PlanDate({ plan, name }: { plan: NonNullable<Plan>; name: string }) {
   return (
-    <p className="mt-1 text-sm text-slate-400">
+    <p className="mt-1 text-pretty text-slate-300">
       {plan.status === "past_due"
         ? `The last payment failed. The card needs updating to keep ${name}.`
         : `${plan.cancelAtPeriodEnd ? "Ends" : "Renews"} on ${date(plan.periodEnd)}.`}
@@ -240,26 +298,35 @@ function UsageList({
 }) {
   return (
     <>
-      <h2 className="mt-10 text-xl font-medium">Recent Usage</h2>
+      <h2 className={clsx(sectionTitleClass, "mt-14")}>Recent Usage</h2>
       {usage.length === 0 ? (
-        <p className="mt-2 text-sm text-slate-400">No runs yet.</p>
+        <p className={clsx(cardClass, "mt-5 p-5 text-slate-300")}>
+          No runs yet.
+        </p>
       ) : (
         <ul
-          className={clsx(cardClass, "mt-4 divide-y divide-slate-100/10 px-5")}
+          className={clsx(cardClass, "mt-5 divide-y divide-slate-100/10 px-5")}
         >
           {usage.map((run) => (
-            <li
-              key={run.id}
-              className="flex items-baseline justify-between gap-4 py-3"
-            >
-              <div className="min-w-0">
+            <li key={run.id} className="flex items-center gap-4 py-3">
+              <span
+                aria-hidden
+                className="grid size-10 shrink-0 place-items-center rounded-full bg-[#161d5c] text-lg text-blue-100"
+              >
+                {run.action === "critique" ? (
+                  <PiMagnifyingGlass />
+                ) : (
+                  <PiMagicWand />
+                )}
+              </span>
+              <div className="min-w-0 flex-1">
                 <p className="text-white">{actions[run.action]}</p>
                 <p className="break-words text-sm text-slate-400">
                   {date(run.createdAt)} · {modelName(run.model)}
                   {teamId && ` · ${personName(run.user)}`}
                 </p>
               </div>
-              <p className="shrink-0 text-sm tabular-nums text-slate-300">
+              <p className="shrink-0 tabular-nums text-slate-200">
                 {run.source !== "credits"
                   ? run.userId === userId
                     ? "Your key"

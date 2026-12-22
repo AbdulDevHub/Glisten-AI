@@ -17,6 +17,16 @@ export const appTitleClass =
 
 export const cardClass = "rounded-xl border border-blue-100/15 bg-slate-950/60";
 
+/** A roomier card, for a whole section of a page. */
+export const panelClass =
+  "rounded-[2rem] border border-blue-100/15 bg-slate-950/60 p-6 md:p-8";
+
+export const sectionTitleClass = "text-2xl font-medium tracking-[-0.02em]";
+
+/** A small action that shouldn't compete with the buttons around it. */
+export const quietButtonClass =
+  "min-h-11 rounded font-medium text-blue-200 outline-none ring-yellow-300 transition-colors hover:text-yellow-300 focus-visible:ring-2 disabled:opacity-60";
+
 export const severityStyles: Record<
   Severity,
   { label: string; pin: string; badge: string }
