@@ -39,6 +39,8 @@ Add a section when a new non-trivial SDK is adopted.
 ## Stripe (`stripe`)
 - The SDK pins the API version. A subscription's period end is on its items, and an invoice's subscription is at `parent.subscription_details.subscription`.
 - Prices are found by lookup key, and the portal settings by `metadata.app = "glisten"`. Webhook events needed: `checkout.session.completed`, `checkout.session.async_payment_succeeded`, `invoice.paid`, `customer.subscription.created`, `.updated`, `.deleted`, `charge.refunded`, `charge.dispute.created`, `charge.dispute.funds_withdrawn`, `charge.dispute.closed`. Stripe's test cards `pm_card_createDispute` and `pm_card_createDisputeInquiry` make disputes; sending `winning_evidence` as the evidence wins one.
+- Our checkout page: `stripe.elements()` for the card fields, `createPaymentMethod`, then `initCheckoutElementsSdk` → `loadActions` → `confirm({ paymentMethod, redirect: "if_required" })`. `confirm` throws unless the page has read `total.total.amount` from the session. The API no longer takes `payment_method_types`; use `allowed_payment_method_types`. Custom fonts for the fields must come over HTTPS with a CORS header, so a local copy shows a system font there.
+- Test cards: `4242…` works, `4000 0000 0000 0002` is declined, `4000 0027 6000 3184` asks for approval. Playing `events.list` through `handleStripeEvent` stands in for the webhook on a local copy.
 - Test mode only until the user says otherwise. Verify webhook signatures on the raw body. Credits are granted from `invoice.paid`, never from the redirect after checkout.
 
 ## Better Auth + Drizzle (planned)

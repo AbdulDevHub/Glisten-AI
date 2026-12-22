@@ -15,6 +15,13 @@ const botCheckFrames = [
     : [],
 );
 
+/** The card fields on our checkout page, and the bank's approval step. */
+const stripeFrames = [
+  "https://js.stripe.com",
+  "https://*.js.stripe.com",
+  "https://hooks.stripe.com",
+];
+
 const nextConfig: NextConfig = {
   images: {
     // Next 16 only allows quality 75 by default; the design uses 90 and 100.
@@ -26,22 +33,25 @@ const nextConfig: NextConfig = {
     "/api/critic": ["./node_modules/@sparticuz/chromium/bin/**"],
   },
   async headers() {
-    // The only frames are the generator's srcdoc previews. Blocking every other
-    // frame URL stops generated code from navigating its preview to another
-    // site. Vercel's bot check and preview toolbar need their own frames.
-    const frames =
-      [
-        ...botCheckFrames,
-        ...(process.env.VERCEL_ENV === "preview"
-          ? ["https://vercel.live"]
-          : []),
-      ].join(" ") || "'none'";
+    // Besides these, the only frames are the generator's srcdoc previews.
+    // Blocking every other frame URL stops generated code from navigating its
+    // preview to another site. Vercel's preview toolbar needs a frame too.
+    const frames = [
+      ...stripeFrames,
+      ...botCheckFrames,
+      ...(process.env.VERCEL_ENV === "preview" ? ["https://vercel.live"] : []),
+    ].join(" ");
     return [
       {
         source: "/:path*",
         headers: [
           { key: "Content-Security-Policy", value: `frame-src ${frames}` },
         ],
+      },
+      {
+        // Stripe's card fields load our font from inside their own frames.
+        source: "/fonts/:path*",
+        headers: [{ key: "Access-Control-Allow-Origin", value: "*" }],
       },
     ];
   },

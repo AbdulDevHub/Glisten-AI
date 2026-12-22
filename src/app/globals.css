@@ -252,6 +252,24 @@ html:has(.site-header) {
   }
 }
 
+/* The card on the checkout page: digits that are still being typed, and
+   things that turn up on it. */
+@media (prefers-reduced-motion: no-preference) {
+  .digit-star {
+    animation: digit-star 0.9s ease-in-out infinite alternate;
+  }
+
+  .star-pop {
+    animation: star-in 0.4s cubic-bezier(0.23, 1, 0.32, 1);
+  }
+}
+
+@keyframes digit-star {
+  to {
+    opacity: 0.95;
+  }
+}
+
 /* The star on the sign-in page, while somebody is being signed in. */
 .searching-star {
   transform: scale(0.45);

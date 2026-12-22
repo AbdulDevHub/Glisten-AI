@@ -121,7 +121,7 @@ export async function handOverCustomer(teamId: string, email: string) {
   const stripe = getStripe();
   const [subscriptions, checkouts, cards] = await Promise.all([
     stripe.subscriptions.list({ customer, expand: ["data.latest_invoice"] }),
-    stripe.checkout.sessions.list({ customer, status: "open" }),
+    stripe.checkout.sessions.list({ customer, status: "open", limit: 100 }),
     stripe.paymentMethods.list({ customer, limit: 100 }),
   ]);
   for (const { id } of checkouts.data) {
@@ -178,14 +178,18 @@ const CHECKOUT_LOOK = {
   font_family: "be_vietnam_pro",
 } as const;
 
-/** Starts a Stripe Checkout and returns the page to send the buyer to. */
+/**
+ * Starts a Stripe Checkout. By default our own checkout page takes the payment
+ * with the `clientSecret`; `hosted` returns the `url` of Stripe's page instead.
+ */
 export async function createCheckout(
   workspace: Workspace,
   {
     purchase,
     seats,
     email,
-  }: { purchase: Purchase; seats: number; email: string },
+    hosted,
+  }: { purchase: Purchase; seats: number; email: string; hosted: boolean },
   origin: string,
 ) {
   const stripe = getStripe();
@@ -198,6 +202,7 @@ export async function createCheckout(
 
   const plan = workspace.teamId ? TEAM : PRO;
   const billing = `${origin}/app/settings/billing`;
+  const doneUrl = `${billing}?session={CHECKOUT_SESSION_ID}`;
   const metadata = { ...account, purchase };
   const session = await stripe.checkout.sessions.create({
     customer,
@@ -211,12 +216,42 @@ export async function createCheckout(
     ...(purchase === "plan"
       ? { mode: "subscription", subscription_data: { metadata } }
       : { mode: "payment", payment_intent_data: { metadata } }),
-    branding_settings: CHECKOUT_LOOK,
-    success_url: `${billing}?session={CHECKOUT_SESSION_ID}`,
-    cancel_url: billing,
+    ...(hosted
+      ? {
+          branding_settings: CHECKOUT_LOOK,
+          success_url: doneUrl,
+          cancel_url: billing,
+        }
+      : {
+          ui_mode: "elements",
+          allowed_payment_method_types: ["card"],
+          return_url: doneUrl,
+        }),
   });
-  if (!session.url) throw new Error("Stripe returned no checkout page.");
-  return session.url;
+  const { url, client_secret: clientSecret } = session;
+  if (hosted ? !url : !clientSecret) {
+    throw new Error("Stripe returned no checkout.");
+  }
+  return hosted ? { url } : { clientSecret };
+}
+
+/**
+ * How one of an account's checkouts stands: "open" (not paid), "complete" or
+ * "expired". For when the browser can't tell if its payment went through.
+ */
+export async function checkoutStatus(account: Account, sessionId: string) {
+  const [customer, session] = await Promise.all([
+    findCustomer(account),
+    getStripe().checkout.sessions.retrieve(sessionId),
+  ]);
+  const payer =
+    typeof session.customer === "string"
+      ? session.customer
+      : session.customer?.id;
+  if (!customer || payer !== customer) {
+    throw new InputError("That checkout doesn't exist.", 404);
+  }
+  return session.status;
 }
 
 /** Asks Stripe, not our copy, so a second subscription can't slip through. */
@@ -224,7 +259,7 @@ async function assertNoSubscription(customer: string) {
   const stripe = getStripe();
   const [subscriptions, open] = await Promise.all([
     stripe.subscriptions.list({ customer }),
-    stripe.checkout.sessions.list({ customer, status: "open" }),
+    stripe.checkout.sessions.list({ customer, status: "open", limit: 100 }),
   ]);
   const current = subscriptions.data.some(
     ({ status }) => status !== "incomplete" && status !== "incomplete_expired",
