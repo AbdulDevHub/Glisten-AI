@@ -58,7 +58,7 @@ export default function CritiqueList({
               <p className="mt-1 flex gap-1 text-sm text-slate-400">
                 <span className="truncate">
                   {item.source === "url" && item.sourceUrl
-                    ? item.sourceUrl
+                    ? item.sourceUrl.replace(/^https?:\/\//, "")
                     : "Screenshot"}
                 </span>
                 <span className="shrink-0">
@@ -91,12 +91,28 @@ function Score({
   if (status === "done" && score !== null) {
     return (
       <span
+        role="img"
+        aria-label={`Score ${score} out of 100`}
         className={clsx(
-          "grid size-12 shrink-0 place-items-center rounded-full border border-slate-100/15 text-lg font-medium tabular-nums",
+          "relative grid size-12 shrink-0 place-items-center text-lg font-medium tabular-nums",
           scoreTone(score),
         )}
-        aria-label={`Score ${score} out of 100`}
       >
+        <svg
+          aria-hidden
+          viewBox="0 0 48 48"
+          className="absolute inset-0 -rotate-90 fill-none stroke-current"
+        >
+          <circle cx="24" cy="24" r="22" strokeWidth="3" opacity="0.18" />
+          <circle
+            cx="24"
+            cy="24"
+            r="22"
+            strokeWidth="3"
+            pathLength={100}
+            strokeDasharray={`${score} 100`}
+          />
+        </svg>
         {score}
       </span>
     );

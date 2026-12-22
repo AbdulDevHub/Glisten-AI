@@ -538,6 +538,23 @@ html:has(.site-header) {
   --fixed: 1;
 }
 
+/* The line between a project's scores on the dashboard, drawn once its stars
+   have moved into place. */
+@media (prefers-reduced-motion: no-preference) {
+  .score-line {
+    animation: score-line 0.7s 0.45s cubic-bezier(0.23, 1, 0.32, 1) both;
+  }
+}
+
+@keyframes score-line {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+  to {
+    clip-path: inset(0);
+  }
+}
+
 /* The star over the closing section climbs as you scroll. */
 @media (prefers-reduced-motion: no-preference) {
   @supports (animation-timeline: view()) {
