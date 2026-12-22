@@ -82,7 +82,7 @@ export const useCases: UseCase[] = [
     runs: ["critique", "generate", "critique"],
     plan: {
       id: "byok",
-      text: "If you already have a Claude or OpenAI API key, BYOK is free and you pay your provider directly. Without one, Pro includes hosted credits every month.",
+      text: "If you already have a Claude, OpenAI or Gemini API key, BYOK is free and you pay your provider directly. Without one, Pro includes hosted credits every month.",
     },
   },
   {

@@ -9,8 +9,9 @@ export default function AddKeyNotice() {
     <div className={clsx(cardClass, "p-6")}>
       <h2 className="text-2xl font-medium">Add Your API Key</h2>
       <p className="mt-2 text-slate-300">
-        Glisten is free with your own Claude or OpenAI key. Your provider bills
-        you for each run, and the key is encrypted and used only for your runs.
+        Glisten is free with your own Claude, OpenAI or Gemini key. Your
+        provider bills you for each run, and the key is encrypted and used only
+        for your runs.
       </p>
       <Link
         href="/app/settings/keys"

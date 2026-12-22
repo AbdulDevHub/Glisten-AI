@@ -1,12 +1,12 @@
-import type { KeyProvider } from "@/lib/ai/runner";
+import { isKeyProvider } from "@/lib/ai/providers";
 import { settingsRoute, workspaceFrom } from "@/lib/api";
 import { checkKey } from "@/lib/keys/check";
 import { deleteKey, listKeys, saveKey, setRunWith } from "@/lib/keys/store";
 import { InputError } from "@/lib/errors";
 
-function toProvider(value: unknown): KeyProvider {
-  if (value === "anthropic" || value === "openai") return value;
-  throw new InputError("Choose Claude or OpenAI.");
+function toProvider(value: unknown) {
+  if (isKeyProvider(value)) return value;
+  throw new InputError("Choose Claude, OpenAI or Gemini.");
 }
 
 /** Checks a key with its provider, then saves it encrypted. */

@@ -15,7 +15,7 @@ import { PRO, priceLabel } from "@/lib/billing/costs";
 export const metadata = pageMetadata({
   title: "Pricing",
   description:
-    "Free with your own Claude or OpenAI key, or $12/month for 200 hosted credits. Team plans from $29 per seat.",
+    "Free with your own Claude, OpenAI or Gemini key, or $12/month for 200 hosted credits. Team plans from $29 per seat.",
   path: "/pricing",
 });
 

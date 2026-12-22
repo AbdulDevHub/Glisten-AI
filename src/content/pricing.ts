@@ -24,7 +24,7 @@ export const plans: Plan[] = [
     price: "$0",
     period: "forever",
     summary:
-      "Use your own Claude or OpenAI API key. You pay your provider directly.",
+      "Use your own Claude, OpenAI or Gemini API key. You pay your provider directly.",
     features: [
       "Critic and generator, every feature",
       "Your key is encrypted at rest and never logged",
@@ -105,7 +105,7 @@ export const creditRules = [
   },
   {
     title: "On Your Own Key",
-    text: "Runs on your own Claude or OpenAI key never use credits.",
+    text: "Runs on your own Claude, OpenAI or Gemini key never use credits.",
   },
 ];
 
@@ -115,7 +115,7 @@ export const pricingFaqs: Faq[] = [
   {
     question: "Is there a free plan?",
     answer:
-      "BYOK is free: bring your own Claude or OpenAI key and you only pay your provider. There is no free hosted usage, because every hosted run costs us real money on the AI provider's side.",
+      "BYOK is free: bring your own Claude, OpenAI or Gemini key and you only pay your provider. There is no free hosted usage, because every hosted run costs us real money on the AI provider's side.",
   },
   {
     question: "What is a credit?",

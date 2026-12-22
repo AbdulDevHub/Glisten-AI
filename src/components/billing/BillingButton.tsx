@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 
-import { buttonClass, primaryButtonClass } from "@/components/critic/styles";
+import { buttonClass } from "@/components/critic/styles";
 import { sendJson } from "@/lib/send-json";
 
 /** Opens a page Stripe hosts: a checkout, or the billing portal. */
@@ -10,7 +10,6 @@ export default function BillingButton({
   teamId,
   purchase,
   seats,
-  primary = false,
   children,
 }: {
   /** The team that pays; null for the person's own plan. */
@@ -19,8 +18,6 @@ export default function BillingButton({
   purchase?: "plan" | "topup";
   /** For a team's plan. */
   seats?: number;
-  /** The one main action on the page. */
-  primary?: boolean;
   children: React.ReactNode;
 }) {
   const [busy, setBusy] = useState(false);
@@ -33,7 +30,7 @@ export default function BillingButton({
       const { url } = await sendJson<{ url: string }>(
         purchase ? "/api/billing/checkout" : "/api/billing/portal",
         "POST",
-        { teamId, purchase, seats },
+        { teamId, purchase, seats, hosted: true },
       );
       window.location.assign(url);
     } catch (err) {
@@ -48,7 +45,7 @@ export default function BillingButton({
         type="button"
         disabled={busy}
         onClick={() => void open()}
-        className={primary ? primaryButtonClass : buttonClass}
+        className={buttonClass}
       >
         {busy ? "Opening Stripe…" : children}
       </button>

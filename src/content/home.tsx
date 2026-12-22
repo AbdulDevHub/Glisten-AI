@@ -118,17 +118,27 @@ export const screens: {
 
 /** A tool Glisten really works with: an AI provider, or what its code is for. */
 export type StackTool = {
-  id: "claude" | "openai" | "react" | "tailwind" | "nextjs" | "vercel";
+  id:
+    | "claude"
+    | "openai"
+    | "gemini"
+    | "react"
+    | "typescript"
+    | "tailwind"
+    | "nextjs"
+    | "vercel";
   name: string;
 };
 
 export const stack: { heading: string; body: string; tools: StackTool[] } = {
   heading: "Works With Your Stack",
-  body: "Bring your own Claude or OpenAI key, and get code that drops straight into React, Tailwind and Next.js projects, ready to deploy on Vercel or anywhere else.",
+  body: "Bring your own Claude, OpenAI or Gemini key, and get code that drops straight into React, Tailwind and Next.js projects, ready to deploy on Vercel or anywhere else.",
   tools: [
     { id: "claude", name: "Claude" },
     { id: "openai", name: "OpenAI" },
+    { id: "gemini", name: "Gemini" },
     { id: "react", name: "React" },
+    { id: "typescript", name: "TypeScript" },
     { id: "tailwind", name: "Tailwind CSS" },
     { id: "nextjs", name: "Next.js" },
     { id: "vercel", name: "Vercel" },

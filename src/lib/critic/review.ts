@@ -50,8 +50,13 @@ export async function reviewImages(
     : "Review this design.";
 
   if (runner.provider === "gemini") {
-    const output = await reviewWithGemini(SYSTEM_PROMPT, labelled, instruction);
-    return { output: clean(output, images.length), model };
+    const { output, tokens } = await reviewWithGemini(
+      runner,
+      SYSTEM_PROMPT,
+      labelled,
+      instruction,
+    );
+    return { output: clean(output, images.length), model, tokens };
   }
   if (runner.provider === "openai") {
     const { output, tokens } = await reviewWithOpenAi(runner, SYSTEM_PROMPT, [

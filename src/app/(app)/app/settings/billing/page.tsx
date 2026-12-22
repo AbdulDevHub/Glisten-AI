@@ -7,6 +7,7 @@ import BillingButton from "@/components/billing/BillingButton";
 import SkyPanel from "@/components/app/SkyPanel";
 import PurchaseStatus from "@/components/billing/PurchaseStatus";
 import { ChangeSeats, ChooseSeats } from "@/components/billing/Seats";
+import CheckoutLink from "@/components/checkout/CheckoutLink";
 import CreditStars, { creditsPerStar } from "@/components/billing/CreditStars";
 import {
   cardClass,
@@ -127,9 +128,9 @@ export default async function BillingPage({
           </p>
           {plan && canBuy && (
             <div className="mt-auto pt-6">
-              <BillingButton teamId={teamId} purchase="topup" primary>
+              <CheckoutLink teamId={teamId} purchase="topup">
                 Buy {TOP_UP.credits} credits for {priceLabel(TOP_UP)}
-              </BillingButton>
+              </CheckoutLink>
             </div>
           )}
         </SkyPanel>
@@ -154,9 +155,9 @@ function ProPlan({ plan, canBuy }: { plan: Plan; canBuy: boolean }) {
         </p>
         {canBuy ? (
           <div className="mt-6">
-            <BillingButton teamId={null} purchase="plan" primary>
+            <CheckoutLink teamId={null} purchase="plan">
               Subscribe to Pro
-            </BillingButton>
+            </CheckoutLink>
           </div>
         ) : (
           <p className="mt-4 text-pretty text-slate-300">

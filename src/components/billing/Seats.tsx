@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 
-import BillingButton from "@/components/billing/BillingButton";
+import CheckoutLink from "@/components/checkout/CheckoutLink";
 import {
   buttonClass,
   inputClass,
@@ -63,9 +63,9 @@ export function ChooseSeats({
             : `${monthly(seats)} per month, with ${seats * TEAM.monthlyCredits} credits.`}
       </p>
       {seats && (
-        <BillingButton teamId={teamId} purchase="plan" seats={seats} primary>
+        <CheckoutLink teamId={teamId} purchase="plan" seats={seats}>
           Subscribe with {seatLabel(seats)}
-        </BillingButton>
+        </CheckoutLink>
       )}
     </div>
   );

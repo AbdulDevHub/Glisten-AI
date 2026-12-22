@@ -68,6 +68,8 @@ export const auth = betterAuth({
   secret: process.env.BETTER_AUTH_SECRET,
   database: drizzleAdapter(db, { provider: "pg", schema }),
   socialProviders,
+  // For failures so early that Better Auth can't read our own error address.
+  onAPIError: { errorURL: "/sign-in" },
   // On in production only. Kept in the database, so every server sees it.
   rateLimit: {
     storage: "database",

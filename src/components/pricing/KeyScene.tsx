@@ -3,12 +3,13 @@
 import { starPath } from "./geometry";
 import { flare, useScene } from "./useScene";
 
-export type Provider = "claude" | "openai";
+export type Provider = "claude" | "openai" | "gemini";
 
 /** Each provider's key is cut differently: how long its three teeth are. */
 const TEETH: Record<Provider, number[]> = {
   claude: [24, 14, 30],
   openai: [14, 30, 20],
+  gemini: [30, 18, 12],
 };
 const TOOTH_X = [48, 68, 88];
 

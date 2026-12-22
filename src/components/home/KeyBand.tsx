@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { RiOpenaiFill } from "react-icons/ri";
-import { SiClaude } from "react-icons/si";
+import { SiClaude, SiGooglegemini } from "react-icons/si";
 
 import { PRO, priceLabel, TEAM } from "@/lib/billing/costs";
 
@@ -14,8 +14,9 @@ export default function KeyBand() {
             Free With Your Own Key
           </h2>
           <p className="mt-6 max-w-lg text-pretty text-lg font-medium md:text-xl">
-            Add a Claude or OpenAI API key and the critic and the generator are
-            both free. You only pay your AI provider for what you use.
+            Add a Claude, OpenAI or Gemini API key and the critic and the
+            generator are both free. You only pay your AI provider for what you
+            use.
           </p>
           <p className="mt-4 max-w-lg text-pretty text-lg">
             No key? Pro is {priceLabel(PRO)} a month with {PRO.monthlyCredits}{" "}
@@ -61,6 +62,9 @@ function Key() {
         </span>
         <span className="grid size-16 place-items-center rounded-2xl bg-[#070815] text-[#ffd057] md:size-20">
           <RiOpenaiFill />
+        </span>
+        <span className="grid size-16 place-items-center rounded-2xl bg-[#070815] text-[#ffd057] md:size-20">
+          <SiGooglegemini />
         </span>
       </div>
     </div>

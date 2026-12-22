@@ -4,16 +4,19 @@ import type { ReactNode } from "react";
 import { dust, starPath } from "@/components/pricing/geometry";
 
 /**
- * closed: nothing typed yet. open: there's an email address. searching: the
- * link is being sent. found: it's on its way.
+ * closed: nothing chosen yet. open: there's an email address, or a button is
+ * pointed at. searching: signing in. found: the email is on its way. welcome:
+ * signed in, so the whole sky lights up. lost: it failed, so the star falls.
  */
-export type ObservatoryStage = "closed" | "open" | "searching" | "found";
+export type ObservatoryStage =
+  "closed" | "open" | "searching" | "found" | "welcome" | "lost";
 
 const DOME = { x: 360, y: 560, radius: 180 };
 /** Which way the telescope looks, in degrees from straight up. */
 const AIM = -32;
 /** How far away the star is, from the middle of the dome. */
 const REACH = 345;
+const STAR = { x: 177, y: 267 };
 
 /** The stars that light up with each letter. Kept off the dome and the star. */
 const LETTER_STARS = dust(90, 680, 440)
@@ -21,7 +24,7 @@ const LETTER_STARS = dust(90, 680, 440)
   .filter(
     ({ x, y }) =>
       Math.hypot(x - DOME.x, y - DOME.y) > DOME.radius + 45 &&
-      Math.hypot(x - 177, y - 267) > 70 &&
+      Math.hypot(x - STAR.x, y - STAR.y) > 70 &&
       y < 600,
   );
 
@@ -53,8 +56,8 @@ function Aimed({ children }: { children: ReactNode }) {
 }
 
 /**
- * The sign-in picture: an observatory that opens for an email address and
- * finds a star once the link is sent. Its hill runs past both sides, so the
+ * The sign-in picture: an observatory that opens when someone starts to sign
+ * in, and finds a star when it works. Its hill runs past both sides, so the
  * parent has to clip it.
  */
 export default function Observatory({
@@ -63,12 +66,16 @@ export default function Observatory({
   className,
 }: {
   stage: ObservatoryStage;
-  /** How many letters are typed; each lights a star. */
+  /** How many stars are lit: one for each letter typed. */
   letters: number;
   className?: string;
 }) {
-  const open = stage !== "closed";
-  const found = stage === "found";
+  const welcome = stage === "welcome";
+  const lost = stage === "lost";
+  const open = stage !== "closed" && !lost;
+  const found = stage === "found" || welcome;
+  // The dome shuts once the star has gone.
+  const shut = lost && "delay-1000";
   return (
     <svg
       aria-hidden
@@ -116,7 +123,12 @@ export default function Observatory({
         fill="url(#observatory-dawn)"
       />
 
-      <g className="hidden fill-blue-100 opacity-30 lg:block">
+      <g
+        className={clsx(
+          "hidden fill-blue-100 transition-opacity delay-500 duration-1000 motion-reduce:transition-none lg:block",
+          welcome ? "opacity-90" : "opacity-30",
+        )}
+      >
         {SKY.map(({ x, y, size }, i) => (
           <path key={i} d={starPath(size)} transform={`translate(${x} ${y})`} />
         ))}
@@ -126,9 +138,17 @@ export default function Observatory({
           key={i}
           d={starPath(size)}
           transform={`translate(${x} ${y})`}
+          // The light spreads out from the star that was found.
+          style={{
+            transitionDelay: welcome
+              ? `${Math.round(300 + Math.hypot(x - STAR.x, y - STAR.y) * 1.3)}ms`
+              : undefined,
+          }}
           className={clsx(
             "transition-[fill,opacity] duration-500 motion-reduce:transition-none",
-            i < letters ? "fill-[#ffd057]" : "fill-blue-100 opacity-40",
+            welcome || i < letters
+              ? "fill-[#ffd057]"
+              : "fill-blue-100 opacity-40",
           )}
         />
       ))}
@@ -147,19 +167,49 @@ export default function Observatory({
           <circle
             r="120"
             fill="url(#observatory-shine)"
-            className={clsx(move, found ? "delay-300" : "scale-0 opacity-0")}
+            className={clsx(
+              move,
+              welcome
+                ? "scale-150 delay-300"
+                : found
+                  ? "delay-300"
+                  : "scale-0 opacity-0",
+            )}
+          />
+          {/* Where the star was, before it fell. */}
+          <path
+            d={starPath(30)}
+            fill="none"
+            strokeWidth="1.5"
+            strokeDasharray="3 4"
+            className={clsx(
+              "stroke-blue-100/70 transition-opacity delay-700 duration-700 motion-reduce:transition-none",
+              !lost && "opacity-0 !delay-0",
+            )}
           />
           <path
             d={starPath(48)}
             className={clsx(
               move,
               found
-                ? "fill-[#ffd057] delay-300"
-                : stage === "searching"
-                  ? "searching-star fill-blue-50"
-                  : "scale-[0.3] fill-blue-50",
+                ? clsx("fill-[#ffd057] delay-300", welcome && "scale-125")
+                : lost
+                  ? "opacity-0 !transition-none"
+                  : stage === "searching"
+                    ? "searching-star fill-blue-50"
+                    : "scale-[0.3] fill-blue-50",
             )}
           />
+          {lost && (
+            <g className="falling-star">
+              <path
+                d="M-9 0L0-190L9 0Z"
+                transform="rotate(21.6)"
+                fill="url(#observatory-beam)"
+              />
+              <path d={starPath(26)} fill="#ffd057" />
+            </g>
+          )}
         </g>
       </Aimed>
 
@@ -183,13 +233,20 @@ export default function Observatory({
             className={clsx(
               "transition-opacity duration-700 motion-reduce:transition-none",
               open ? "opacity-30" : "opacity-0",
+              shut,
             )}
           />
         </Aimed>
       </g>
       <Aimed>
         <g clipPath="url(#observatory-slot)">
-          <g className={clsx(move, open ? "delay-150" : "translate-y-[120px]")}>
+          <g
+            className={clsx(
+              move,
+              open ? "delay-150" : "translate-y-[120px]",
+              shut,
+            )}
+          >
             <path d="M-17-190H17V-40H-17Z" fill="#1c2f63" />
             <path d="M-17-190H-7V-40H-17Z" fill="#4a69ad" />
             <path d="M-23-252H23V-182H-23Z" fill="#e8effc" />
@@ -201,7 +258,7 @@ export default function Observatory({
       <g clipPath="url(#observatory-half)">
         <Aimed>
           {/* The shutter slides round the dome to uncover the slot. */}
-          <g className={clsx(move, open && "translate-x-[76px]")}>
+          <g className={clsx(move, open && "translate-x-[76px]", shut)}>
             <path d="M-39-200H39V-40H-39Z" fill="#c3d6f7" />
             <path
               d="M-39-200V-40H39V-200M-39-90H39M-39-140H39"
@@ -228,6 +285,7 @@ export default function Observatory({
         className={clsx(
           "transition-[fill] duration-700 motion-reduce:transition-none",
           open ? "fill-[#ffd057]" : "fill-[#14224d]",
+          shut,
         )}
       >
         <path d="M334 726V654a26 26 0 0 1 52 0V726Z" />

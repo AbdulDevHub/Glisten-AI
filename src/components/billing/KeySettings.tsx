@@ -14,25 +14,37 @@ import {
 } from "@/components/critic/styles";
 import { starPath } from "@/components/pricing/geometry";
 import { textLinkClass } from "@/components/textLink";
-import type { KeyProvider, RunSource } from "@/lib/ai/runner";
+import { keyNames, type KeyProvider } from "@/lib/ai/providers";
+import type { RunSource } from "@/lib/ai/runner";
 import { sendJson } from "@/lib/send-json";
 
-const providers = [
+const providers: {
+  id: KeyProvider;
+  placeholder: string;
+  href: string;
+  site: string;
+  note?: string;
+}[] = [
   {
     id: "anthropic",
-    name: "Claude",
     placeholder: "sk-ant-…",
     href: "https://platform.claude.com/settings/keys",
     site: "the Claude Console",
   },
   {
     id: "openai",
-    name: "OpenAI",
     placeholder: "sk-…",
     href: "https://platform.openai.com/api-keys",
     site: "the OpenAI dashboard",
   },
-] as const;
+  {
+    id: "gemini",
+    placeholder: "Your Gemini key",
+    href: "https://aistudio.google.com/api-keys",
+    site: "Google AI Studio",
+    note: "On Google’s free tier, Google may use your designs to improve its products. With billing on, it doesn’t.",
+  },
+];
 
 /** Adds and deletes people's own API keys, and picks what runs use. */
 export default function KeySettings({
@@ -73,9 +85,9 @@ export default function KeySettings({
         ? "The credits everyone in the team shares."
         : "Monthly and top-up credits from your plan.",
     },
-    ...providers.map(({ id, name }) => ({
+    ...providers.map(({ id }) => ({
       id,
-      label: `My ${name} key`,
+      label: `My ${keyNames[id]} key`,
       hint: saved[id]
         ? "No credits used. Your provider bills you."
         : "Add a key below first.",
@@ -98,7 +110,7 @@ export default function KeySettings({
               For your runs in {team.name}. Your keys stay private to you.
             </p>
           )}
-          <div className="mt-5 grid gap-3 lg:grid-cols-3">
+          <div className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
             {options.map(({ id, label, hint }) => {
               const missing = id !== "credits" && !saved[id];
               return (
@@ -158,7 +170,7 @@ export default function KeySettings({
         </fieldset>
       </SkyPanel>
 
-      <div className="mt-4 grid gap-4 lg:grid-cols-2">
+      <div className="mt-4 grid gap-4 lg:grid-cols-3">
         {providers.map((provider) => (
           <KeyCard
             key={provider.id}
@@ -175,7 +187,7 @@ export default function KeySettings({
 }
 
 function KeyCard({
-  provider: { id, name, placeholder, href, site },
+  provider: { id, placeholder, href, site, note },
   teamId,
   lastFour,
   onSaved,
@@ -233,7 +245,7 @@ function KeyCard({
       className={panelClass}
     >
       <div className="flex flex-wrap items-center justify-between gap-x-4">
-        <h2 className={sectionTitleClass}>{name}</h2>
+        <h2 className={sectionTitleClass}>{keyNames[id]}</h2>
         {lastFour && (
           <p className="text-slate-300">
             Saved, ends in <span className="font-mono">{lastFour}</span>
@@ -267,6 +279,11 @@ function KeyCard({
         </a>
         . We check that it works before saving it.
       </p>
+      {note && (
+        <p className="mt-3 text-pretty text-sm leading-relaxed text-yellow-100/90">
+          {note}
+        </p>
+      )}
       <div className="mt-5 flex flex-wrap items-center gap-x-5 gap-y-2">
         <button type="submit" disabled={busy !== null} className={buttonClass}>
           {busy === "save" ? "Checking…" : "Save key"}

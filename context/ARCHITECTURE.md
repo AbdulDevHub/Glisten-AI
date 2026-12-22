@@ -68,7 +68,7 @@ Prismic-Course-Images/  original course assets
 - **Deleting:** `src/lib/deletion.ts` ends the Stripe customer, deletes the images, then the rows. If it fails halfway the rows are still there, so it can be tried again. Work someone did in a team stays with the team with an empty `user_id` ("Former member"). An owner has to hand over or delete their team first, and deleting an account needs a sign-in from the last 24 hours.
 - **Website capture:** Chromium's only way out is `capture-proxy.ts`, which looks a name up once, refuses private addresses and connects to the address it checked. A capture is stopped after 75 seconds.
 - **Abuse:** Better Auth's rate limits are kept in `rate_limit` (production only): 5 sign-in links per visitor in 15 minutes, and 10 open links per address. BotID covers sign-in, the contact form and both tools on Vercel.
-- **Own keys:** `user_settings.run_with` (or `member.run_with` in a team) picks credits, Claude or OpenAI. `resolveRunner` decrypts the key for that run only.
+- **Own keys:** `user_settings.run_with` (or `member.run_with` in a team) picks credits, Claude, OpenAI or Gemini. `resolveRunner` decrypts the key for that run only.
 
 ## Tables
 

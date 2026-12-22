@@ -45,7 +45,8 @@ export const docs: DocEntry[] = [
   {
     slug: "byok",
     title: "Bring Your Own Key",
-    description: "Use your own Claude or OpenAI API key on the free plan.",
+    description:
+      "Use your own Claude, OpenAI or Gemini API key on the free plan.",
     map: { x: 95, y: 47, label: "left" },
   },
   {
