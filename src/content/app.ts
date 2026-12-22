@@ -41,8 +41,7 @@ export const critic = {
 export const projects = {
   title: "Projects",
   body: "Each project keeps the critiques and generated components for one design, so you can see how it improves between versions.",
-  empty:
-    "No projects yet. Run your first critique or generation to create one.",
+  empty: "Run your first critique or generation, and its project appears here.",
 } as const;
 
 export const generator = {

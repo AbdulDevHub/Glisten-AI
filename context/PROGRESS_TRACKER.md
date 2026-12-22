@@ -75,7 +75,7 @@ When old log entries stop being useful, fold them into "Earlier history" instead
 ### 2026-12-21 (Critic, branch `dashboard-redesign`)
 
 - The Critic page and a single critique are redesigned (see `context/UI_RULES.md`). A critique opened while it's running now appears by itself when it's done.
-- PR #21 is merged. The user wants more app pages finished before the next PR. The Generator and its workspace followed the same day. Still in the old look: Projects, a single project, Settings and the team invite.
+- PR #21 is merged. The user wants more app pages finished before the next PR. The Generator, its workspace, Projects and the single project page followed the same day. Still in the old look: Settings and the team invite.
 
 ### 2026-12-21 (dashboard, branch `dashboard-redesign`)
 

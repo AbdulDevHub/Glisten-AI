@@ -36,15 +36,15 @@ export default function MoveToTeam({
   }
 
   return (
-    <div className={clsx(cardClass, "mt-10 max-w-3xl p-5")}>
-      <h2 className="text-xl font-medium">Move to Team</h2>
-      <p className="mt-2 text-sm text-slate-400">
+    <div className={clsx(cardClass, "mt-14 max-w-3xl p-6")}>
+      <h2 className="text-2xl font-medium tracking-[-0.02em]">Move to Team</h2>
+      <p className="mt-2 text-pretty text-slate-300">
         Everyone in the team can then see this project and add to it. You
         can&apos;t move it back.
       </p>
       {teams.length > 1 && (
         <label className="mt-3 block max-w-xs">
-          <span className="text-sm text-slate-300">Team</span>
+          <span className="font-medium">Team</span>
           <select
             value={teamId}
             onChange={(event) => setTeamId(event.target.value)}

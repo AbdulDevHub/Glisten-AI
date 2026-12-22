@@ -49,7 +49,7 @@ export default function CritiqueList({
             <div className="min-w-0 flex-1">
               <p className="truncate text-white">
                 {numbered && (
-                  <span className="text-slate-400">
+                  <span className={clsx(showProject && "text-slate-400")}>
                     Version {items.length - index}
                     {showProject && item.project ? " · " : null}
                   </span>

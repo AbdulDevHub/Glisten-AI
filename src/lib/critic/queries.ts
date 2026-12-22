@@ -97,8 +97,14 @@ export async function listRecentCritiques(workspace: Workspace, limit = 8) {
 
 const scoreDate = new Intl.DateTimeFormat("en", { dateStyle: "medium" });
 
-/** The latest scores of the projects critiqued most recently. */
-export async function listScoreHistory(workspace: Workspace) {
+/**
+ * The latest scores of the projects critiqued most recently: a few, or
+ * `maxProjects` of them.
+ */
+export async function listScoreHistory(
+  workspace: Workspace,
+  maxProjects?: number,
+) {
   // Counted per project, so a busy project can't push the others out.
   const ranked = db
     .select({
@@ -135,6 +141,7 @@ export async function listScoreHistory(workspace: Workspace) {
       ...row,
       date: scoreDate.format(createdAt),
     })),
+    maxProjects,
   );
 }
 

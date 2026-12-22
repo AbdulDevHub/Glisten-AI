@@ -2,9 +2,16 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import clsx from "clsx";
 
-import { buttonClass, cardClass } from "@/components/critic/styles";
+import SkyPanel from "@/components/app/SkyPanel";
+import {
+  appTitleClass,
+  buttonClass,
+  primaryButtonClass,
+} from "@/components/critic/styles";
+import FirstStar from "@/components/dashboard/FirstStar";
+import ProjectCard from "@/components/projects/ProjectCard";
 import { projects as copy } from "@/content/app";
-import { listProjects } from "@/lib/critic/queries";
+import { listProjects, listScoreHistory } from "@/lib/critic/queries";
 import { requireSession } from "@/lib/session";
 import { getWorkspace } from "@/lib/workspaces";
 
@@ -17,51 +24,60 @@ function countLabel(count: number, noun: string) {
 
 export default async function ProjectsPage() {
   await requireSession("/app/projects");
-  const rows = await listProjects(await getWorkspace());
+  const workspace = await getWorkspace();
+  const [rows, histories] = await Promise.all([
+    listProjects(workspace),
+    listScoreHistory(workspace, Infinity),
+  ]);
+  const scores = new Map(histories.map((each) => [each.id, each.scores]));
 
   return (
     <section>
-      <h1 className="text-3xl font-medium md:text-4xl">{copy.title}</h1>
-      <p className="mt-3 max-w-2xl text-slate-300">{copy.body}</p>
+      <h1 className={appTitleClass}>{copy.title}</h1>
+      <p className="mt-4 max-w-2xl text-pretty text-lg text-slate-300">
+        {copy.body}
+      </p>
 
       {rows.length === 0 ? (
-        <div className={clsx(cardClass, "mt-8 max-w-2xl p-5")}>
-          <p className="text-slate-300">{copy.empty}</p>
-          <div className="mt-4 flex flex-wrap gap-3">
-            <Link href="/app/critic" className={buttonClass}>
-              Open the critic
-            </Link>
-            <Link href="/app/generator" className={buttonClass}>
-              Open the generator
-            </Link>
+        <SkyPanel className="mt-8 p-6 md:mt-10 md:p-9">
+          <div className="grid items-center gap-8 lg:grid-cols-2">
+            <div className="max-w-sm">
+              <h2 className="text-3xl font-medium tracking-[-0.03em]">
+                Start Your First Project
+              </h2>
+              <p className="mt-4 text-pretty text-slate-200">{copy.empty}</p>
+              <div className="mt-6 flex flex-wrap gap-3">
+                <Link href="/app/critic" className={primaryButtonClass}>
+                  Open the critic
+                </Link>
+                <Link
+                  href="/app/generator"
+                  className={clsx(buttonClass, "min-h-12")}
+                >
+                  Open the generator
+                </Link>
+              </div>
+            </div>
+            <FirstStar />
           </div>
-        </div>
+        </SkyPanel>
       ) : (
-        <ul className="mt-8 grid max-w-3xl grid-cols-1 gap-3 sm:grid-cols-2">
-          {rows.map((project) => (
-            <li key={project.id}>
-              <Link
-                href={`/app/projects/${project.id}`}
-                className={clsx(
-                  cardClass,
-                  "block h-full p-5 outline-none ring-yellow-300 transition-colors hover:border-yellow-200/40 focus-visible:ring-2",
-                )}
-              >
-                <h2 className="truncate text-lg font-medium text-white">
-                  {project.name}
-                </h2>
-                <p className="mt-2 text-sm text-slate-400">
-                  {[
-                    countLabel(project.critiques, "critique"),
-                    countLabel(project.generations, "generation"),
-                    project.updatedAt.toLocaleDateString("en", {
-                      dateStyle: "medium",
-                    }),
-                  ]
-                    .filter(Boolean)
-                    .join(" · ")}
-                </p>
-              </Link>
+        <ul className="mt-8 grid grid-cols-1 gap-4 sm:grid-cols-2 md:mt-10">
+          {rows.map((project, i) => (
+            <li key={project.id} className={clsx(i === 0 && "sm:col-span-2")}>
+              <ProjectCard
+                id={project.id}
+                name={project.name}
+                large={i === 0}
+                scores={scores.get(project.id) ?? []}
+                details={[
+                  countLabel(project.critiques, "critique"),
+                  countLabel(project.generations, "generation"),
+                  project.updatedAt.toLocaleDateString("en", {
+                    dateStyle: "medium",
+                  }),
+                ].filter(Boolean)}
+              />
             </li>
           ))}
         </ul>
