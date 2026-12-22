@@ -5,7 +5,14 @@ import { useRouter } from "next/navigation";
 import clsx from "clsx";
 
 import ConfirmButton from "@/components/app/ConfirmButton";
-import { buttonClass, cardClass, inputClass } from "@/components/critic/styles";
+import {
+  cardClass,
+  inputClass,
+  panelClass,
+  primaryButtonClass,
+  quietButtonClass,
+  sectionTitleClass,
+} from "@/components/critic/styles";
 import { roleNames, type Role } from "@/lib/roles";
 import { sendJson } from "@/lib/send-json";
 
@@ -46,13 +53,15 @@ export default function TeamPeople({
   const [role, setRole] = useState<Role>("member");
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<{ error?: string; ok?: string }>({});
+  const [fromForm, setFromForm] = useState(false);
   const isOwner = members.some(
     (m) => m.userId === userId && m.role === "owner",
   );
 
-  async function run<T>(change: () => Promise<T>) {
+  async function run<T>(change: () => Promise<T>, form = false) {
     setBusy(true);
     setMessage({});
+    setFromForm(form);
     try {
       const result = await change();
       router.refresh();
@@ -68,12 +77,14 @@ export default function TeamPeople({
 
   async function invite(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const sent = await run(() =>
-      sendJson<{ emailed: boolean }>("/api/team/invites", "POST", {
-        teamId: team.id,
-        email,
-        role,
-      }),
+    const sent = await run(
+      () =>
+        sendJson<{ emailed: boolean }>("/api/team/invites", "POST", {
+          teamId: team.id,
+          email,
+          role,
+        }),
+      true,
     );
     if (!sent) return;
     setMessage({
@@ -85,6 +96,7 @@ export default function TeamPeople({
   }
 
   async function copyLink(id: string) {
+    setFromForm(false);
     try {
       await navigator.clipboard.writeText(
         `${window.location.origin}/app/invite/${id}`,
@@ -95,19 +107,88 @@ export default function TeamPeople({
     }
   }
 
+  // Shown next to what it's about: the invite form, or the lists.
+  const notice = (
+    <>
+      {message.error && (
+        <p role="alert" className="mt-4 text-sm text-red-300">
+          {message.error}
+        </p>
+      )}
+      {message.ok && (
+        <p role="status" className="mt-4 break-words text-sm text-emerald-300">
+          {message.ok}
+        </p>
+      )}
+    </>
+  );
+
   return (
     <>
-      <h2 className="mt-10 text-xl font-medium">Members</h2>
-      <ul className={clsx(cardClass, "mt-4 divide-y divide-slate-100/10 px-5")}>
+      {canInvite && (
+        <form onSubmit={invite} className={clsx(panelClass, "mt-4")}>
+          <h2 className={sectionTitleClass}>Invite Someone</h2>
+          <div className="mt-5 grid gap-4 sm:grid-cols-[1fr_10rem]">
+            <label className="block">
+              <span className="font-medium">Email</span>
+              <input
+                type="email"
+                required
+                value={email}
+                onChange={(event) => setEmail(event.target.value)}
+                placeholder="name@example.com"
+                className={inputClass}
+              />
+            </label>
+            <label className="block">
+              <span className="font-medium">Role</span>
+              <select
+                value={role}
+                onChange={(event) => setRole(event.target.value as Role)}
+                className={inputClass}
+              >
+                <option value="member">{roleNames.member}</option>
+                <option value="admin">{roleNames.admin}</option>
+              </select>
+            </label>
+          </div>
+          <p className="mt-3 text-pretty text-slate-300">
+            Members use the tools. Admins can also invite and remove people.
+          </p>
+          <button
+            type="submit"
+            disabled={busy}
+            className={clsx(primaryButtonClass, "mt-5")}
+          >
+            {busy ? "Working…" : "Send invite"}
+          </button>
+        </form>
+      )}
+
+      {fromForm && notice}
+
+      <h2 className={clsx(sectionTitleClass, "mt-14")}>Members</h2>
+      <ul className={clsx(cardClass, "mt-5 divide-y divide-slate-100/10 px-5")}>
         {members.map((member) => {
           const editable = canManage && member.role !== "owner";
           const me = member.userId === userId;
           return (
             <li
               key={member.id}
-              className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 py-3"
+              className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 py-4 lg:py-3"
             >
-              <div className="min-w-0">
+              <span
+                aria-hidden
+                className={clsx(
+                  "grid size-11 shrink-0 place-items-center rounded-full text-lg font-medium",
+                  member.role === "owner"
+                    ? "bg-[#ffd057] text-[#0b0d24]"
+                    : "bg-[#161d5c] text-blue-100",
+                )}
+              >
+                {Array.from(member.name)[0].toUpperCase()}
+              </span>
+              <div className="min-w-0 flex-1 basis-40">
                 <p className="break-words text-white">
                   {member.name}
                   {me && <span className="text-slate-400"> (you)</span>}
@@ -118,7 +199,7 @@ export default function TeamPeople({
                   </p>
                 )}
               </div>
-              <div className="flex flex-wrap items-center gap-x-4">
+              <div className="flex flex-wrap items-center gap-x-5">
                 {editable ? (
                   <select
                     aria-label={`Role of ${member.name}`}
@@ -139,7 +220,7 @@ export default function TeamPeople({
                     <option value="admin">{roleNames.admin}</option>
                   </select>
                 ) : (
-                  <span className="text-sm text-slate-300">
+                  <span className="text-slate-300">
                     {roleNames[member.role]}
                   </span>
                 )}
@@ -183,17 +264,17 @@ export default function TeamPeople({
 
       {canManage && invites.length > 0 && (
         <>
-          <h2 className="mt-10 text-xl font-medium">Open Invites</h2>
+          <h2 className={clsx(sectionTitleClass, "mt-14")}>Open Invites</h2>
           <ul
             className={clsx(
               cardClass,
-              "mt-4 divide-y divide-slate-100/10 px-5",
+              "mt-5 divide-y divide-slate-100/10 px-5",
             )}
           >
             {invites.map(({ id, email: invited, role: as, expires }) => (
               <li
                 key={id}
-                className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 py-3"
+                className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 py-4 lg:py-3"
               >
                 <div className="min-w-0">
                   <p className="break-words text-white">{invited}</p>
@@ -205,7 +286,7 @@ export default function TeamPeople({
                   <button
                     type="button"
                     onClick={() => void copyLink(id)}
-                    className="min-h-11 text-sm text-blue-200 underline outline-none ring-yellow-300 hover:text-yellow-300 focus-visible:ring-2"
+                    className={clsx(quietButtonClass, "text-sm")}
                   >
                     Copy invite link
                   </button>
@@ -220,7 +301,7 @@ export default function TeamPeople({
                         }),
                       )
                     }
-                    className="min-h-11 text-sm text-blue-200 underline outline-none ring-yellow-300 hover:text-yellow-300 focus-visible:ring-2 disabled:opacity-60"
+                    className={clsx(quietButtonClass, "text-sm")}
                   >
                     Cancel invite
                   </button>
@@ -231,59 +312,10 @@ export default function TeamPeople({
         </>
       )}
 
-      {canInvite && (
-        <form onSubmit={invite} className={clsx(cardClass, "mt-6 p-5")}>
-          <h2 className="text-xl font-medium">Invite Someone</h2>
-          <div className="mt-3 grid gap-4 sm:grid-cols-[1fr_10rem]">
-            <label className="block">
-              <span className="text-sm text-slate-300">Email</span>
-              <input
-                type="email"
-                required
-                value={email}
-                onChange={(event) => setEmail(event.target.value)}
-                placeholder="name@example.com"
-                className={inputClass}
-              />
-            </label>
-            <label className="block">
-              <span className="text-sm text-slate-300">Role</span>
-              <select
-                value={role}
-                onChange={(event) => setRole(event.target.value as Role)}
-                className={inputClass}
-              >
-                <option value="member">{roleNames.member}</option>
-                <option value="admin">{roleNames.admin}</option>
-              </select>
-            </label>
-          </div>
-          <p className="mt-2 text-sm text-slate-400">
-            Members use the tools. Admins can also invite and remove people.
-          </p>
-          <button
-            type="submit"
-            disabled={busy}
-            className={clsx(buttonClass, "mt-4")}
-          >
-            {busy ? "Working…" : "Send invite"}
-          </button>
-        </form>
-      )}
-
-      {message.error && (
-        <p role="alert" className="mt-4 text-sm text-red-300">
-          {message.error}
-        </p>
-      )}
-      {message.ok && (
-        <p role="status" className="mt-4 break-words text-sm text-emerald-300">
-          {message.ok}
-        </p>
-      )}
+      {!fromForm && notice}
 
       {!isOwner && (
-        <div className="mt-10">
+        <div className="mt-8">
           <ConfirmButton
             label="Leave this team"
             question="You'll lose access to its projects, and your work stays."

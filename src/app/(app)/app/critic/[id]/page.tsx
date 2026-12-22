@@ -1,3 +1,4 @@
+import { Fragment } from "react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -5,9 +6,19 @@ import clsx from "clsx";
 
 import DeleteWork from "@/components/app/DeleteWork";
 import CritiqueViewer from "@/components/critic/CritiqueViewer";
-import { buttonClass, cardClass, scoreTone } from "@/components/critic/styles";
+import RefreshWhileRunning from "@/components/critic/RefreshWhileRunning";
+import ScoreArc from "@/components/critic/ScoreArc";
+import {
+  buttonClass,
+  cardClass,
+  primaryButtonClass,
+  severityStyles,
+} from "@/components/critic/styles";
+import SkyPanel from "@/components/app/SkyPanel";
+import { textLinkClass } from "@/components/textLink";
 import OpenItemWorkspace from "@/components/team/OpenItemWorkspace";
 import { modelName } from "@/lib/ai/models";
+import { severities } from "@/lib/critic/types";
 import { getCritique } from "@/lib/critic/queries";
 import { requireSession } from "@/lib/session";
 import { canDelete, findWorkspace, personName } from "@/lib/workspaces";
@@ -30,29 +41,30 @@ export default async function CritiquePage({
     dateStyle: "medium",
     timeStyle: "short",
   });
+  const issues = critique.issues ?? [];
   const again = `/app/critic?project=${critique.project.id}`;
 
   return (
-    <section>
+    <section data-wide={critique.status === "done" || undefined}>
       <OpenItemWorkspace teamId={critique.project.organizationId} />
-      <p className="break-words text-sm text-slate-400">
+      <p className="break-words text-slate-400">
         <Link
           href={`/app/projects/${critique.project.id}`}
-          className="text-blue-200 underline hover:text-yellow-300"
+          className={textLinkClass}
         >
           {critique.project.name}
         </Link>{" "}
         · {date}
         {critique.project.organizationId && ` · ${personName(critique.user)}`}
       </p>
-      <h1 className="mt-2 break-words text-3xl font-medium md:text-4xl">
+      <h1 className="mt-4 text-pretty text-3xl font-medium tracking-[-0.03em] [overflow-wrap:anywhere] md:text-5xl">
         {critique.source === "url" && critique.sourceUrl
-          ? critique.sourceUrl
+          ? breakable(critique.sourceUrl.replace(/^https?:\/\/|\/$/g, ""))
           : "Screenshot Critique"}
       </h1>
 
       {critique.status === "failed" && (
-        <div className={clsx(cardClass, "mt-8 max-w-2xl p-5")}>
+        <div className={clsx(cardClass, "mt-8 max-w-2xl p-6")}>
           <p role="alert" className="text-red-300">
             {critique.error ?? "This critique failed."}
           </p>
@@ -63,40 +75,67 @@ export default async function CritiquePage({
       )}
 
       {critique.status === "running" && (
-        <p className={clsx(cardClass, "mt-8 max-w-2xl p-5 text-slate-300")}>
-          This critique is still running. Refresh the page in a moment.
-        </p>
+        <div className={clsx(cardClass, "mt-8 max-w-2xl p-6 text-slate-200")}>
+          <p role="status">
+            This critique is still running. It appears here when it&apos;s done.
+          </p>
+          <RefreshWhileRunning />
+        </div>
       )}
 
       {critique.status === "done" && (
         <>
-          <div className="mt-8 flex flex-col gap-6 sm:flex-row sm:items-center">
-            <div
-              className={clsx(
-                cardClass,
-                "flex shrink-0 items-baseline gap-1 self-start px-5 py-4",
+          <SkyPanel className="mt-8 grid items-center gap-8 p-6 md:grid-cols-[18rem_minmax(0,1fr)] md:gap-12 md:p-10">
+            <ScoreArc score={critique.score ?? 0} />
+            <div className="min-w-0 max-w-2xl">
+              <p className="text-pretty text-lg text-white md:text-xl">
+                {critique.summary}
+              </p>
+              {issues.length > 0 && (
+                <ul className="mt-5 flex flex-wrap gap-x-5 gap-y-2">
+                  {severities.map((severity) => {
+                    const count = issues.filter(
+                      (issue) => issue.severity === severity,
+                    ).length;
+                    return (
+                      count > 0 && (
+                        <li key={severity} className="flex items-center gap-2">
+                          <span
+                            className={clsx(
+                              "grid size-7 place-items-center rounded-full text-sm font-semibold",
+                              severityStyles[severity].pin,
+                            )}
+                          >
+                            {count}
+                          </span>
+                          {severityStyles[severity].label}
+                        </li>
+                      )
+                    );
+                  })}
+                </ul>
               )}
-            >
-              <span
-                className={clsx(
-                  "text-5xl font-medium tabular-nums",
-                  scoreTone(critique.score ?? 0),
+              <div className="mt-7 flex flex-wrap gap-3">
+                {issues.length > 0 && (
+                  <Link
+                    href={`/app/generator?critique=${critique.id}`}
+                    className={primaryButtonClass}
+                  >
+                    Fix with AI
+                  </Link>
                 )}
-              >
-                {critique.score}
-              </span>
-              <span className="text-slate-400">/ 100</span>
-            </div>
-            <div className="max-w-2xl">
-              <p className="text-slate-200">{critique.summary}</p>
-              <p className="mt-2 text-sm text-slate-400">
+                <Link href={again} className={clsx(buttonClass, "min-h-12")}>
+                  Critique a new version
+                </Link>
+              </div>
+              <p className="mt-6 text-sm text-blue-100/80">
                 Reviewed by {modelName(critique.model)}. AI feedback can be
                 wrong; use your judgment.
               </p>
             </div>
-          </div>
+          </SkyPanel>
 
-          <div className="mt-8">
+          <div className="mt-10">
             <CritiqueViewer
               images={critique.images.map(
                 ({ id, viewport, width, height }) => ({
@@ -106,20 +145,8 @@ export default async function CritiquePage({
                   height,
                 }),
               )}
-              issues={critique.issues ?? []}
+              issues={issues}
             />
-          </div>
-
-          <div className="mt-10 flex flex-wrap gap-3">
-            <Link
-              href={`/app/generator?critique=${critique.id}`}
-              className={buttonClass}
-            >
-              Fix with AI
-            </Link>
-            <Link href={again} className={buttonClass}>
-              Critique a new version
-            </Link>
           </div>
         </>
       )}
@@ -134,4 +161,14 @@ export default async function CritiquePage({
         )}
     </section>
   );
+}
+
+/** An address that wraps after its dots and slashes, not inside a word. */
+function breakable(address: string) {
+  return address.split(/(?<=[./?&])/).map((part, i) => (
+    <Fragment key={i}>
+      {part}
+      <wbr />
+    </Fragment>
+  ));
 }

@@ -27,7 +27,7 @@ export default function PurchaseStatus({ arrived }: { arrived: boolean }) {
   return (
     <p
       role="status"
-      className="mb-6 rounded-lg border border-emerald-300/30 bg-emerald-400/5 px-4 py-3 text-sm text-emerald-200"
+      className="mb-4 rounded-2xl border border-emerald-300/30 bg-emerald-400/5 px-4 py-3 text-sm text-emerald-200"
     >
       {arrived
         ? "Payment received. Your credits are ready."

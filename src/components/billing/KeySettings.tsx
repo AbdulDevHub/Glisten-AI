@@ -4,7 +4,16 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import clsx from "clsx";
 
-import { buttonClass, cardClass, inputClass } from "@/components/critic/styles";
+import SkyPanel from "@/components/app/SkyPanel";
+import {
+  buttonClass,
+  inputClass,
+  panelClass,
+  quietButtonClass,
+  sectionTitleClass,
+} from "@/components/critic/styles";
+import { starPath } from "@/components/pricing/geometry";
+import { textLinkClass } from "@/components/textLink";
 import type { KeyProvider, RunSource } from "@/lib/ai/runner";
 import { sendJson } from "@/lib/send-json";
 
@@ -24,9 +33,6 @@ const providers = [
     site: "the OpenAI dashboard",
   },
 ] as const;
-
-const linkClass =
-  "text-blue-200 underline outline-none ring-yellow-300 hover:text-yellow-300 focus-visible:ring-2";
 
 /** Adds and deletes people's own API keys, and picks what runs use. */
 export default function KeySettings({
@@ -81,60 +87,89 @@ export default function KeySettings({
 
   return (
     <>
-      <fieldset className={clsx(cardClass, "mt-6 p-5")}>
-        <legend className="sr-only">Run with</legend>
-        <h2 aria-hidden className="text-xl font-medium">
-          Run With
-        </h2>
-        {team && (
-          <p className="mt-1 break-words text-sm text-slate-400">
-            For your runs in {team.name}. Your keys stay private to you.
-          </p>
-        )}
-        <div className="mt-3 grid gap-1">
-          {options.map(({ id, label, hint }) => {
-            const missing = id !== "credits" && !saved[id];
-            return (
-              <label
-                key={id}
-                className={clsx(
-                  "flex min-h-11 items-start gap-3 rounded-lg py-2",
-                  missing && "opacity-60",
-                )}
-              >
-                <input
-                  type="radio"
-                  name="run-with"
-                  checked={selected === id}
-                  disabled={missing}
-                  onChange={() => void choose(id)}
-                  className="mt-1 size-4 accent-yellow-300"
-                />
-                <span>
-                  <span className="text-white">{label}</span>
-                  <span className="block text-sm text-slate-400">{hint}</span>
-                </span>
-              </label>
-            );
-          })}
-        </div>
-        {error && (
-          <p role="alert" className="mt-2 text-sm text-red-300">
-            {error}
-          </p>
-        )}
-      </fieldset>
+      <SkyPanel className="mt-8 p-6 md:p-8">
+        <fieldset>
+          <legend className="sr-only">Run with</legend>
+          <h2 aria-hidden className={sectionTitleClass}>
+            Run With
+          </h2>
+          {team && (
+            <p className="mt-2 break-words text-blue-100/80">
+              For your runs in {team.name}. Your keys stay private to you.
+            </p>
+          )}
+          <div className="mt-5 grid gap-3 lg:grid-cols-3">
+            {options.map(({ id, label, hint }) => {
+              const missing = id !== "credits" && !saved[id];
+              return (
+                <label
+                  key={id}
+                  className={clsx(
+                    "relative flex gap-4 rounded-2xl p-4 transition-colors has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-yellow-300 lg:flex-col lg:p-5",
+                    selected === id ? "bg-white/15" : "bg-[#0b0f36]/60",
+                    missing
+                      ? "text-blue-100/70"
+                      : "cursor-pointer hover:bg-white/15",
+                  )}
+                >
+                  <input
+                    type="radio"
+                    name="run-with"
+                    checked={selected === id}
+                    disabled={missing}
+                    onChange={() => void choose(id)}
+                    className="peer sr-only"
+                  />
+                  <svg
+                    aria-hidden
+                    viewBox="-16 -16 32 32"
+                    className="size-8 shrink-0"
+                  >
+                    <path
+                      d={starPath(14)}
+                      strokeWidth="1.5"
+                      className={clsx(
+                        "transition-colors",
+                        selected === id
+                          ? "fill-[#ffd057] stroke-[#ffd057]"
+                          : missing
+                            ? "fill-none stroke-blue-100/40 [stroke-dasharray:2_3]"
+                            : "fill-none stroke-blue-100",
+                      )}
+                    />
+                  </svg>
+                  <span>
+                    <span className={clsx("text-lg", !missing && "text-white")}>
+                      {label}
+                    </span>
+                    <span className="mt-1 block text-pretty text-sm text-blue-100/80">
+                      {hint}
+                    </span>
+                  </span>
+                </label>
+              );
+            })}
+          </div>
+          {error && (
+            <p role="alert" className="mt-2 text-sm text-red-300">
+              {error}
+            </p>
+          )}
+        </fieldset>
+      </SkyPanel>
 
-      {providers.map((provider) => (
-        <KeyCard
-          key={provider.id}
-          provider={provider}
-          teamId={team?.id}
-          lastFour={saved[provider.id]}
-          onSaved={() => setChoice(null)}
-          onDeleted={() => setChoice(null)}
-        />
-      ))}
+      <div className="mt-4 grid gap-4 lg:grid-cols-2">
+        {providers.map((provider) => (
+          <KeyCard
+            key={provider.id}
+            provider={provider}
+            teamId={team?.id}
+            lastFour={saved[provider.id]}
+            onSaved={() => setChoice(null)}
+            onDeleted={() => setChoice(null)}
+          />
+        ))}
+      </div>
     </>
   );
 }
@@ -195,18 +230,18 @@ function KeyCard({
         event.preventDefault();
         void run("save");
       }}
-      className={clsx(cardClass, "mt-6 p-5")}
+      className={panelClass}
     >
       <div className="flex flex-wrap items-center justify-between gap-x-4">
-        <h2 className="text-xl font-medium">{name}</h2>
+        <h2 className={sectionTitleClass}>{name}</h2>
         {lastFour && (
-          <p className="text-sm text-slate-300">
+          <p className="text-slate-300">
             Saved, ends in <span className="font-mono">{lastFour}</span>
           </p>
         )}
       </div>
-      <label className="mt-3 block">
-        <span className="text-sm text-slate-300">
+      <label className="mt-5 block">
+        <span className="font-medium">
           {lastFour ? "Replace the key" : "API key"}
         </span>
         <input
@@ -220,14 +255,19 @@ function KeyCard({
           className={inputClass}
         />
       </label>
-      <p className="mt-2 text-sm text-slate-400">
+      <p className="mt-3 text-pretty text-sm leading-relaxed text-slate-300">
         Create one in{" "}
-        <a href={href} target="_blank" rel="noreferrer" className={linkClass}>
+        <a
+          href={href}
+          target="_blank"
+          rel="noreferrer"
+          className={textLinkClass}
+        >
           {site}
         </a>
         . We check that it works before saving it.
       </p>
-      <div className="mt-4 flex flex-wrap items-center gap-4">
+      <div className="mt-5 flex flex-wrap items-center gap-x-5 gap-y-2">
         <button type="submit" disabled={busy !== null} className={buttonClass}>
           {busy === "save" ? "Checking…" : "Save key"}
         </button>
@@ -236,7 +276,7 @@ function KeyCard({
             type="button"
             disabled={busy !== null}
             onClick={() => void run("delete")}
-            className={clsx(linkClass, "min-h-11 text-sm disabled:opacity-60")}
+            className={quietButtonClass}
           >
             {busy === "delete" ? "Deleting…" : "Delete key"}
           </button>

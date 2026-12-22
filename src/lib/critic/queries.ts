@@ -1,7 +1,17 @@
 import "server-only";
 
-import { and, asc, countDistinct, desc, eq, inArray } from "drizzle-orm";
+import {
+  and,
+  asc,
+  countDistinct,
+  desc,
+  eq,
+  inArray,
+  lte,
+  sql,
+} from "drizzle-orm";
 
+import { groupScores, MAX_SCORES } from "@/lib/critic/scores";
 import { db, schema } from "@/lib/db";
 import {
   canOpen,
@@ -83,6 +93,56 @@ export async function listRecentCritiques(workspace: Workspace, limit = 8) {
     },
   });
   return rows.map(settle);
+}
+
+const scoreDate = new Intl.DateTimeFormat("en", { dateStyle: "medium" });
+
+/**
+ * The latest scores of the projects critiqued most recently: a few, or
+ * `maxProjects` of them.
+ */
+export async function listScoreHistory(
+  workspace: Workspace,
+  maxProjects?: number,
+) {
+  // Counted per project, so a busy project can't push the others out.
+  const ranked = db
+    .select({
+      id: schema.critique.id,
+      score: schema.critique.score,
+      createdAt: schema.critique.createdAt,
+      projectId: schema.critique.projectId,
+      place:
+        sql<number>`row_number() over (partition by ${schema.critique.projectId} order by ${schema.critique.createdAt} desc)`.as(
+          "place",
+        ),
+    })
+    .from(schema.critique)
+    .where(
+      and(
+        eq(schema.critique.status, "done"),
+        inArray(schema.critique.projectId, projectIds(inWorkspace(workspace))),
+      ),
+    )
+    .as("ranked");
+  const rows = await db
+    .select({
+      id: ranked.id,
+      score: ranked.score,
+      createdAt: ranked.createdAt,
+      project: { id: schema.project.id, name: schema.project.name },
+    })
+    .from(ranked)
+    .innerJoin(schema.project, eq(schema.project.id, ranked.projectId))
+    .where(lte(ranked.place, MAX_SCORES))
+    .orderBy(desc(ranked.createdAt));
+  return groupScores(
+    rows.map(({ createdAt, ...row }) => ({
+      ...row,
+      date: scoreDate.format(createdAt),
+    })),
+    maxProjects,
+  );
 }
 
 export async function getCritique(id: string, userId: string) {

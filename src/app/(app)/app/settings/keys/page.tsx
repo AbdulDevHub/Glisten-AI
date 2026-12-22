@@ -21,7 +21,9 @@ export default async function KeysPage() {
   ]);
   return (
     <>
-      <p className="text-slate-300">{settings.keys}</p>
+      <p className="max-w-2xl text-pretty text-lg text-slate-300">
+        {settings.keys}
+      </p>
       <KeySettings
         key={workspace.teamId}
         team={

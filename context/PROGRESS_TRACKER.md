@@ -72,6 +72,17 @@ When old log entries stop being useful, fold them into "Earlier history" instead
 
 ## Session log
 
+### 2026-12-21 (Critic, branch `dashboard-redesign`)
+
+- The Critic page and a single critique are redesigned (see `context/UI_RULES.md`). A critique opened while it's running now appears by itself when it's done.
+- PR #21 is merged. The user wants more app pages finished before the next PR. The Generator, its workspace, Projects, the single project page, Settings and the team invite followed the same day, so every page has the new look.
+
+### 2026-12-21 (dashboard, branch `dashboard-redesign`)
+
+- The public pages are PR #21. The dashboard is redesigned on its own branch, built on that one; sign-in already had its observatory, so it stays.
+- Still in the old look: critic, generator, projects, settings (account, team, keys, billing) and the invite page.
+- To sign in locally without sending an email, `RESEND_API_KEY` has to be missing in the dev server; a blank value from the shell is overridden by `.env.local`.
+
 ### 2026-12-21 (the other public pages, branch `homepage-opus-5-6`)
 
 - First built around a balloon flight; the user found that too much, since Glisten suggests stars, so every balloon became a star, a constellation or (on the homepage's sample page) Saturn. At the user's request, Works With Your Stack came back and the gold key band moved below the audiences. New `Sky` and `SkyHeader` give features, use cases, blog, contact, pricing and the changelog their own hour of sky over the same hills.

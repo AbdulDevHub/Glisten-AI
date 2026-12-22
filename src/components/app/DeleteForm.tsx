@@ -4,7 +4,12 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import clsx from "clsx";
 
-import { buttonClass, cardClass, inputClass } from "@/components/critic/styles";
+import {
+  buttonClass,
+  inputClass,
+  panelClass,
+  sectionTitleClass,
+} from "@/components/critic/styles";
 import { authClient } from "@/lib/auth-client";
 import { sendJson } from "@/lib/send-json";
 
@@ -48,13 +53,18 @@ export default function DeleteForm({
   }
 
   return (
-    <form onSubmit={onSubmit} className={clsx(cardClass, "mt-10 p-5")}>
-      <h2 className="text-xl font-medium">
+    <form
+      onSubmit={onSubmit}
+      className={clsx(panelClass, teamId ? "mt-14" : "mt-4")}
+    >
+      <h2 className={sectionTitleClass}>
         {teamId ? "Delete Team" : "Delete Account"}
       </h2>
-      <div className="mt-2 grid gap-2 text-sm text-slate-300">{children}</div>
-      <label className="mt-4 block">
-        <span className="break-words text-sm text-slate-300">
+      <div className="mt-3 grid max-w-2xl gap-2 text-pretty text-slate-300">
+        {children}
+      </div>
+      <label className="mt-6 block max-w-md">
+        <span className="break-words text-slate-300">
           Type <span className="text-white">{expected}</span> to confirm
         </span>
         <input

@@ -1,4 +1,5 @@
 import SettingsNav from "@/components/app/SettingsNav";
+import { appTitleClass } from "@/components/critic/styles";
 
 /** Title and tabs shared by the settings pages. Each page checks the session. */
 export default function SettingsLayout({
@@ -6,9 +7,9 @@ export default function SettingsLayout({
 }: Readonly<{ children: React.ReactNode }>) {
   return (
     <section>
-      <h1 className="text-3xl font-medium md:text-4xl">Settings</h1>
+      <h1 className={appTitleClass}>Settings</h1>
       <SettingsNav />
-      <div className="mt-6 max-w-2xl">{children}</div>
+      <div className="mt-8">{children}</div>
     </section>
   );
 }

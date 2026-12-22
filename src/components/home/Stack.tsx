@@ -1,6 +1,7 @@
 "use client";
 
 import { useRef, type CSSProperties } from "react";
+import Image from "next/image";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { useGSAP } from "@gsap/react";
@@ -17,6 +18,8 @@ import {
 import { stack, type StackTool } from "@/content/home";
 
 import LogoMark from "./LogoMark";
+import StackStars from "./StackStars";
+import glow from "./stack-glow.jpg";
 
 const ICONS: Record<StackTool["id"], IconType> = {
   claude: SiClaude,
@@ -32,53 +35,60 @@ type Layout = {
   width: number;
   height: number;
   logo: Place;
+  logoWidth: number;
+  /** Across one tool's circle. */
+  tool: number;
   /** In the order of `stack.tools`. */
   places: Place[];
-  /** The two places each tool's line joins, starting nearest the logo. */
+  /** Where each tool's line starts: at the logo, or at a tool nearer to it. */
   from: ("logo" | number)[];
+  /** When the light gets to each tool, counted in lines from the logo. */
+  steps: number[];
 };
 
-/** One row, with the logo in the middle. */
+/** One row, with the logo in the middle and 50 between everything. */
 const ROW: Layout = {
-  width: 1200,
-  height: 150,
-  logo: [600, 75],
-  places: [
-    [125, 75],
-    [275, 75],
-    [425, 75],
-    [775, 75],
-    [925, 75],
-    [1075, 75],
-  ],
+  width: 920,
+  height: 140,
+  logo: [460, 70],
+  logoWidth: 156,
+  tool: 76,
+  places: [42, 168, 294, 626, 752, 878].map((x) => [x, 70] as const),
   from: [1, 2, "logo", "logo", 3, 4],
+  steps: [2, 1, 0, 0, 1, 2],
 };
 /** Small screens: three above the logo and three below. */
 const ROWS: Layout = {
   width: 320,
-  height: 290,
-  logo: [160, 145],
+  height: 270,
+  logo: [160, 135],
+  logoWidth: 108,
+  tool: 60,
   places: [
-    [270, 32],
-    [50, 32],
-    [160, 32],
-    [160, 258],
-    [50, 258],
-    [270, 258],
+    [256, 31],
+    [64, 31],
+    [160, 31],
+    [160, 239],
+    [64, 239],
+    [256, 239],
   ],
   from: [2, 2, "logo", "logo", 3, 3],
+  steps: [1, 1, 0, 0, 1, 1],
 };
 
-/** How far a tool is from the logo, counted in tools. */
-const step = (index: number) => (index < 3 ? 2 - index : index - 3);
+/** The logo's height as a share of its width. */
+const LOGO_RATIO = 0.89;
 
-/** The star in the logo, for the large shapes in the background. */
-const LOGO_STAR =
-  "M18.12 6.48a.81.81 0 00-.3.39l-.77 2.11a12.14 12.14 0 01-7.23 7.23L7.7 17a.81.81 0 000 1.52l2.12.78a12.14 12.14 0 017.23 7.23l.77 2.11a.81.81 0 001.53 0l.77-2.11a12.14 12.14 0 017.23-7.23l2.12-.78a.8.8 0 000-1.52l-2.12-.78a12.14 12.14 0 01-7.23-7.23l-.77-2.11a.81.81 0 00-1.23-.39z";
+/** Seconds: the logo's rise, the light's trip along a line and past a tool. */
+const RISE = 0.45;
+const TRIP = 0.32;
+const PASS = 0.14;
+/** The parts of the row at rest. */
+const DIM = { logo: 0.8, tool: 0.7 };
 
 /**
- * What Glisten works with. The logo brightens, and its light travels outwards
- * along the lines, through one tool after another.
+ * What Glisten works with. The logo brightens, and at its brightest a light
+ * leaves it along the lines, so each tool is brightest as the light passes.
  */
 export default function Stack() {
   gsap.registerPlugin(useGSAP, ScrollTrigger);
@@ -87,12 +97,10 @@ export default function Stack() {
   useGSAP(
     () => {
       const media = gsap.matchMedia();
-      media.add("(prefers-reduced-motion: no-preference)", () => {
-        const each = (index: number) => step(index) * 0.3;
-        const signals = gsap.utils.toArray<HTMLElement>("[data-signal]");
+      const motion = "(prefers-reduced-motion: no-preference)";
+      const play = (layout: Layout, name: string) => {
         const timeline = gsap.timeline({
           repeat: -1,
-          defaults: { ease: "power2.inOut" },
           scrollTrigger: {
             trigger: section.current,
             start: "top bottom",
@@ -100,81 +108,66 @@ export default function Stack() {
             toggleActions: "play pause resume pause",
           },
         });
-        timeline
-          .to("[data-logo]", {
-            keyframes: [
-              {
-                filter: "brightness(2.2)",
-                opacity: 1,
-                duration: 0.4,
-                ease: "power2.in",
-              },
-              { filter: "brightness(1.3)", opacity: 1, duration: 0.9 },
-            ],
-          })
-          .fromTo(
-            signals,
-            { xPercent: 0 },
+        timeline.to("[data-logo]", {
+          keyframes: [
             {
-              xPercent: 200,
-              duration: 1,
-              stagger: (i) => each(Number(signals[i].dataset.signal)),
+              filter: "brightness(2)",
+              opacity: 1,
+              duration: RISE,
+              ease: "power2.in",
             },
-            0.1,
+            {
+              filter: "brightness(1)",
+              opacity: DIM.logo,
+              duration: 1.1,
+              ease: "power2.out",
+            },
+          ],
+        });
+        layout.steps.forEach((step, i) => {
+          const leaves = RISE + step * (TRIP + PASS);
+          // Its front is at the end of the line halfway, its tail at the end.
+          timeline.fromTo(
+            `[data-signal="${name}-${i}"]`,
+            { xPercent: 0 },
+            { xPercent: 200, duration: TRIP * 2, ease: "none" },
+            leaves,
           );
-        stack.tools.forEach((_, i) => {
           timeline.to(
             `[data-tool="${i}"]`,
             {
               keyframes: [
-                {
-                  opacity: 1,
-                  boxShadow: "0 0 32px 4px rgba(191,219,254,0.75)",
-                  duration: 1,
-                },
-                {
-                  opacity: 0.75,
-                  boxShadow: "0 0 32px 4px rgba(191,219,254,0)",
-                  duration: 1,
-                },
+                { opacity: 1, duration: 0.3, ease: "power2.in" },
+                { opacity: DIM.tool, duration: 1.2, ease: "power1.inOut" },
               ],
             },
-            0.2 + each(i),
+            leaves + TRIP + PASS / 2 - 0.3,
           );
         });
-      });
+      };
+      media.add(`${motion} and (min-width: 768px)`, () => play(ROW, "row"));
+      media.add(`${motion} and (max-width: 767.98px)`, () =>
+        play(ROWS, "rows"),
+      );
     },
     { scope: section },
   );
 
   return (
     <section ref={section} className="px-3 md:px-6">
-      <div className="relative isolate mx-auto max-w-[88rem] overflow-hidden rounded-[2rem] bg-[linear-gradient(160deg,#2a3bc0,#3a37b8_55%,#5a3bb0)] px-5 py-14 md:rounded-[3rem] md:px-14 md:py-20">
-        <svg
-          aria-hidden
-          viewBox="0 0 1200 700"
-          preserveAspectRatio="xMidYMid slice"
-          className="absolute inset-0 -z-10 size-full"
-        >
-          <defs>
-            <linearGradient id="stack-star" x1="0" x2="1">
-              <stop stopColor="#fff" stopOpacity="0" />
-              <stop offset="1" stopColor="#fff" stopOpacity="0.07" />
-            </linearGradient>
-          </defs>
-          {[-250, 130, 510].map((x) => (
-            <path
-              key={x}
-              d={LOGO_STAR}
-              transform={`translate(${x} -190) rotate(-8 400 540) scale(38)`}
-              fill="url(#stack-star)"
-              stroke="#fff"
-              strokeOpacity="0.1"
-              strokeWidth="1.5"
-              vectorEffect="non-scaling-stroke"
-            />
-          ))}
-        </svg>
+      <div className="relative isolate mx-auto max-w-[88rem] overflow-hidden rounded-[2rem] px-5 py-14 ring-1 ring-inset ring-blue-100/10 md:rounded-[3rem] md:px-14 md:py-20">
+        <Image
+          src={glow}
+          alt=""
+          fill
+          sizes="(min-width: 1408px) 1408px, 100vw"
+          quality={90}
+          placeholder="blur"
+          className="-z-10 object-cover"
+        />
+        <div aria-hidden className="absolute inset-0 -z-10">
+          <StackStars />
+        </div>
 
         <h2 className="text-balance text-center text-5xl font-medium leading-[0.98] tracking-[-0.035em] md:text-7xl xl:text-[5.5rem]">
           {stack.heading}
@@ -183,16 +176,21 @@ export default function Stack() {
           {stack.body}
         </p>
 
-        <div className="relative mx-auto mt-10 aspect-[320/290] max-w-xs md:mt-14 md:aspect-[1200/150] md:max-w-none">
-          <Lines layout={ROWS} className="md:hidden" />
-          <Lines layout={ROW} className="max-md:hidden" />
+        <div className="relative mx-auto mt-10 aspect-[320/270] max-w-xs md:mt-14 md:aspect-[920/140] md:max-w-[57.5rem]">
+          <Lines layout={ROWS} name="rows" className="md:hidden" />
+          <Lines layout={ROW} name="row" className="max-md:hidden" />
           <div
             data-logo
-            className="absolute left-1/2 top-1/2 w-[32%] -translate-x-1/2 -translate-y-1/2 brightness-[1.3] md:w-[13%]"
+            style={
+              {
+                "--small": `${(ROWS.logoWidth / ROWS.width) * 100}%`,
+                "--wide": `${(ROW.logoWidth / ROW.width) * 100}%`,
+                opacity: DIM.logo,
+              } as CSSProperties
+            }
+            className="absolute left-1/2 top-1/2 w-[var(--small)] -translate-x-1/2 -translate-y-1/2 brightness-100 md:w-[var(--wide)]"
           >
-            {/* Dark glass, so the blue logo stands out from the blue panel. */}
-            <div className="absolute inset-[3%] bg-[#080b2e] [clip-path:polygon(25%_0,75%_0,100%_50%,75%_100%,25%_100%,0_50%)]" />
-            <LogoMark className="relative w-full" />
+            <LogoMark className="w-full" />
           </div>
           <ul>
             {stack.tools.map(({ id, name }, i) => {
@@ -200,19 +198,26 @@ export default function Stack() {
               return (
                 <li
                   key={id}
-                  data-tool={i}
                   title={name}
                   style={
                     {
                       "--x": `${(ROW.places[i][0] / ROW.width) * 100}%`,
                       "--small-x": `${(ROWS.places[i][0] / ROWS.width) * 100}%`,
                       "--small-y": `${(ROWS.places[i][1] / ROWS.height) * 100}%`,
+                      "--small": `${(ROWS.tool / ROWS.width) * 100}%`,
+                      "--wide": `${(ROW.tool / ROW.width) * 100}%`,
                     } as CSSProperties
                   }
-                  className="absolute left-[var(--small-x)] top-[var(--small-y)] grid aspect-square w-[19%] -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full border border-blue-100/60 bg-[#080b2e] text-white opacity-75 shadow-[0_0_32px_4px_rgba(191,219,254,0)] md:left-[var(--x)] md:top-1/2 md:w-[7%]"
+                  className="absolute left-[var(--small-x)] top-[var(--small-y)] aspect-square w-[var(--small)] -translate-x-1/2 -translate-y-1/2 md:left-[var(--x)] md:top-1/2 md:w-[var(--wide)]"
                 >
-                  <Icon aria-hidden className="size-[55%]" />
-                  <span className="sr-only">{name}</span>
+                  <span
+                    data-tool={i}
+                    style={{ opacity: DIM.tool }}
+                    className="grid size-full place-items-center rounded-full border border-blue-50/30 bg-blue-50/25 text-blue-50 motion-reduce:!opacity-100"
+                  >
+                    <Icon aria-hidden className="size-[60%]" />
+                    <span className="sr-only">{name}</span>
+                  </span>
                 </li>
               );
             })}
@@ -223,33 +228,42 @@ export default function Stack() {
   );
 }
 
-/** How much of a line is hidden behind the logo or a tool, at each end. */
-const HIDDEN = { logo: 0.45, tool: 0.28 };
-
-/** A line to every tool, and the light that runs along it with a fading tail. */
-function Lines({ layout, className }: { layout: Layout; className: string }) {
-  const { width, height, logo, places, from } = layout;
+/** A line to every tool, from edge to edge, and the light that runs along it. */
+function Lines({
+  layout,
+  name,
+  className,
+}: {
+  layout: Layout;
+  name: string;
+  className: string;
+}) {
+  const { width, height, logo, logoWidth, tool, places, from } = layout;
   return (
     <div aria-hidden className={`absolute inset-0 ${className}`}>
       {places.map(([x, y], i) => {
         const start = from[i];
         const [x0, y0] = start === "logo" ? logo : places[start];
-        const near = start === "logo" ? HIDDEN.logo : HIDDEN.tool;
-        const length = Math.hypot(x - x0, y - y0) * (1 - near - HIDDEN.tool);
+        const distance = Math.hypot(x - x0, y - y0);
+        const near =
+          start === "logo"
+            ? (logoWidth / 2) * (y === y0 ? 1 : LOGO_RATIO)
+            : tool / 2;
+        const length = distance - near - tool / 2;
         return (
           <span
             key={i}
             style={{
-              left: `${((x0 + (x - x0) * near) / width) * 100}%`,
-              top: `${((y0 + (y - y0) * near) / height) * 100}%`,
+              left: `${((x0 + ((x - x0) * near) / distance) / width) * 100}%`,
+              top: `${((y0 + ((y - y0) * near) / distance) / height) * 100}%`,
               width: `${(length / width) * 100}%`,
               rotate: `${Math.round((Math.atan2(y - y0, x - x0) * 180) / Math.PI)}deg`,
             }}
-            className="absolute h-[1.5px] origin-left overflow-hidden bg-white/35"
+            className="absolute -mt-px h-0.5 origin-left overflow-hidden bg-white/10"
           >
             <span
-              data-signal={i}
-              className="absolute inset-y-0 -left-full w-full bg-gradient-to-r from-transparent from-30% to-white"
+              data-signal={`${name}-${i}`}
+              className="absolute inset-y-0 -left-full w-full bg-gradient-to-r from-transparent to-blue-200"
             />
           </span>
         );

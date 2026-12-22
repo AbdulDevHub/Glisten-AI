@@ -7,6 +7,7 @@ import AddKeyNotice from "@/components/billing/AddKeyNotice";
 import GeneratorWorkspace from "@/components/generator/GeneratorWorkspace";
 import OpenItemWorkspace from "@/components/team/OpenItemWorkspace";
 import TeamPlanNotice from "@/components/team/TeamPlanNotice";
+import { textLinkClass } from "@/components/textLink";
 import { canUseTools } from "@/lib/ai/access";
 import { getPayment } from "@/lib/billing/credits";
 import { getGeneration } from "@/lib/generator/queries";
@@ -30,15 +31,13 @@ export default async function GenerationPage({
   const allowed = canUseTools(user.email);
   const payment = allowed ? await getPayment(workspace, user.email) : null;
 
-  const linkClass = "text-blue-200 underline hover:text-yellow-300";
-
   return (
     <section>
       <OpenItemWorkspace teamId={workspace.teamId} />
-      <p className="break-words text-sm text-slate-400">
+      <p className="break-words text-slate-400">
         <Link
           href={`/app/projects/${generation.project.id}`}
-          className={linkClass}
+          className={textLinkClass}
         >
           {generation.project.name === generation.title
             ? "Project"
@@ -49,14 +48,14 @@ export default async function GenerationPage({
             {" · "}
             <Link
               href={`/app/critic/${generation.critiqueId}`}
-              className={linkClass}
+              className={textLinkClass}
             >
               Original critique
             </Link>
           </>
         )}
       </p>
-      <h1 className="mt-2 break-words text-2xl font-medium md:text-3xl">
+      <h1 className="mt-4 max-w-5xl text-pretty break-words text-3xl font-medium tracking-[-0.03em] md:text-4xl">
         {generation.title}
       </h1>
       {allowed && !payment && (

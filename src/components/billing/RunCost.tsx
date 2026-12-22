@@ -1,13 +1,12 @@
 import Link from "next/link";
 import clsx from "clsx";
 
+import { textLinkClass } from "@/components/textLink";
 import type { getPayment } from "@/lib/billing/credits";
 import { creditLabel, runCost, type RunAction } from "@/lib/billing/costs";
 
 /** What pays for this person's runs, and the balance when it's credits. */
 export type Payment = NonNullable<Awaited<ReturnType<typeof getPayment>>>;
-
-const linkClass = "text-blue-200 underline hover:text-yellow-300";
 
 /** The line by a Run button that says what the run costs. */
 export default function RunCost({
@@ -27,7 +26,7 @@ export default function RunCost({
       {source !== "credits" ? (
         <>
           Runs on{" "}
-          <Link href="/app/settings/keys" className={linkClass}>
+          <Link href="/app/settings/keys" className={textLinkClass}>
             your {source === "openai" ? "OpenAI" : "Claude"} key
           </Link>
           .
@@ -40,7 +39,7 @@ export default function RunCost({
           {balance}.{" "}
           {canBuy ? (
             <>
-              <Link href="/app/settings/billing" className={linkClass}>
+              <Link href="/app/settings/billing" className={textLinkClass}>
                 Get credits
               </Link>{" "}
               or{" "}
@@ -48,7 +47,7 @@ export default function RunCost({
           ) : (
             team && "Ask the owner for more, or "
           )}
-          <Link href="/app/settings/keys" className={linkClass}>
+          <Link href="/app/settings/keys" className={textLinkClass}>
             {canBuy || team ? "use" : "Use"} your own key
           </Link>
           .
