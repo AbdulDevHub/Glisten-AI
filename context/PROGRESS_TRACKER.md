@@ -72,6 +72,11 @@ When old log entries stop being useful, fold them into "Earlier history" instead
 
 ## Session log
 
+### 2026-12-21 (Critic, branch `dashboard-redesign`)
+
+- The Critic page and a single critique are redesigned (see `context/UI_RULES.md`). A critique opened while it's running now appears by itself when it's done.
+- PR #21 is merged. The user wants more app pages finished before the next PR. Still in the old look: Generator, Projects, Settings and the team invite, each with their single-item pages.
+
 ### 2026-12-21 (dashboard, branch `dashboard-redesign`)
 
 - The public pages are PR #21. The dashboard is redesigned on its own branch, built on that one; sign-in already had its observatory, so it stays.

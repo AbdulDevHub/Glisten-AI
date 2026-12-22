@@ -538,6 +538,102 @@ html:has(.site-header) {
   --fixed: 1;
 }
 
+/* The switch in the app's forms: a star that slides across. */
+.star-switch {
+  appearance: none;
+  position: relative;
+  flex-shrink: 0;
+  width: 3.25rem;
+  height: 1.875rem;
+  border-radius: 999px;
+  background: rgb(7 10 36 / 0.7);
+  box-shadow: inset 0 0 0 1.5px rgb(191 219 254 / 0.55);
+  cursor: pointer;
+  transition: background-color 0.2s;
+}
+
+.star-switch::before {
+  content: "";
+  position: absolute;
+  inset: 0.25rem auto 0.25rem 0.25rem;
+  width: 1.375rem;
+  background: #bfdbfe;
+  clip-path: path(
+    "M11 0Q13.2 8.8 22 11 13.2 13.2 11 22 8.8 13.2 0 11 8.8 8.8 11 0Z"
+  );
+  transition:
+    transform 0.25s cubic-bezier(0.23, 1, 0.32, 1),
+    background-color 0.2s;
+}
+
+.star-switch:checked {
+  background: #ffd057;
+  box-shadow: none;
+}
+
+.star-switch:checked::before {
+  background: #0b0d24;
+  transform: translateX(1.375rem) rotate(90deg);
+}
+
+.star-switch:focus-visible {
+  outline: 2px solid #fde047;
+  outline-offset: 3px;
+}
+
+/* Windows' high contrast mode drops the drawing, so it gets its own checkbox. */
+@media (forced-colors: active) {
+  .star-switch {
+    appearance: auto;
+  }
+
+  .star-switch::before {
+    display: none;
+  }
+}
+
+/* A critique being made: a light moves over the page and stars flicker. */
+.scan-star {
+  opacity: 0.8;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .scan-beam {
+    animation: scan-beam 2.6s ease-in-out infinite;
+  }
+
+  .scan-star {
+    animation: scan-star 2.3s ease-in-out infinite both;
+  }
+
+  /* The stars over a critique's score. */
+  .arc-star {
+    animation: star-in 0.4s cubic-bezier(0.23, 1, 0.32, 1) both;
+  }
+}
+
+@keyframes scan-beam {
+  from {
+    transform: translateY(-100%);
+  }
+  to {
+    transform: translateY(30%);
+  }
+}
+
+@keyframes scan-star {
+  0%,
+  60%,
+  100% {
+    opacity: 0;
+    scale: 0.2;
+  }
+  30% {
+    opacity: 1;
+    scale: 1;
+  }
+}
+
 /* The line between a project's scores on the dashboard, drawn once its stars
    have moved into place. */
 @media (prefers-reduced-motion: no-preference) {

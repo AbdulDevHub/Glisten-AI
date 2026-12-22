@@ -205,7 +205,7 @@ export default function TeamPeople({
                   <button
                     type="button"
                     onClick={() => void copyLink(id)}
-                    className="min-h-11 text-sm text-blue-200 underline outline-none ring-yellow-300 hover:text-yellow-300 focus-visible:ring-2"
+                    className="min-h-11 rounded text-sm font-medium text-blue-200 outline-none ring-yellow-300 hover:text-yellow-300 focus-visible:ring-2"
                   >
                     Copy invite link
                   </button>
@@ -220,7 +220,7 @@ export default function TeamPeople({
                         }),
                       )
                     }
-                    className="min-h-11 text-sm text-blue-200 underline outline-none ring-yellow-300 hover:text-yellow-300 focus-visible:ring-2 disabled:opacity-60"
+                    className="min-h-11 rounded text-sm font-medium text-blue-200 outline-none ring-yellow-300 hover:text-yellow-300 focus-visible:ring-2 disabled:opacity-60"
                   >
                     Cancel invite
                   </button>

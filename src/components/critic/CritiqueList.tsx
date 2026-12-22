@@ -25,15 +25,17 @@ export default function CritiqueList({
   showProject = true,
   showAuthor = false,
   numbered = false,
+  className,
 }: {
   items: Item[];
   showProject?: boolean;
   /** For teams: who ran it. */
   showAuthor?: boolean;
   numbered?: boolean;
+  className?: string;
 }) {
   return (
-    <ul className="grid grid-cols-1 gap-3">
+    <ul className={clsx("grid grid-cols-1 gap-3", className)}>
       {items.map((item, index) => (
         <li key={item.id}>
           <Link

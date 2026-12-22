@@ -1,6 +1,7 @@
 import Link from "next/link";
 
 import Notice from "@/components/Notice";
+import { textLinkClass } from "@/components/textLink";
 import { team } from "@/content/app";
 import { canManageBilling, type Role } from "@/lib/roles";
 
@@ -10,7 +11,7 @@ export default function TeamPlanNotice({ role }: { role: Role }) {
     <Notice>
       {team.readOnly}{" "}
       {canManageBilling(role) ? (
-        <Link href="/app/settings/billing" className="underline">
+        <Link href="/app/settings/billing" className={textLinkClass}>
           Choose seats and subscribe
         </Link>
       ) : (

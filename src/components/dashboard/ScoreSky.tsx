@@ -4,10 +4,10 @@ import { useState } from "react";
 import clsx from "clsx";
 import Link from "next/link";
 
-import { dust, starPath } from "@/components/pricing/geometry";
+import SkyPanel from "@/components/app/SkyPanel";
+import { starPath } from "@/components/pricing/geometry";
 import { describeChange, type ScoreHistory } from "@/lib/critic/scores";
 
-const DUST = dust(90, 900, 420);
 /** The scores where the critic's verdict changes (`scoreTone`). */
 const LEVELS = [90, 70, 50];
 
@@ -193,24 +193,10 @@ export default function ScoreSky({ projects }: { projects: ScoreHistory[] }) {
 
 function Sky({ children }: { children: React.ReactNode }) {
   return (
-    <div className="relative isolate overflow-hidden rounded-[2rem] bg-[linear-gradient(165deg,#0d1240,#1b2270_60%,#3a2f86)] p-6 md:p-9">
-      <svg
-        aria-hidden
-        viewBox="0 0 900 420"
-        preserveAspectRatio="xMidYMid slice"
-        className="absolute inset-0 -z-10 size-full fill-blue-100/25"
-      >
-        {DUST.map(({ x, y, size }) => (
-          <path
-            key={`${x},${y}`}
-            d={starPath(size)}
-            transform={`translate(${x} ${y})`}
-          />
-        ))}
-      </svg>
+    <SkyPanel className="p-6 md:p-9">
       <div className="grid gap-8 lg:grid-cols-[minmax(0,16rem)_minmax(0,1fr)] lg:gap-10">
         {children}
       </div>
-    </div>
+    </SkyPanel>
   );
 }

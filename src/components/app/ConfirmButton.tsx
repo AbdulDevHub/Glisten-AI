@@ -4,7 +4,7 @@ import { useState } from "react";
 import clsx from "clsx";
 
 const linkClass =
-  "min-h-11 text-sm underline outline-none ring-yellow-300 focus-visible:ring-2 disabled:opacity-60";
+  "min-h-11 rounded text-sm font-medium outline-none ring-yellow-300 focus-visible:ring-2 disabled:opacity-60";
 
 /** A text button that asks once more before doing something hard to undo. */
 export default function ConfirmButton({

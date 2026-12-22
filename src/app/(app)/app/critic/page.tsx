@@ -4,6 +4,7 @@ import AddKeyNotice from "@/components/billing/AddKeyNotice";
 import Notice from "@/components/Notice";
 import CritiqueForm from "@/components/critic/CritiqueForm";
 import CritiqueList from "@/components/critic/CritiqueList";
+import { appTitleClass } from "@/components/critic/styles";
 import OpenItemWorkspace from "@/components/team/OpenItemWorkspace";
 import TeamPlanNotice from "@/components/team/TeamPlanNotice";
 import { critic } from "@/content/app";
@@ -35,10 +36,12 @@ export default async function CriticPage({
   return (
     <section>
       <OpenItemWorkspace teamId={workspace.teamId} />
-      <h1 className="text-3xl font-medium md:text-4xl">{critic.title}</h1>
-      <p className="mt-3 max-w-2xl text-slate-300">{critic.body}</p>
+      <h1 className={appTitleClass}>{critic.title}</h1>
+      <p className="mt-4 max-w-2xl text-pretty text-lg text-slate-300">
+        {critic.body}
+      </p>
 
-      <div className="mt-8 max-w-3xl">
+      <div className="mt-8 md:mt-10">
         {payment?.needsKey ? (
           <AddKeyNotice />
         ) : payment ? (
@@ -57,11 +60,14 @@ export default async function CriticPage({
       </div>
 
       {recent.length > 0 && (
-        <div className="mt-12 max-w-3xl">
-          <h2 className="text-xl font-medium">Recent Critiques</h2>
-          <div className="mt-4">
+        <div className="mt-14">
+          <h2 className="text-2xl font-medium tracking-[-0.02em]">
+            Recent Critiques
+          </h2>
+          <div className="mt-5">
             <CritiqueList
               items={recent}
+              className="lg:grid-cols-2"
               showAuthor={workspace.teamId !== null}
             />
           </div>

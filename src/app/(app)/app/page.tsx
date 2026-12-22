@@ -1,6 +1,7 @@
 import Link from "next/link";
 
 import CritiqueList from "@/components/critic/CritiqueList";
+import { appTitleClass } from "@/components/critic/styles";
 import GenerationList from "@/components/generator/GenerationList";
 import ScoreSky from "@/components/dashboard/ScoreSky";
 import ToolCards from "@/components/dashboard/ToolCards";
@@ -25,7 +26,7 @@ export default async function DashboardPage() {
 
   return (
     <section>
-      <h1 className="text-balance break-words text-4xl font-medium tracking-[-0.03em] md:text-6xl">
+      <h1 className={appTitleClass}>
         Welcome{firstName ? `, ${firstName}` : ""}
       </h1>
 
