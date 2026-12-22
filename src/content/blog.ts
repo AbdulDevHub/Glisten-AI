@@ -9,24 +9,28 @@ export type BlogPost = {
   /** ISO date (YYYY-MM-DD). */
   date: string;
   author: string;
+  /** The constellation on its cover (PostCover.tsx). */
+  cover: "tag" | "loop";
 };
 
 export const posts: BlogPost[] = [
   {
     slug: "pricing-without-a-free-tier",
-    title: "Why Glisten has no free hosted tier",
+    title: "Why Glisten Has No Free Hosted Tier",
     description:
       "Every AI run costs real money. Here's how BYOK and credits keep pricing honest.",
     date: "2026-11-08",
     author: "Abdul Khan",
+    cover: "tag",
   },
   {
     slug: "why-we-are-building-glisten",
-    title: "Why we're building Glisten",
+    title: "Why We're Building Glisten",
     description:
       "A design critic and a UI generator in one place, and the plan for getting there.",
     date: "2026-11-06",
     author: "Abdul Khan",
+    cover: "loop",
   },
 ];
 

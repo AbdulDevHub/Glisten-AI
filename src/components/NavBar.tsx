@@ -4,6 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import type { NavItem } from "@/content/types";
 import ButtonLink from "@/components/ButtonLink";
+import HoverStar from "@/components/HoverStar";
 import WordMark from "@/components/WordMark";
 import { MdMenu, MdClose } from "react-icons/md";
 import clsx from "clsx";
@@ -37,11 +38,15 @@ export default function NavBar({ navigation }: NavBarProps) {
           </button>
         </div>
 
-        {/* Mobile Nav */}
+        {/* Mobile Nav. Closed, it is cut to nothing, not moved off the side:
+            some phones widen the page to fit what is out there. */}
         <div
+          data-open={open || undefined}
           className={clsx(
-            "ga-4 fixed bottom-0 left-0 right-0 top-0 z-40 flex flex-col items-end bg-[#070815] pr-4 pt-14 transition-transform duration-300 ease-in-out motion-reduce:transition-none md:hidden",
-            open ? "translate-x-0" : "translate-x-[100%]",
+            "phone-menu fixed bottom-0 left-0 right-0 top-0 z-40 flex flex-col items-end bg-[#070815] pr-4 pt-14 transition-[clip-path,visibility] duration-300 ease-in-out motion-reduce:transition-none md:hidden",
+            open
+              ? "[clip-path:inset(0)]"
+              : "invisible [clip-path:inset(0_0_0_100%)]",
           )}
         >
           <button
@@ -73,13 +78,14 @@ export default function NavBar({ navigation }: NavBarProps) {
               return (
                 <Link
                   key={item.label}
-                  className="block px-3 text-3xl first:mt-8"
+                  className="group relative block rounded px-3 text-3xl outline-none ring-yellow-300 transition-colors duration-200 first:mt-8 hover:text-yellow-200 focus-visible:text-yellow-200 focus-visible:ring-2 aria-[current]:text-yellow-200"
                   href={item.href}
                   onClick={() => setOpen(false)}
                   aria-current={
                     pathname.includes(item.href) ? "page" : undefined
                   }
                 >
+                  <HoverStar className="-left-4 top-2.5 size-4" />
                   {item.label}
                 </Link>
               );
@@ -109,12 +115,13 @@ export default function NavBar({ navigation }: NavBarProps) {
               <li key={item.label}>
                 <Link
                   href={item.href}
-                  className="inline-flex min-h-11 items-center"
+                  className="group relative inline-flex min-h-11 items-center rounded outline-none ring-yellow-300 transition-colors duration-200 hover:text-yellow-200 focus-visible:text-yellow-200 focus-visible:ring-2 aria-[current]:text-yellow-200"
                   aria-current={
                     pathname.includes(item.href) ? "page" : undefined
                   }
                 >
                   {item.label}
+                  <HoverStar className="bottom-0 left-1/2 size-2.5 -translate-x-1/2" />
                 </Link>
               </li>
             );

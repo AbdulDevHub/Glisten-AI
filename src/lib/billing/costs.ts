@@ -30,10 +30,27 @@ export const TOP_UP = {
   lookupKey: "glisten_topup_100",
 };
 
-/** $12, or $14.50 when there are cents. */
+/** $12, $1,450, or $14.50 when there are cents. */
 export function priceLabel({ priceCents }: { priceCents: number }) {
   const digits = priceCents % 100 === 0 ? 0 : 2;
-  return `$${(priceCents / 100).toFixed(digits)}`;
+  const amount = (priceCents / 100).toLocaleString("en-US", {
+    minimumFractionDigits: digits,
+    maximumFractionDigits: digits,
+  });
+  return `$${amount}`;
+}
+
+/** What a month of `credits` takes on Pro. Top-ups that aren't used up are kept. */
+export function monthOnPro(credits: number) {
+  const topUps = Math.max(
+    0,
+    Math.ceil((credits - PRO.monthlyCredits) / TOP_UP.credits),
+  );
+  return {
+    topUps,
+    left: PRO.monthlyCredits + topUps * TOP_UP.credits - credits,
+    priceCents: PRO.priceCents + topUps * TOP_UP.priceCents,
+  };
 }
 
 /** A whole number of seats someone can buy, or null. */

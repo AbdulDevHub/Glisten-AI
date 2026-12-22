@@ -166,6 +166,18 @@ async function findPrice(lookupKey: string) {
 /** A plan (Pro for a person, Team for a team) or a pack of credits. */
 export type Purchase = "plan" | "topup";
 
+/**
+ * Stripe's checkout page in our colours. The half with the card form stays
+ * white, and the logo comes from the branding settings in Stripe's dashboard.
+ */
+const CHECKOUT_LOOK = {
+  display_name: "Glisten AI",
+  background_color: "#070815",
+  button_color: "#ffd057",
+  border_style: "pill",
+  font_family: "be_vietnam_pro",
+} as const;
+
 /** Starts a Stripe Checkout and returns the page to send the buyer to. */
 export async function createCheckout(
   workspace: Workspace,
@@ -199,6 +211,7 @@ export async function createCheckout(
     ...(purchase === "plan"
       ? { mode: "subscription", subscription_data: { metadata } }
       : { mode: "payment", payment_intent_data: { metadata } }),
+    branding_settings: CHECKOUT_LOOK,
     success_url: `${billing}?session={CHECKOUT_SESSION_ID}`,
     cancel_url: billing,
   });

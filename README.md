@@ -1,6 +1,6 @@
 # 💫 Glisten AI: AI Design Critic & React UI Generator
 
-[<img src=".github/readme-header.webp" alt="Glisten AI home page: an AI design critique of a coffee shop website, with a score of 83 and numbered issues" width="100%">](https://glisten-ai-dark.vercel.app/)
+[<img src=".github/readme-header.webp" alt="Glisten AI home page: the title Find the Flaws, Ship the Fix beside a sample stargazing page floating in layers, with its design flaws numbered" width="100%">](https://glisten-ai-dark.vercel.app/)
 
 [<picture><source media="(prefers-color-scheme: dark)" srcset="https://shieldcn.dev/badge/live-site.svg?variant=secondary&amp;split=true&amp;mode=dark&amp;logo=ri:LuGlobe"><img src="https://shieldcn.dev/badge/live-site.svg?variant=secondary&amp;split=true&amp;mode=light&amp;logo=ri:LuGlobe" alt="Live Site"></picture>](https://glisten-ai-dark.vercel.app/)
 <picture><source media="(prefers-color-scheme: dark)" srcset="https://shieldcn.dev/badge/framework-Next.js%2016.svg?variant=secondary&amp;split=true&amp;mode=dark&amp;logo=nextdotjs"><img src="https://shieldcn.dev/badge/framework-Next.js%2016.svg?variant=secondary&amp;split=true&amp;mode=light&amp;logo=nextdotjs" alt="Next.js 16"></picture>
@@ -90,7 +90,6 @@ src/
   components/   Shared UI for the site, critic, generator, billing and teams
   content/      Site copy, docs, blog posts and legal pages
   lib/          Critic, generator, billing, keys, database and sign-in code
-  slices/       Homepage sections and their GSAP animations
 context/        Architecture, build plan and progress notes
 drizzle/        Database migrations
 ```

@@ -18,5 +18,5 @@ export type NavItem = LinkItem & {
   cta?: boolean;
 };
 
-/** Rich content is plain JSX (paragraphs, <em>, <br />), so slices stay presentational. */
+/** Rich content is plain JSX (paragraphs, <em>, <br />), so components stay presentational. */
 export type Rich = ReactNode;

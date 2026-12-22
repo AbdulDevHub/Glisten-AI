@@ -1,4 +1,4 @@
-# The critic
+import PinDemo from "@/components/articles/PinDemo";
 
 The critic reviews a user interface the way a design lead would: it looks for concrete problems, marks where they are, and explains how to fix them.
 
@@ -7,7 +7,7 @@ The critic reviews a user interface the way a design lead would: it looks for co
 - **Screenshot:** upload a PNG, JPEG or WebP, or paste one from your clipboard.
 - **URL:** Glisten loads the page in a headless browser and captures it at a desktop and a mobile width. The page has to be publicly reachable; pages behind a login can't be captured, so take a screenshot instead.
 
-## What it checks
+## What It Checks
 
 | Category      | Examples                                                     |
 | ------------- | ------------------------------------------------------------ |
@@ -18,13 +18,15 @@ The critic reviews a user interface the way a design lead would: it looks for co
 | Hierarchy     | Competing calls to action, unclear primary content           |
 | Accessibility | Small tap targets, missing focus cues, color-only meaning    |
 
-## Reading the results
+## Reading the Results
 
 Each issue is a **pin** on the image with:
 
 - a **severity** (high, medium or low), so you know what to fix first
 - a short **explanation** of what's wrong and why it matters
 - a **suggested fix** you can apply by hand or send to the generator
+
+<PinDemo />
 
 The **score** summarizes the whole critique. It's most useful for comparing versions of the same page over time, not for comparing unrelated designs.
 

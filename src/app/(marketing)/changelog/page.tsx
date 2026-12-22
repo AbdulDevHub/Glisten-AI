@@ -1,42 +1,65 @@
-import { pageMetadata } from "@/lib/metadata";
-
 import Bounded from "@/components/Bounded";
-import PageHeader from "@/components/PageHeader";
-import { formatDate } from "@/content/blog";
-import { changelog } from "@/content/changelog";
+import Notice from "@/components/Notice";
+import SkyHeader from "@/components/SkyHeader";
+import PatchCollection from "@/components/changelog/PatchCollection";
+import ReleaseEntry from "@/components/changelog/ReleaseEntry";
+import { changelog, type Release } from "@/content/changelog";
+import { pageMetadata } from "@/lib/metadata";
 
 export const metadata = pageMetadata({
   title: "Changelog",
-  description: "Everything that has shipped in Glisten AI, newest first.",
+  description:
+    "New features, improvements and fixes in Glisten AI, newest first.",
   path: "/changelog",
 });
 
+const monthName = new Intl.DateTimeFormat("en-US", {
+  month: "long",
+  year: "numeric",
+  timeZone: "UTC",
+});
+
+/** Newest month first, as the changelog is. */
+function byMonth() {
+  const months = new Map<string, Release[]>();
+  for (const release of changelog) {
+    const month = monthName.format(new Date(release.date));
+    months.set(month, [...(months.get(month) ?? []), release]);
+  }
+  return [...months];
+}
+
 export default function ChangelogPage() {
   return (
-    <Bounded>
-      <PageHeader eyebrow="Changelog" heading="What's new">
-        <p>Everything that has shipped, newest first.</p>
-      </PageHeader>
+    <>
+      <SkyHeader
+        hour="night"
+        sky="h-[52rem]"
+        star="left-[6%] top-[17%]"
+        heading="What’s New in Glisten"
+        intro={
+          <p>
+            Every release earns a mission patch. Pick one to see what it
+            brought.
+          </p>
+        }
+      >
+        <PatchCollection />
+      </SkyHeader>
 
-      <ol className="mt-16 grid w-full max-w-3xl gap-12 border-l border-slate-100/20 pl-6 md:pl-10">
-        {changelog.map((entry) => (
-          <li key={entry.date} className="relative">
-            <span
-              aria-hidden
-              className="absolute -left-[29px] top-2 size-2.5 rounded-full bg-yellow-300 md:-left-[45px]"
-            />
-            <time dateTime={entry.date} className="text-sm text-slate-400">
-              {formatDate(entry.date)}
-            </time>
-            <h2 className="mt-1 text-3xl">{entry.title}</h2>
-            <ul className="mt-4 grid list-disc gap-2 pl-5 text-slate-300 marker:text-slate-500">
-              {entry.changes.map((change) => (
-                <li key={change}>{change}</li>
+      <Bounded>
+        {byMonth().map(([month, releases]) => (
+          <section key={month} className="mt-24 w-full first:mt-0">
+            <h2 className="mb-10 text-4xl font-medium md:text-5xl">{month}</h2>
+            <ol>
+              {releases.map((release) => (
+                <ReleaseEntry key={release.slug} release={release} />
               ))}
-            </ul>
-          </li>
+            </ol>
+          </section>
         ))}
-      </ol>
-    </Bounded>
+        <Notice />
+      </Bounded>
+    </>
   );
 }

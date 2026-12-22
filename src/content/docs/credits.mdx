@@ -1,4 +1,4 @@
-# Plans and credits
+import CreditCosts from "@/components/articles/CreditCosts";
 
 ## Plans
 
@@ -10,18 +10,13 @@
 
 Full details are on the [pricing page](/pricing).
 
-## What things cost
+## What Things Cost
 
-| Action                       | Credits            |
-| ---------------------------- | ------------------ |
-| Critique (screenshot or URL) | 1                  |
-| Generate a component or page | 2                  |
-| Tweak a generation in chat   | 1                  |
-| Max quality (Claude Opus)    | ×2 the normal cost |
+<CreditCosts />
 
 Standard runs use Claude Sonnet. **Max quality** switches to Claude Opus for harder designs and costs twice as much.
 
-## How credits are charged
+## How Credits Are Charged
 
 Credits are deducted when a run starts. If the run fails, they're refunded automatically.
 
@@ -29,7 +24,7 @@ If you stop a generation before any code appears, you get its credits back. Once
 
 You can have 3 runs going at once. With a paid plan, you can start up to 100 runs a day, on credits or your own key. Free accounts that run on their own key get 20 runs a day, 3 of them on websites, and keep up to 50 saved critiques.
 
-## Renewal and top-ups
+## Renewal and Top-Ups
 
 Monthly credits reset on your renewal date and don't roll over. If you cancel, they end with your plan.
 

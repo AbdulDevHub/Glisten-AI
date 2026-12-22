@@ -2,32 +2,337 @@
 @tailwind components;
 @tailwind utilities;
 
-.glass-container {
-  position: relative;
+/* Room for the menu above anything that is scrolled to, by a link or by Tab. */
+html:has(.site-header) {
+  scroll-padding-top: 7rem;
 }
 
-.glass-container::before {
-  @apply absolute -inset-[10px] -z-10 rounded-xl border border-slate-100/20 bg-slate-200/10 backdrop-blur-md;
-  content: "";
-}
-
-.signal-line {
-  --rotation: 90deg;
-  @apply h-[20px] w-[1.5px] bg-gradient-to-t md:h-[1.5px] md:w-[30px] lg:w-[40px] xl:w-[50px];
-  background-color: hsla(0, 0%, 100%, 0.1);
-  background-image: linear-gradient(
-    var(--rotation),
-    rgba(255, 255, 255, 0) 50%,
-    #bfdbfe 50%,
-    rgba(255, 255, 255, 0) 70%
-  );
-  background-size: 400% 400%;
-}
-
+/* The page stays still behind the open phone menu. */
 @media (max-width: 767px) {
-  .signal-line {
-    --rotation: 0deg;
+  html:has(.phone-menu[data-open]) {
+    overflow: hidden;
   }
+}
+
+/* The light that runs along a constellation. The hover copy has
+   its own name, so the animation starts again. */
+.cover-beam {
+  stroke-dasharray: 0.16 2;
+  stroke-dashoffset: 0.17;
+  animation: cover-beam 2.2s 0.3s cubic-bezier(0.45, 0, 0.2, 1);
+}
+
+@media (hover: hover) {
+  .group:hover .cover-beam {
+    animation: cover-beam-again 1.8s cubic-bezier(0.45, 0, 0.2, 1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cover-beam,
+  .group:hover .cover-beam {
+    animation: none;
+  }
+}
+
+@keyframes cover-beam {
+  to {
+    stroke-dashoffset: -1;
+  }
+}
+
+@keyframes cover-beam-again {
+  to {
+    stroke-dashoffset: -1;
+  }
+}
+
+/* The docs home page: the route draws itself while its stars appear in turn. */
+@media (prefers-reduced-motion: no-preference) {
+  .route-draw {
+    stroke-dasharray: 1 1;
+    animation: route-draw 1.6s 0.15s cubic-bezier(0.45, 0, 0.2, 1) backwards;
+  }
+
+  .star-in {
+    animation: star-in 0.6s var(--delay) cubic-bezier(0.23, 1, 0.32, 1)
+      backwards;
+  }
+}
+
+/* The generator on the features page: a light along the lines, code written
+   line by line, and a sweep that uncovers the page. */
+.flow-pulse {
+  animation: flow-pulse 0.7s cubic-bezier(0.45, 0, 0.2, 1) both;
+}
+
+.flow-type {
+  animation: flow-sweep 1.6s steps(16) both;
+}
+
+.flow-sweep {
+  animation: flow-sweep 1s cubic-bezier(0.45, 0, 0.2, 1) both;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .flow-ask {
+    animation: flow-ask 0.5s cubic-bezier(0.23, 1, 0.32, 1);
+  }
+}
+
+/* The contact page: the plane takes off, its path draws itself, and a star
+   lights up where it went. */
+.plane-fly {
+  opacity: 0;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .plane-fly {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: plane-fly 1.5s cubic-bezier(0.55, 0, 0.6, 1);
+  }
+
+  .plane-trail {
+    stroke-dasharray: 1 1;
+    animation: route-draw 1.3s 0.4s cubic-bezier(0.45, 0, 0.2, 1) backwards;
+  }
+
+  .plane-star {
+    animation: plane-star 0.8s 1.35s cubic-bezier(0.23, 1, 0.32, 1) backwards;
+  }
+}
+
+/* The letter's stamp turns to its new topic, and is postmarked when sent. */
+@media (prefers-reduced-motion: no-preference) {
+  .stamp-turn,
+  .postmark {
+    transform-box: fill-box;
+    transform-origin: center;
+  }
+
+  .stamp-turn {
+    animation: stamp-turn 0.45s cubic-bezier(0.23, 1, 0.32, 1);
+  }
+
+  .postmark {
+    transform-origin: 30px center;
+    animation: postmark 0.35s 0.5s cubic-bezier(0.55, 0, 1, 0.45) backwards;
+  }
+}
+
+@keyframes stamp-turn {
+  from {
+    transform: scaleX(0);
+  }
+}
+
+@keyframes postmark {
+  from {
+    opacity: 0;
+    transform: scale(2.2);
+  }
+}
+
+@keyframes plane-fly {
+  0% {
+    opacity: 1;
+    transform: none;
+  }
+
+  25% {
+    transform: translate(-22px, 20px) rotate(-3deg);
+  }
+
+  90% {
+    opacity: 1;
+  }
+
+  100% {
+    opacity: 0;
+    transform: translate(150px, -122px) scale(0.12);
+  }
+}
+
+@keyframes plane-star {
+  from {
+    opacity: 0;
+    transform: rotate(-180deg) scale(0);
+  }
+}
+
+/* The about page's galaxy. A full turn would tip the stars onto their sides. */
+@media (prefers-reduced-motion: no-preference) {
+  .galaxy-sway {
+    animation: galaxy-sway 24s ease-in-out infinite alternate;
+  }
+}
+
+@keyframes galaxy-sway {
+  from {
+    transform: rotate(-14deg);
+  }
+
+  to {
+    transform: rotate(14deg);
+  }
+}
+
+/* The changelog's patches: dealt out one by one at the top, then sewn on as
+   they scroll into view (where the browser can do that; elsewhere they're
+   simply there). */
+@media (prefers-reduced-motion: no-preference) {
+  .patch-in {
+    animation: patch-in 0.7s var(--delay) cubic-bezier(0.23, 1, 0.32, 1)
+      backwards;
+  }
+
+  @supports (animation-timeline: view()) {
+    .patch-sew {
+      animation: patch-sew linear both;
+      animation-timeline: view();
+      animation-range: entry 10% entry 100%;
+    }
+
+    .patch-sew .patch-thread {
+      animation: patch-thread linear both;
+      animation-timeline: view();
+      animation-range: entry 0% cover 60%;
+    }
+  }
+}
+
+@keyframes patch-in {
+  from {
+    opacity: 0;
+    transform: translateY(-3rem) rotate(-30deg) scale(1.3);
+  }
+}
+
+@keyframes patch-sew {
+  from {
+    transform: rotate(-35deg) scale(0.7);
+  }
+}
+
+@keyframes patch-thread {
+  from {
+    transform: rotate(-120deg);
+  }
+}
+
+/* The star on the sign-in page, while the link is being sent. */
+.searching-star {
+  transform: scale(0.45);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .searching-star {
+    animation: searching-star 0.8s ease-in-out infinite alternate;
+  }
+}
+
+@keyframes searching-star {
+  from {
+    transform: scale(0.3);
+  }
+
+  to {
+    transform: scale(0.6);
+  }
+}
+
+/* The stars around the black hole on the 404 page. */
+@media (prefers-reduced-motion: no-preference) {
+  .slow-spin {
+    animation: slow-spin 24s linear infinite;
+  }
+}
+
+@keyframes slow-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* The numbered pins on the features page's sample. Three calls, then quiet. */
+.pin-ping {
+  opacity: 0;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .pin-ping {
+    animation: pin-ping 1.6s 1s cubic-bezier(0, 0, 0.2, 1) 3;
+  }
+}
+
+@keyframes pin-ping {
+  from {
+    opacity: 0.6;
+  }
+
+  to {
+    opacity: 0;
+    transform: scale(2);
+  }
+}
+
+@keyframes flow-pulse {
+  from {
+    transform: translateX(-100%);
+  }
+
+  to {
+    transform: translateX(100%);
+  }
+}
+
+@keyframes flow-sweep {
+  from {
+    transform: translateY(-100%);
+  }
+
+  to {
+    transform: translateY(0);
+  }
+}
+
+@keyframes flow-ask {
+  from {
+    opacity: 0;
+    transform: translateY(0.5rem);
+  }
+}
+
+@keyframes route-draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+}
+
+@keyframes star-in {
+  from {
+    opacity: 0;
+    scale: 0;
+  }
+}
+
+/* The invisible browser slider on top of StarSlider. Its handle has to be as
+   wide as twice EDGE there, so the drawn star sits where the pointer grabs. */
+.star-slider {
+  appearance: none;
+}
+
+.star-slider::-webkit-slider-thumb {
+  appearance: none;
+  width: 2rem;
+  height: 2.75rem;
+}
+
+.star-slider::-moz-range-thumb {
+  width: 2rem;
+  height: 2.75rem;
+  border: 0;
 }
 
 /*---------------- Scrollbar ----------*/
@@ -62,4 +367,270 @@
 
 ::-webkit-scrollbar-corner {
   background: none;
+}
+
+/* The homepage's sample page, taken apart in 3D. Teardown.tsx moves these:
+   --spread  how far apart the layers are, 0 to 1
+   --fixed   how far one flaw's fix has come, 0 to 1 (set on each data-flaw)
+   --lift    extra pixels for the layer in focus
+   --open is the same as --spread, but for the one time the page loads. */
+@property --open {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 1;
+}
+
+/* From lg, the page fades out before it reaches the words on the right. */
+.sample-stage {
+  --edge: 100;
+}
+
+@media (min-width: 1024px) {
+  .sample-stage {
+    mask-image: linear-gradient(
+      to right,
+      black calc(var(--edge) * 1%),
+      transparent calc(var(--edge) * 1% + 9%)
+    );
+  }
+}
+
+.sample-camera {
+  --spread: 1;
+  --rx: 50;
+  --ry: 0;
+  --rz: -30;
+  --fit: 0.38;
+  --zoom: 0.9;
+  --x: 0;
+  --y: 25;
+  --fx: 480;
+  --fy: 320;
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform-origin: 0 0;
+  transform-style: preserve-3d;
+  transform: translate3d(calc(var(--x) * 1vw), calc(var(--y) * 1vh), 0)
+    scale3d(
+      calc(var(--zoom) * var(--fit)),
+      calc(var(--zoom) * var(--fit)),
+      calc(var(--zoom) * var(--fit))
+    )
+    rotateX(calc(var(--rx) * 1deg)) rotateY(calc(var(--ry) * 1deg))
+    rotateZ(calc(var(--rz) * 1deg))
+    translate3d(calc(var(--fx) * -1px), calc(var(--fy) * -1px), 0);
+}
+
+.sample-page {
+  --apart: calc(var(--spread) * var(--open));
+  position: relative;
+  transform-style: preserve-3d;
+}
+
+.sample-page [data-flaw],
+.sample-piece {
+  --lift: 0;
+}
+
+[data-flaw] {
+  --fixed: 0;
+}
+
+.sample-sheet,
+.sample-face,
+.sample-slab,
+.sample-picture,
+.sample-back {
+  backface-visibility: hidden;
+}
+
+.sample-back {
+  transform: translateZ(-1px) rotateY(180deg);
+}
+
+.sample-piece {
+  transform-style: preserve-3d;
+  transform: translateZ(
+    calc((var(--z) * var(--apart) + var(--lift) + 1) * 1px)
+  );
+}
+
+.sample-slab {
+  opacity: min(1, calc(var(--apart) * 6));
+}
+
+.sample-slab-top {
+  transform: translateZ(calc(var(--apart) * 10px));
+}
+
+.sample-face {
+  transform: translateZ(calc(var(--apart) * 10px + 1px));
+}
+
+.sample-pin {
+  opacity: min(1, calc(var(--apart, 1) * 6));
+  transform: translateZ(calc(var(--apart) * 34px + 3px));
+}
+
+.sample-guide {
+  background: repeating-linear-gradient(#c3c6ff 0 6px, transparent 6px 11px);
+  transform-origin: top;
+  transform: rotateX(90deg) scaleY(var(--apart));
+  opacity: min(0.7, calc(var(--apart) * 6));
+}
+
+.sample-shadow {
+  opacity: calc(var(--apart) * 0.42);
+}
+
+/* right-[22rem] until it's fixed, then right-12: 304px apart. */
+.sample-picture {
+  transform: translate3d(
+    calc((1 - var(--fixed)) * -304px),
+    0,
+    calc((250 * var(--apart) + var(--lift) + 4) * 1px)
+  );
+}
+
+.wipe-before {
+  clip-path: inset(0 0 0 calc(var(--fixed) * 100%));
+}
+
+.wipe-after {
+  clip-path: inset(0 calc((1 - var(--fixed)) * 100%) 0 0);
+}
+
+.wipe-light {
+  transform: translateX(calc(var(--fixed) * 100%));
+  opacity: min(1, calc(min(var(--fixed), 1 - var(--fixed)) * 20));
+}
+
+.pin-number {
+  opacity: calc(1 - var(--fixed));
+}
+
+.pin-star {
+  opacity: var(--fixed);
+  transform: rotate(calc((1 - var(--fixed)) * -180deg)) scale(var(--fixed));
+}
+
+/* The page comes apart once, when it loads. */
+@media (prefers-reduced-motion: no-preference) {
+  .sample-open {
+    animation: sample-open 1.5s 0.35s cubic-bezier(0.23, 1, 0.32, 1) backwards;
+  }
+}
+
+@keyframes sample-open {
+  from {
+    --open: 0;
+  }
+}
+
+/* The reduced-motion copy: flat, whole and fixed. */
+.sample-still {
+  --spread: 0;
+  --open: 1;
+}
+
+.sample-still [data-flaw] {
+  --fixed: 1;
+}
+
+/* The star over the closing section climbs as you scroll. */
+@media (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: view()) {
+    .star-rise {
+      animation: star-rise linear both;
+      animation-timeline: view();
+      animation-range: entry 0% cover 70%;
+    }
+  }
+}
+
+@keyframes star-rise {
+  from {
+    transform: translateY(38%) scale(0.7);
+  }
+
+  to {
+    transform: translateY(-4%);
+  }
+}
+
+/* The rays of a bright star breathe slowly. */
+@media (prefers-reduced-motion: no-preference) {
+  .glint-rays {
+    animation: glint-rays 5s ease-in-out infinite alternate;
+  }
+}
+
+@keyframes glint-rays {
+  from {
+    opacity: 0.55;
+    transform: scale(0.72);
+  }
+
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+/* The slabs on the features page. Pointing at one sweeps its fix across; on a
+   touch screen that happens as it scrolls past the middle. */
+@property --fixed {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 0;
+}
+
+.check-slab {
+  --fixed: 0;
+  --apart: 1;
+}
+
+@media (hover: hover) {
+  .check-slab:hover {
+    --fixed: 1;
+  }
+}
+
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .check-slab {
+    transition: --fixed 0.8s cubic-bezier(0.45, 0, 0.2, 1);
+  }
+}
+
+@media (hover: none) and (prefers-reduced-motion: reduce) {
+  .check-slab {
+    --fixed: 1;
+  }
+}
+
+@media (hover: none) and (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: view()) {
+    .check-slab {
+      animation: check-fix linear both;
+      animation-timeline: view();
+      animation-range: cover 40% cover 60%;
+    }
+  }
+
+  @supports not (animation-timeline: view()) {
+    .check-slab {
+      --fixed: 1;
+    }
+  }
+}
+
+@keyframes check-fix {
+  from {
+    --fixed: 0;
+  }
+
+  to {
+    --fixed: 1;
+  }
 }

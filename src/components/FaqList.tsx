@@ -7,7 +7,7 @@ export default function FaqList({ faqs }: { faqs: Faq[] }) {
     <div className="w-full max-w-3xl divide-y divide-slate-100/20 border-y border-slate-100/20">
       {faqs.map((faq) => (
         <details key={faq.question} className="group py-2">
-          <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-4 text-lg font-medium [&::-webkit-details-marker]:hidden">
+          <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-4 rounded text-lg font-medium outline-none ring-yellow-300 transition-colors hover:text-yellow-100 focus-visible:ring-2 [&::-webkit-details-marker]:hidden">
             {faq.question}
             <PiCaretDown
               aria-hidden

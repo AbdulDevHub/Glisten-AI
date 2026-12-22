@@ -16,28 +16,26 @@ export default function GlobalError({ retry }: { retry: () => void }) {
       >
         <title>Something Went Wrong · Glisten AI</title>
         <main className="max-w-md">
-          <p className="bg-gradient-to-b from-yellow-100 to-yellow-500 bg-clip-text text-7xl font-medium text-transparent">
-            500
-          </p>
-          <h1 className="mt-4 text-3xl font-medium">Something Went Wrong</h1>
-          <p className="mt-4 text-slate-300">
+          <p className="text-9xl font-medium leading-none">500</p>
+          <h1 className="mt-6 text-4xl font-medium">Something Went Wrong</h1>
+          <p className="mt-4 text-lg text-slate-300">
             Glisten AI couldn&apos;t load. Try again, or come back in a minute.
           </p>
           <div className="mt-8 flex justify-center gap-3">
             <button
               type="button"
               onClick={retry}
-              className="rounded-full border border-blue-100/20 bg-blue-200/10 px-4 py-2 text-blue-200 hover:border-yellow-200/40 hover:text-yellow-300"
+              className="min-h-12 rounded-full bg-[#ffd057] px-6 text-lg font-medium text-slate-950 hover:bg-yellow-200"
             >
-              Try Again
+              Try again
             </button>
             {/* A plain link: a full reload is the point here. */}
             {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
             <a
               href="/"
-              className="rounded-full border border-blue-100/20 bg-blue-200/10 px-4 py-2 text-blue-200 hover:border-yellow-200/40 hover:text-yellow-300"
+              className="inline-flex min-h-12 items-center rounded-full border border-blue-100/20 bg-[#0c0e20] px-6 text-lg text-blue-200 hover:border-yellow-200/40 hover:text-yellow-300"
             >
-              Back to Home
+              Back to home
             </a>
           </div>
         </main>

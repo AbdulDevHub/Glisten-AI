@@ -55,10 +55,12 @@ export const images = {
     height: 454,
   },
   useCaseAgency: {
-    src: "/images/use-case-agency.png",
-    alt: "A screenshot of a landing page of the kind you can upload for a critique",
-    width: 778,
-    height: 454,
+    // "Team Meeting" by Startup Stock Photos, public domain (CC0), from
+    // https://stocksnap.io/photo/team-meeting-69TMH4ITIE
+    src: "/images/use-case-agency-team.jpg",
+    alt: "A team around a wooden table with laptops, notebooks and drinks",
+    width: 960,
+    height: 560,
   },
   useCaseStudent: {
     src: "/images/use-case-student.jpg",
