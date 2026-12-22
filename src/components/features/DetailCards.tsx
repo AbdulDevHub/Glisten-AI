@@ -31,7 +31,7 @@ export default function DetailCards() {
         as="h3"
         href="/docs/byok"
         title="Your Own Key"
-        description="Use your Claude or OpenAI key on the free plan and pay your provider directly."
+        description="Use your Claude, OpenAI or Gemini key on the free plan and pay your provider directly."
         span="lg:col-span-5"
         picture={
           <div className="mx-auto h-full max-w-md px-6 py-4">

@@ -3,21 +3,24 @@ import "server-only";
 import { z } from "zod";
 
 import { AiError } from "@/lib/ai/errors";
-import { callGemini, geminiText, type GeminiChunk } from "@/lib/ai/gemini";
 import {
-  critiqueOutputSchema,
-  type CapturedImage,
-  type CritiqueOutput,
-} from "@/lib/critic/types";
+  callGemini,
+  geminiText,
+  geminiTokens,
+  type GeminiChunk,
+} from "@/lib/ai/gemini";
+import type { Runner } from "@/lib/ai/runner";
+import { critiqueOutputSchema, type CapturedImage } from "@/lib/critic/types";
 
 const TIMEOUT_MS = 150_000;
 
-/** The critic's Gemini path: for testing only (see geminiStandsIn). */
+/** The critic on someone's own Gemini key, or on ours (see geminiStandsIn). */
 export async function reviewWithGemini(
+  runner: Runner,
   system: string,
   images: { label: string; image: CapturedImage }[],
   instruction: string,
-): Promise<CritiqueOutput> {
+) {
   const parts = [
     ...images.flatMap(({ label, image }) => [
       { text: label },
@@ -31,6 +34,7 @@ export async function reviewWithGemini(
     { text: instruction },
   ];
   const response = await callGemini(
+    runner,
     "generateContent",
     {
       systemInstruction: { parts: [{ text: system }] },
@@ -52,7 +56,10 @@ export async function reviewWithGemini(
     if (candidate.finishReason === "MAX_TOKENS") {
       throw new AiError("The review ran too long and was cut off. Try again.");
     }
-    return critiqueOutputSchema.parse(JSON.parse(geminiText(data)));
+    return {
+      output: critiqueOutputSchema.parse(JSON.parse(geminiText(data))),
+      tokens: geminiTokens(data),
+    };
   } catch (error) {
     if (error instanceof AiError) throw error;
     console.error("[critic] unreadable Gemini answer:", error);

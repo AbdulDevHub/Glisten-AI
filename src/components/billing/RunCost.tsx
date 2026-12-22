@@ -2,6 +2,7 @@ import Link from "next/link";
 import clsx from "clsx";
 
 import { textLinkClass } from "@/components/textLink";
+import { keyNames } from "@/lib/ai/providers";
 import type { getPayment } from "@/lib/billing/credits";
 import { creditLabel, runCost, type RunAction } from "@/lib/billing/costs";
 
@@ -27,7 +28,7 @@ export default function RunCost({
         <>
           Runs on{" "}
           <Link href="/app/settings/keys" className={textLinkClass}>
-            your {source === "openai" ? "OpenAI" : "Claude"} key
+            your {keyNames[source]} key
           </Link>
           .
         </>
@@ -60,6 +61,9 @@ export default function RunCost({
 export function maxQualityHint({ source }: Payment) {
   if (source === "openai") {
     return "Uses GPT-6.3 Astra instead of GPT-6.2 Sol. Slower, and OpenAI charges more for it.";
+  }
+  if (source === "gemini") {
+    return "Uses Gemini 4 Carbon instead of 3.8 Flash. Slower, and Google has no free tier for it.";
   }
   return source === "anthropic"
     ? "Uses Claude Opus instead of Sonnet. Slower, and Anthropic charges more for it."

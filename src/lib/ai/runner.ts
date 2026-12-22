@@ -1,26 +1,32 @@
 import "server-only";
 
 import {
-  GEMINI_TEST_MODEL,
+  GEMINI_MODELS,
   geminiStandsIn,
   MODELS,
   OPENAI_MODELS,
 } from "@/lib/ai/models";
+import type { KeyProvider } from "@/lib/ai/providers";
 import { accountOf, getSubscription } from "@/lib/billing/account";
 import { InputError } from "@/lib/errors";
 import { getRunWith, readKey } from "@/lib/keys/store";
 import type { Workspace } from "@/lib/workspaces";
 
-export type KeyProvider = "anthropic" | "openai";
 /** What pays for a run: hosted credits, or the person's own key. */
 export type RunSource = "credits" | KeyProvider;
 
 export type Runner = {
   source: RunSource;
-  provider: KeyProvider | "gemini";
+  provider: KeyProvider;
   model: string;
   /** The person's own key; hosted runs leave it out and use ours. */
   apiKey?: string;
+};
+
+const OWN_KEY_MODELS = {
+  anthropic: MODELS,
+  openai: OPENAI_MODELS,
+  gemini: GEMINI_MODELS,
 };
 
 /**
@@ -43,7 +49,7 @@ export async function resolveRunner(
 
   if (source === "credits") {
     return geminiStandsIn()
-      ? { source, provider: "gemini", model: GEMINI_TEST_MODEL }
+      ? { source, provider: "gemini", model: GEMINI_MODELS.standard }
       : { source, provider: "anthropic", model: MODELS[tier] };
   }
 
@@ -51,6 +57,10 @@ export async function resolveRunner(
   if (!apiKey) {
     throw new InputError("Your API key is missing. Add it in Settings.");
   }
-  const model = source === "openai" ? OPENAI_MODELS[tier] : MODELS[tier];
-  return { source, provider: source, model, apiKey };
+  return {
+    source,
+    provider: source,
+    model: OWN_KEY_MODELS[source][tier],
+    apiKey,
+  };
 }

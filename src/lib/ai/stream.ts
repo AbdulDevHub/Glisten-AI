@@ -4,7 +4,12 @@ import type Anthropic from "@anthropic-ai/sdk";
 
 import { claudeError, getClaude } from "@/lib/ai/claude";
 import { AiError } from "@/lib/ai/errors";
-import { callGemini, geminiText, type GeminiChunk } from "@/lib/ai/gemini";
+import {
+  callGemini,
+  geminiText,
+  geminiTokens,
+  type GeminiChunk,
+} from "@/lib/ai/gemini";
 import { getOpenAi, openAiError, openAiInput } from "@/lib/ai/openai";
 import type { Runner } from "@/lib/ai/runner";
 import type { TokenCount } from "@/lib/billing/credits";
@@ -158,8 +163,15 @@ async function* streamOpenAi({
   }
 }
 
-async function* streamGemini({ system, parts, signal, onTokens }: StreamInput) {
+async function* streamGemini({
+  runner,
+  system,
+  parts,
+  signal,
+  onTokens,
+}: StreamInput) {
   const response = await callGemini(
+    runner,
     "streamGenerateContent?alt=sse",
     {
       systemInstruction: { parts: [{ text: system }] },
@@ -187,21 +199,15 @@ async function* streamGemini({ system, parts, signal, onTokens }: StreamInput) {
     if (chunk.promptFeedback?.blockReason) throw new AiError(DECLINED);
     finishReason = chunk.candidates?.[0]?.finishReason ?? finishReason;
     const text = geminiText(chunk);
-    if (chunk.usageMetadata) {
-      const {
-        promptTokenCount = 0,
-        candidatesTokenCount = 0,
-        thoughtsTokenCount = 0,
-      } = chunk.usageMetadata;
-      onTokens?.({
-        input: promptTokenCount,
-        output: candidatesTokenCount + thoughtsTokenCount,
-      });
-    }
+    const tokens = geminiTokens(chunk);
+    if (tokens) onTokens?.(tokens);
     if (text) yield text;
   }
   if (finishReason === "MAX_TOKENS") throw new AiError(CUT_OFF);
-  if (finishReason && finishReason !== "STOP") throw new AiError(DECLINED);
+  if (!finishReason) {
+    throw new AiError("Gemini's answer was cut off. Try again.");
+  }
+  if (finishReason !== "STOP") throw new AiError(DECLINED);
 }
 
 /** Reads a server-sent event stream of JSON chunks. */

@@ -406,7 +406,7 @@ function notEnough(
 ) {
   if (!teamId && !canBuy(email)) {
     return new InputError(
-      "Add your own Claude or OpenAI key in Settings to run this.",
+      "Add your own Claude, OpenAI or Gemini key in Settings to run this.",
       402,
     );
   }

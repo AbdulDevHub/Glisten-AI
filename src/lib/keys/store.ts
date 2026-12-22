@@ -2,7 +2,8 @@ import "server-only";
 
 import { and, eq } from "drizzle-orm";
 
-import type { KeyProvider, RunSource } from "@/lib/ai/runner";
+import type { KeyProvider } from "@/lib/ai/providers";
+import type { RunSource } from "@/lib/ai/runner";
 import { db, schema } from "@/lib/db";
 import { decrypt, encrypt } from "@/lib/keys/crypto";
 import { InputError } from "@/lib/errors";

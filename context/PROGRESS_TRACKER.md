@@ -22,9 +22,9 @@ When old log entries stop being useful, fold them into "Earlier history" instead
 ## In progress
 
 - **Start here (updated 2026-12-21):** the redesign is finished and live. PR #21 brought the public pages (the star version; the orbit homepage was dropped) and PR #22 every signed-in page. The rules for each page are in `context/UI_RULES.md`.
-- **Next is launch work.** Waiting on the user: a verified Resend domain, a Claude key with a spending limit, publishing the Google sign-in app, reading the legal pages and refund numbers, the business name in Stripe, and a trademark check on "Glisten". Then: real runs on Claude and OpenAI keys, retaking the app pictures that say "test run", and on launch day the privacy policy, changelog, "not launched" notices and `SoftwareApplication` JSON-LD.
+- **Next is launch work.** Waiting on the user: a domain (they have none yet, so email sign-in is hidden; `vercel.app` can't be verified in Resend), `OPEN_TO_EVERYONE=true` in Vercel once strangers may use their own keys, a Claude key with a spending limit, publishing the Google sign-in app, reading the legal pages and refund numbers, the business name in Stripe, and a trademark check on "Glisten". Then: real runs on Claude and OpenAI keys, retaking the app pictures that say "test run" (the label itself is now just "Gemini 3.8 Flash"), and on launch day the privacy policy, changelog, "not launched" notices and `SoftwareApplication` JSON-LD.
 - **To check on the live site:** a critique and a generation, "Manage billing", "Copy invite link", and the pages on a real phone. The star slider hasn't been checked in Firefox or Safari.
-- **Optional, the user's idea (2026-12-21):** a checkout page of our own with the Pay Card look, a live card preview that fills in as you type and flips for the security code. It's in Archive Mountain, `Designs/Pay Card Component` (live: https://archive-mountain.netlify.app/projects/pay-card/). Card fields must stay Stripe's own (Elements), so the preview can only react to what Stripe reports (brand, focus, complete), never show the real number. Stripe's hosted page already has our colours.
+- **Next, wanted by the user (2026-12-21):** a checkout page of our own with the Pay Card look, a live card preview that fills in as you type and flips for the security code. It's in Archive Mountain, `Designs/Pay Card Component` (live: https://archive-mountain.netlify.app/projects/pay-card/). Card fields must stay Stripe's own (Elements), so the preview can only react to what Stripe reports (brand, focus, complete), never show the real number. Stripe's hosted page already has our colours. It needs the test publishable key (`pk_test_…`), which isn't set up yet, and `https://js.stripe.com` allowed by name in the `frame-src` header.
 - **For screenshots:** measure smoothness in a separate headless Chrome, since the Playwright window gets throttled in the background.
 - **Launch work, still open (2026-12-20).** PRs #16 (SEO), #17 (error pages, daily limits in the docs, Vercel Web Analytics) and #18 (real homepage screenshots) are merged and live. Web Analytics is switched on in Vercel and its script loads.
   1. Branch `keep-runs-going`: generator runs carry on when the page closes, reloads or loses its connection, and Stop is its own request (see `context/ARCHITECTURE.md`). Tested on a production build with a local stand-in for Gemini, plus one real Gemini run. **Still to check on Vercel:** close the page during a run there and see it finish. The same branch fixes the crash pages (error code now shown, no serif font).
@@ -71,6 +71,11 @@ When old log entries stop being useful, fold them into "Earlier history" instead
 - Working-tree files use CRLF (`core.autocrlf`). Use whole-file writes or normalize `\r\n` before scripted string replacements.
 
 ## Session log
+
+### 2026-12-21 (Sign-in and Gemini keys, branch `sign-in-and-gemini`)
+
+- Email sign-in is hidden until there's a sender on our own domain. Signing in now ends with an animation, for success and for failure.
+- Gemini is a third own-key provider. Tested as a stranger (`OPEN_TO_EVERYONE=true`, not on the allowlist) with a real key: a made-up key is refused, and runs cost 0 credits. The Works With Your Stack row gained Gemini and TypeScript.
 
 ### 2026-12-21 (Dropdowns, branch `dropdown-polish`)
 

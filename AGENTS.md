@@ -16,7 +16,7 @@ Glisten AI: a dark, animated Next.js marketing site that is becoming a paid SaaS
 Next.js App Router (TypeScript, `src/` dir, `@/*` → `src/*`) · Tailwind CSS 3.4 + `@tailwindcss/typography` · GSAP + `@gsap/react` · react-icons · clsx · MDX via `@next/mdx` + `remark-gfm` (plugins as strings for Turbopack). Email (contact form, magic links) goes through Resend's HTTP API with `fetch` (no SDK; `src/lib/email.ts`). Auth: self-hosted Better Auth 1.7 (magic link; GitHub/Google switch on when their env vars exist) with Drizzle on Neon Postgres (`drizzle-orm/neon-serverless` Pool over `DATABASE_URL_POOLED`; drizzle-kit migrates over `DATABASE_URL`).
 Critic (phase 4, `src/lib/critic/`): `@anthropic-ai/sdk` (`beta.messages.parse` + zod output schema), private Vercel Blob (`@vercel/blob`) for images, `puppeteer-core` + `@sparticuz/chromium` for URL capture (local Chrome/Edge in dev).
 Generator (phase 5, `src/lib/generator/`): streamed TSX, compiled in the browser with `sucrase` and run in a sandboxed iframe. Both tools share `src/lib/ai/`.
-Billing (phase 6, `src/lib/billing/`, `src/lib/keys/`): `stripe` (Checkout, portal, webhook) and people's own Claude or OpenAI keys (`openai` is used only for those).
+Billing (phase 6, `src/lib/billing/`, `src/lib/keys/`): `stripe` (Checkout, portal, webhook) and people's own Claude, OpenAI or Gemini keys (`openai` is used only for those; Gemini goes through `fetch`). The providers are listed once, in `src/lib/ai/providers.ts`.
 Teams (phase 7, `src/lib/workspaces.ts`, `src/lib/teams.ts`): Better Auth's `organization` plugin, with seats billed through Stripe. Vercel Web Analytics (`@vercel/analytics`, cookie-free) sits in the root layout. No CMS (Prismic was removed in phase 1).
 
 ## Commands
@@ -48,14 +48,15 @@ Teams (phase 7, `src/lib/workspaces.ts`, `src/lib/teams.ts`): Better Auth's `org
 - Run limits live in `src/lib/billing/limits.ts` and are checked in `holdCredits`. A path that calls `isBot()` must also be listed in `src/instrumentation-client.ts`, or everyone is refused on Vercel.
 - Billing functions take an `Account` (a person or a team). Lock the person before the team.
 - Credits are granted only in `src/lib/billing/webhook.ts`, never from the checkout return page. Its handlers re-read the object from Stripe under `lockAccount`, so late or repeated events are harmless; keep it that way. Billing rows carry `livemode`, so test credits can't be spent on a live key.
-- Own keys are encrypted with `KEY_ENCRYPTION_SECRET`. Never log them, return them to the browser, or log OpenAI's error messages (they can quote part of a key). Changing the secret makes saved keys unreadable.
+- Own keys are encrypted with `KEY_ENCRYPTION_SECRET`. Never log them, return them to the browser, or log OpenAI's or Google's error messages (they can quote part of a key or describe someone's project). Changing the secret makes saved keys unreadable.
 - `vercel.json` sets `"fluid": true`: without Fluid compute the Hobby plan caps functions at 60 s and the deploy fails, because `/api/critic` and `/api/generator/[id]/run` need `maxDuration = 300`.
 - **Generated code is untrusted.** Run it only in `PreviewFrame` (`sandbox="allow-scripts"`, never `allow-same-origin`), never in the app page or on the server. Keep the `frame-src 'none'` header in `next.config.ts`; anything that needs an embed must be allowed there by name.
 - AI test mode: with `GEMINI_API_KEY` set, and `ANTHROPIC_API_KEY` and `OPEN_TO_EVERYONE` empty, credit runs use Gemini's free tier, locally and on the live site (`geminiStandsIn` in `src/lib/ai/models.ts`). Never let it run once the site is open: Google may use free-tier input to improve its products.
 - Critique images are private blobs: serve them only through `/api/critic/image/[id]` (ownership check), never as raw blob URLs. URL capture must go through `captureUrl`, whose browser only reaches the network through `capture-proxy.ts`.
 - Work on feature branches with one PR per phase; commits use the gitmoji-commit style.
 - Route groups: `(marketing)` (Header/Footer layout), `(auth)` (sign-in card), `(app)/app` (signed-in shell). `src/proxy.ts` only checks for a session cookie; every signed-in page must still call `requireSession()` from `src/lib/session.ts`.
-- Sign-in redirects only go through `safeNextPath` (`src/lib/auth-providers.ts`), which allows `/app` paths only.
+- Sign-in redirects only go through `safeNextPath` (`src/lib/auth-providers.ts`), which allows `/app` paths only. Providers return to `/sign-in?done=1&next=…`, which shows the welcome and then opens `next`; failures return with `?error=`.
+- Email sign-in is offered only when `canEmailAnyone()` (`src/lib/email.ts`): a sender on our own domain. Without one, Resend reaches only its account's owner, so the page leads with GitHub and Google.
 - `overrides` in `package.json` lift three old packages to fixed versions (security alerts). Remove each one once `@vercel/blob`, `@tailwindcss/typography` or `drizzle-kit` brings the fixed version itself.
 
 ## Boundaries

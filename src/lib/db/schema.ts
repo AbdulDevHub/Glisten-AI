@@ -135,7 +135,9 @@ export const member = pgTable(
       .default("member")
       .notNull(),
     /** Ours, not Better Auth's: user_settings.run_with for this team. */
-    runWith: text("run_with", { enum: ["credits", "anthropic", "openai"] })
+    runWith: text("run_with", {
+      enum: ["credits", "anthropic", "openai", "gemini"],
+    })
       .default("credits")
       .notNull(),
     createdAt: createdAt(),
@@ -408,7 +410,7 @@ export const usage = pgTable(
     /** The critique or generation version it paid for. */
     runId: text("run_id").notNull(),
     source: text("source", {
-      enum: ["credits", "anthropic", "openai"],
+      enum: ["credits", "anthropic", "openai", "gemini"],
     }).notNull(),
     credits: integer("credits").notNull(),
     /** Images it stores: 1 for an upload, 2 for a website. */
@@ -440,7 +442,9 @@ export const apiKey = pgTable(
     userId: text("user_id")
       .notNull()
       .references(() => user.id, { onDelete: "cascade" }),
-    provider: text("provider", { enum: ["anthropic", "openai"] }).notNull(),
+    provider: text("provider", {
+      enum: ["anthropic", "openai", "gemini"],
+    }).notNull(),
     encryptedKey: text("encrypted_key").notNull(),
     lastFour: text("last_four").notNull(),
     createdAt: createdAt(),
@@ -453,7 +457,9 @@ export const userSettings = pgTable("user_settings", {
     .primaryKey()
     .references(() => user.id, { onDelete: "cascade" }),
   /** What pays for runs in the personal workspace; teams use member.run_with. */
-  runWith: text("run_with", { enum: ["credits", "anthropic", "openai"] })
+  runWith: text("run_with", {
+    enum: ["credits", "anthropic", "openai", "gemini"],
+  })
     .default("credits")
     .notNull(),
 });

@@ -27,6 +27,10 @@ Add a section when a new non-trivial SDK is adopted.
 - Given an `apiKey`, the client ignores credentials in the environment; it sends the key as `Authorization: Bearer`. Never cache a client made with someone's own key.
 - Typed errors (`Anthropic.RateLimitError`, `AuthenticationError`, …): an AuthenticationError on a BYOK call means the user's key is bad, so tell them.
 
+## Gemini (REST with `fetch`, no SDK)
+- `src/lib/ai/gemini.ts` serves own keys and the test stand-in; `callGemini` uses our key only when the run is on credits. Models: `gemini-3.8-flash` (has a free tier) and `gemini-4-carbon` (Max quality, paid only). `gemini-4-argon` is deprecated.
+- 503 means Google is busy, which is common on the free tier: it's asked once more, then shown as busy. On the free tier Google may use what's sent to improve its products, so the key settings, docs and privacy policy say so.
+
 ## OpenAI (`openai`, own keys only)
 - Only reached through `src/lib/ai/openai.ts`; prompts and output schemas are shared with the Claude path. Responses API with `store: false`. Models: `gpt-6.2-sol`, `gpt-6.3-astra` (Max quality).
 - Use `responses.create`, not `responses.parse`: parse throws on a cut-off answer before its status can be read.

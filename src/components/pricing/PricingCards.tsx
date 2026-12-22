@@ -33,6 +33,7 @@ export default function PricingCards({
 const PROVIDERS: { value: Provider; label: string; biller: string }[] = [
   { value: "claude", label: "Claude", biller: "Anthropic" },
   { value: "openai", label: "OpenAI", biller: "OpenAI" },
+  { value: "gemini", label: "Gemini", biller: "Google" },
 ];
 
 function KeyCard({ plan }: { plan: Plan }) {

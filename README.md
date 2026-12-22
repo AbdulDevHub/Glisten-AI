@@ -26,7 +26,7 @@ It's for designers, front-end developers and small teams who want a second opini
 - **Desktop and mobile review:** a website link is captured and reviewed at both sizes.
 - **React + Tailwind UI generator:** describe a component, add a reference image, or press "Fix with AI" on a critique.
 - **Live preview and chat edits:** generated code runs in a sandboxed preview. Ask for changes, go back to any version, and export TSX or HTML.
-- **Bring your own key (BYOK):** run on your own Claude or OpenAI API key for free, or use hosted credits.
+- **Bring your own key (BYOK):** run on your own Claude, OpenAI or Gemini API key for free, or use hosted credits.
 - **Team workspaces:** shared projects, invites, roles and one pool of credits, billed per seat.
 - **Private by default:** saved keys are encrypted, critique images are private, and you can delete your work or your whole account.
 
@@ -73,7 +73,7 @@ Site copy and images live in `src/content/`, so no CMS is needed.
 
 - **Next.js 16** (App Router), **React** and **TypeScript**
 - **Tailwind CSS** for styling and **GSAP** for the animations
-- **Claude** and **OpenAI** APIs for critiques and code generation
+- **Claude**, **OpenAI** and **Gemini** APIs for critiques and code generation
 - **Better Auth** for email links, GitHub and Google sign-in
 - **Drizzle ORM** on **Neon Postgres**, with images in **Vercel Blob**
 - **Stripe** for subscriptions, credits and team seats

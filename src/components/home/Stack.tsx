@@ -9,9 +9,11 @@ import type { IconType } from "react-icons";
 import { RiOpenaiFill } from "react-icons/ri";
 import {
   SiClaude,
+  SiGooglegemini,
   SiNextdotjs,
   SiReact,
   SiTailwindcss,
+  SiTypescript,
   SiVercel,
 } from "react-icons/si";
 
@@ -24,7 +26,9 @@ import glow from "./stack-glow.jpg";
 const ICONS: Record<StackTool["id"], IconType> = {
   claude: SiClaude,
   openai: RiOpenaiFill,
+  gemini: SiGooglegemini,
   react: SiReact,
+  typescript: SiTypescript,
   tailwind: SiTailwindcss,
   nextjs: SiNextdotjs,
   vercel: SiVercel,
@@ -46,18 +50,18 @@ type Layout = {
   steps: number[];
 };
 
-/** One row, with the logo in the middle and 50 between everything. */
+/** One row, with the logo in the middle and 40 between everything. */
 const ROW: Layout = {
-  width: 920,
+  width: 1020,
   height: 140,
-  logo: [460, 70],
+  logo: [510, 70],
   logoWidth: 156,
-  tool: 76,
-  places: [42, 168, 294, 626, 752, 878].map((x) => [x, 70] as const),
-  from: [1, 2, "logo", "logo", 3, 4],
-  steps: [2, 1, 0, 0, 1, 2],
+  tool: 68,
+  places: [34, 142, 250, 358, 662, 770, 878, 986].map((x) => [x, 70] as const),
+  from: [1, 2, 3, "logo", "logo", 4, 5, 6],
+  steps: [3, 2, 1, 0, 0, 1, 2, 3],
 };
-/** Small screens: three above the logo and three below. */
+/** Small screens: four above the logo and four below. */
 const ROWS: Layout = {
   width: 320,
   height: 270,
@@ -65,15 +69,17 @@ const ROWS: Layout = {
   logoWidth: 108,
   tool: 60,
   places: [
-    [256, 31],
-    [64, 31],
-    [160, 31],
-    [160, 239],
-    [64, 239],
-    [256, 239],
+    [43, 31],
+    [121, 31],
+    [199, 31],
+    [277, 31],
+    [43, 239],
+    [121, 239],
+    [199, 239],
+    [277, 239],
   ],
-  from: [2, 2, "logo", "logo", 3, 3],
-  steps: [1, 1, 0, 0, 1, 1],
+  from: [1, "logo", "logo", 2, 5, "logo", "logo", 6],
+  steps: [1, 0, 0, 1, 1, 0, 0, 1],
 };
 
 /** The logo's height as a share of its width. */
@@ -175,7 +181,7 @@ export default function Stack() {
           {stack.body}
         </p>
 
-        <div className="relative mx-auto mt-10 aspect-[320/270] max-w-xs md:mt-14 md:aspect-[920/140] md:max-w-[57.5rem]">
+        <div className="relative mx-auto mt-10 aspect-[320/270] max-w-xs md:mt-14 md:aspect-[1020/140] md:max-w-[63.75rem]">
           <Lines layout={ROWS} name="rows" className="md:hidden" />
           <Lines layout={ROW} name="row" className="max-md:hidden" />
           <div
