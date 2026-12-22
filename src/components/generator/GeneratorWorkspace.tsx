@@ -5,11 +5,21 @@ import { useRouter } from "next/navigation";
 import clsx from "clsx";
 
 import RunCost, { type Payment } from "@/components/billing/RunCost";
-import { buttonClass, cardClass, inputClass } from "@/components/critic/styles";
+import SkyPanel from "@/components/app/SkyPanel";
+import {
+  buttonClass,
+  cardClass,
+  inputClass,
+  primaryButtonClass,
+} from "@/components/critic/styles";
+import ComponentSketch, {
+  sketchNames,
+} from "@/components/generator/ComponentSketch";
 import CodeView from "@/components/generator/CodeView";
 import PreviewFrame, {
   type PreviewWidth,
 } from "@/components/generator/PreviewFrame";
+import { starPath } from "@/components/pricing/geometry";
 import { MAX_PROMPT } from "@/lib/generator/limits";
 import { buildPreviewDocument } from "@/lib/generator/preview";
 import { parseReply } from "@/lib/generator/reply";
@@ -38,10 +48,10 @@ const STOP_MS = 3000;
 
 const tabClass = (active: boolean) =>
   clsx(
-    "min-h-11 rounded-full px-4 text-sm outline-none ring-yellow-300 transition-colors focus-visible:ring-2",
+    "min-h-11 rounded-full px-3 outline-none sm:px-4 ring-yellow-300 transition-colors focus-visible:ring-2",
     active
-      ? "bg-blue-200/10 text-yellow-300"
-      : "text-slate-300 hover:bg-slate-100/5 hover:text-white",
+      ? "bg-blue-200/15 text-yellow-300"
+      : "text-slate-200 hover:bg-slate-100/5 hover:text-white",
   );
 
 /**
@@ -96,6 +106,7 @@ export default function GeneratorWorkspace({
   const streaming = live?.number === selected;
   const code = streaming ? parseReply(live.text).code : (version?.code ?? "");
   const ready = Boolean(code) && !streaming;
+  const building = streaming || version?.status === "running";
 
   const patch = useCallback(
     (number: number, values: Partial<WorkspaceVersion>) =>
@@ -354,130 +365,152 @@ export default function GeneratorWorkspace({
   return (
     <div
       data-wide
-      className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-[20rem_minmax(0,1fr)]"
+      className="mt-8 grid grid-cols-1 gap-6 lg:grid-cols-[21rem_minmax(0,1fr)] xl:gap-8"
     >
       <section
         aria-label="Chat"
-        className="order-2 flex min-w-0 flex-col gap-4 lg:order-1 lg:h-[46rem]"
+        // As tall as the preview beside it, whatever is in the list.
+        className="order-2 flex min-w-0 flex-col gap-4 lg:order-1 lg:h-0 lg:min-h-full"
       >
         <ol
           ref={list}
-          className="grid min-h-0 grid-cols-1 content-start gap-3 lg:overflow-y-auto lg:pr-1"
+          className="grid min-h-0 grid-cols-1 content-start gap-3 [scrollbar-color:rgba(191,219,254,0.35)_transparent] [scrollbar-width:thin] lg:flex-1 lg:overflow-y-auto lg:pr-2"
         >
           {versions.map((v) => (
-            <li
-              key={v.number}
-              className={clsx(
-                cardClass,
-                "p-4 transition-colors",
-                v.number === selected && "border-yellow-200/50",
-              )}
-            >
-              <div className="flex items-center justify-between gap-3">
-                <button
-                  type="button"
-                  aria-pressed={v.number === selected}
-                  onClick={() => setSelected(v.number)}
-                  className="-my-2 min-h-11 text-sm text-blue-200 underline-offset-4 outline-none ring-yellow-300 hover:text-yellow-300 hover:underline focus-visible:ring-2 aria-pressed:text-yellow-300"
-                >
-                  Version {v.number}
-                </button>
-                {v.baseNumber !== null && v.baseNumber !== v.number - 1 && (
-                  <span className="text-xs text-slate-400">
-                    from version {v.baseNumber}
-                  </span>
+            <li key={v.number} className="group/version relative pl-10">
+              <VersionStar status={v.status} selected={v.number === selected} />
+              <div
+                // The button inside does the same for the keyboard. Selecting
+                // text to copy isn't a click.
+                onClick={() => {
+                  if (!window.getSelection()?.toString()) setSelected(v.number);
+                }}
+                className={clsx(
+                  cardClass,
+                  "relative cursor-pointer !rounded-2xl p-4 transition-colors",
+                  v.number === selected
+                    ? "!border-[#ffd057]/70 !bg-[#151c52]"
+                    : "hover:border-blue-100/40",
                 )}
+              >
+                <div className="flex items-center justify-between gap-3">
+                  <button
+                    type="button"
+                    aria-pressed={v.number === selected}
+                    onClick={() => setSelected(v.number)}
+                    className="-my-2 min-h-11 font-medium text-blue-200 outline-none after:pointer-events-none after:absolute after:inset-0 after:rounded-2xl after:ring-inset after:ring-yellow-300 hover:text-yellow-300 focus-visible:after:ring-2 aria-pressed:text-[#ffd057]"
+                  >
+                    Version {v.number}
+                  </button>
+                  {v.baseNumber !== null && v.baseNumber !== v.number - 1 && (
+                    <span className="text-sm text-slate-300">
+                      from version {v.baseNumber}
+                    </span>
+                  )}
+                </div>
+                <p className="mt-1 whitespace-pre-wrap break-words text-white">
+                  {v.prompt}
+                </p>
+                {v.author && (
+                  <p className="mt-1 break-words text-sm text-slate-300">
+                    {v.mine ? "You" : v.author}
+                  </p>
+                )}
+                {v.hasReference && (
+                  <p className="mt-1 text-sm text-slate-300">
+                    With a reference image
+                  </p>
+                )}
+                <VersionNote
+                  version={v}
+                  liveNote={
+                    live?.number === v.number ? parseReply(live.text).note : ""
+                  }
+                />
+                {(v.status === "failed" || v.status === "stopped") &&
+                  canRun && (
+                    <button
+                      type="button"
+                      disabled={busy}
+                      onClick={(event) => {
+                        event.stopPropagation();
+                        void send(v.prompt, v.baseNumber);
+                      }}
+                      className="relative mt-1 min-h-11 rounded font-medium text-blue-200 outline-none ring-yellow-300 hover:text-yellow-300 focus-visible:ring-2 disabled:opacity-60"
+                    >
+                      Try again
+                    </button>
+                  )}
               </div>
-              <p className="mt-1 whitespace-pre-wrap break-words text-sm text-white">
-                {v.prompt}
-              </p>
-              {v.author && (
-                <p className="mt-1 break-words text-xs text-slate-400">
-                  {v.mine ? "You" : v.author}
-                </p>
-              )}
-              {v.hasReference && (
-                <p className="mt-1 text-xs text-slate-400">
-                  With a reference image
-                </p>
-              )}
-              <VersionNote
-                version={v}
-                liveNote={
-                  live?.number === v.number ? parseReply(live.text).note : ""
-                }
-              />
-              {(v.status === "failed" || v.status === "stopped") && canRun && (
-                <button
-                  type="button"
-                  disabled={busy}
-                  onClick={() => void send(v.prompt, v.baseNumber)}
-                  className="mt-1 min-h-11 text-sm text-blue-200 underline outline-none ring-yellow-300 hover:text-yellow-300 focus-visible:ring-2 disabled:opacity-60"
-                >
-                  Try again
-                </button>
-              )}
             </li>
           ))}
         </ol>
 
         {payment && (
-          <form onSubmit={onSubmit} className="mt-auto grid gap-3">
-            <label className="block">
-              <span className="text-sm text-slate-300">
-                {version?.code
-                  ? `Change version ${version.number}`
-                  : "Ask for a change"}
-              </span>
-              <textarea
-                value={message}
-                onChange={(e) => setMessage(e.target.value)}
-                onKeyDown={(e) => {
-                  if (
-                    e.key === "Enter" &&
-                    !e.shiftKey &&
-                    !e.nativeEvent.isComposing
-                  ) {
-                    e.preventDefault();
-                    e.currentTarget.form?.requestSubmit();
-                  }
-                }}
-                rows={3}
-                maxLength={MAX_PROMPT}
-                placeholder="Make the header sticky"
-                className={inputClass}
-              />
-            </label>
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <label className="flex min-h-11 items-center gap-2 text-sm text-slate-300">
-                <input
-                  type="checkbox"
-                  checked={maxQuality}
-                  onChange={(e) => setMaxQuality(e.target.checked)}
-                  className="size-4 accent-yellow-300"
+          <form onSubmit={onSubmit} className="mt-auto">
+            <SkyPanel className="grid gap-3 !rounded-3xl p-4 md:p-5">
+              <label className="block">
+                <span className="font-medium">
+                  {version?.code
+                    ? `Change Version ${version.number}`
+                    : "Ask for a Change"}
+                </span>
+                <textarea
+                  value={message}
+                  onChange={(e) => setMessage(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (
+                      e.key === "Enter" &&
+                      !e.shiftKey &&
+                      !e.nativeEvent.isComposing
+                    ) {
+                      e.preventDefault();
+                      e.currentTarget.form?.requestSubmit();
+                    }
+                  }}
+                  rows={3}
+                  maxLength={MAX_PROMPT}
+                  placeholder="Make the header sticky"
+                  className={inputClass}
                 />
-                Max quality
               </label>
-              {running?.mine ? (
-                <button
-                  type="button"
-                  disabled={stopping}
-                  onClick={() => void stop(running.number)}
-                  className={buttonClass}
-                >
-                  {stopping ? "Stopping…" : "Stop"}
-                </button>
-              ) : (
-                <button
-                  type="submit"
-                  disabled={busy || !version?.code || !message.trim()}
-                  className={buttonClass}
-                >
-                  {sending ? "Sending…" : "Send"}
-                </button>
-              )}
-            </div>
-            <RunCost payment={payment} action="tweak" maxQuality={maxQuality} />
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <label className="flex min-h-11 cursor-pointer items-center gap-3 text-sm">
+                  <input
+                    type="checkbox"
+                    role="switch"
+                    checked={maxQuality}
+                    onChange={(e) => setMaxQuality(e.target.checked)}
+                    className="star-switch"
+                  />
+                  Max Quality
+                </label>
+                {running?.mine ? (
+                  <button
+                    type="button"
+                    disabled={stopping}
+                    onClick={() => void stop(running.number)}
+                    className={buttonClass}
+                  >
+                    {stopping ? "Stopping…" : "Stop"}
+                  </button>
+                ) : (
+                  <button
+                    type="submit"
+                    disabled={busy || !version?.code || !message.trim()}
+                    className={primaryButtonClass}
+                  >
+                    {sending ? "Sending…" : "Send"}
+                  </button>
+                )}
+              </div>
+              <RunCost
+                payment={payment}
+                action="tweak"
+                maxQuality={maxQuality}
+                className="!text-blue-100/80"
+              />
+            </SkyPanel>
           </form>
         )}
         {error && (
@@ -489,10 +522,10 @@ export default function GeneratorWorkspace({
 
       <section
         aria-label={`Version ${selected}`}
-        className="order-1 min-w-0 lg:order-2"
+        className="order-1 min-w-0 rounded-3xl border border-blue-100/15 bg-[#10163f] p-2 md:p-3 lg:order-2"
       >
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div role="group" aria-label="View" className="flex gap-1">
+        <div className="flex flex-wrap items-center justify-between gap-y-2">
+          <div role="group" aria-label="View" className="flex sm:gap-1">
             <button
               type="button"
               aria-pressed={tab === "preview"}
@@ -511,7 +544,11 @@ export default function GeneratorWorkspace({
             </button>
           </div>
           {tab === "preview" ? (
-            <div role="group" aria-label="Preview size" className="flex gap-1">
+            <div
+              role="group"
+              aria-label="Preview size"
+              className="flex sm:gap-1"
+            >
               <button
                 type="button"
                 aria-pressed={width === "desktop"}
@@ -557,7 +594,7 @@ export default function GeneratorWorkspace({
           ref={stage}
           className={clsx(
             cardClass,
-            "mt-3 h-[34rem] overflow-hidden lg:h-[42rem]",
+            "mt-2 h-[34rem] overflow-hidden !rounded-2xl !border-0 !bg-[#070a24] md:mt-3 lg:h-[clamp(34rem,calc(100dvh-14rem),60rem)]",
           )}
         >
           {tab === "code" ? (
@@ -570,20 +607,29 @@ export default function GeneratorWorkspace({
               onError={setPreviewError}
             />
           ) : (
-            <p className="grid size-full place-items-center p-6 text-center text-slate-400">
-              {streaming || version?.status === "queued"
-                ? "The preview appears when the code is finished."
-                : version?.status === "running"
-                  ? "This version is still being written. It appears here when it's finished."
-                  : "This version has no code to preview."}
-            </p>
+            <div className="grid size-full place-content-center justify-items-center gap-8 p-6 text-center">
+              {(building || version?.status === "queued") && (
+                <ComponentSketch
+                  drawing
+                  name={sketchNames[selected % sketchNames.length]}
+                  className="w-64 text-[#ffd057] md:w-80"
+                />
+              )}
+              <p className="text-balance text-lg text-slate-200">
+                {streaming || version?.status === "queued"
+                  ? "The preview appears when the code is finished."
+                  : building
+                    ? "This version is still being written. It appears here when it's finished."
+                    : "This version has no code to preview."}
+              </p>
+            </div>
           )}
         </div>
 
         {tab === "preview" && ready && previewError && (
           <div
             role="alert"
-            className="mt-3 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-red-300/40 bg-red-400/10 px-4 py-3 text-sm text-red-200"
+            className="mt-3 flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-red-400/15 px-4 py-3 text-red-100"
           >
             <p className="min-w-0 break-words">
               The preview crashed: {previewError}
@@ -606,14 +652,14 @@ export default function GeneratorWorkspace({
           </div>
         )}
 
-        <div className="mt-4 flex flex-wrap gap-3">
+        <div className="mt-3 flex flex-wrap gap-3">
           <button
             type="button"
             disabled={!ready}
             onClick={() =>
               download(`${fileName(title)}.tsx`, code, "text/plain")
             }
-            className={buttonClass}
+            className={primaryButtonClass}
           >
             Download TSX
           </button>
@@ -621,7 +667,7 @@ export default function GeneratorWorkspace({
             type="button"
             disabled={!ready}
             onClick={() => void downloadHtml()}
-            className={buttonClass}
+            className={clsx(buttonClass, "min-h-12")}
           >
             Download HTML
           </button>
@@ -634,6 +680,46 @@ export default function GeneratorWorkspace({
 /** The server answered, and said no. */
 class RefusedError extends Error {}
 
+/** The version's star on the line that joins them, oldest to newest. */
+function VersionStar({
+  status,
+  selected,
+}: {
+  status: WorkspaceVersion["status"];
+  selected: boolean;
+}) {
+  const building = status === "queued" || status === "running";
+  const ended = status === "failed" || status === "stopped";
+  return (
+    <>
+      <span
+        aria-hidden
+        className="absolute -bottom-6 left-[13px] top-6 w-px bg-blue-100/30 group-last/version:hidden"
+      />
+      <svg
+        aria-hidden
+        viewBox="-14 -14 28 28"
+        className="absolute left-0 top-3 size-7 overflow-visible"
+      >
+        {/* Hides the line behind the star. */}
+        <circle r="13" className="fill-[#070815]" />
+        <path
+          d={starPath(selected || building ? 13 : 9)}
+          className={clsx(
+            building && "building-star",
+            ended
+              ? "fill-none stroke-[1.5]"
+              : selected || building
+                ? "fill-[#ffd057]"
+                : "fill-blue-100",
+            ended && (selected ? "stroke-[#ffd057]" : "stroke-blue-100/70"),
+          )}
+        />
+      </svg>
+    </>
+  );
+}
+
 function VersionNote({
   version,
   liveNote,
@@ -643,7 +729,7 @@ function VersionNote({
 }) {
   if (version.status === "failed") {
     return (
-      <p className="mt-2 break-words text-sm text-red-300">
+      <p className="mt-2 break-words text-red-300">
         {version.error ?? "This version failed."}
       </p>
     );
@@ -655,7 +741,7 @@ function VersionNote({
     stopped: "Stopped.",
   }[version.status];
   return (
-    <p role="status" className="mt-2 break-words text-sm text-slate-400">
+    <p role="status" className="mt-2 break-words text-slate-300">
       {text}
     </p>
   );

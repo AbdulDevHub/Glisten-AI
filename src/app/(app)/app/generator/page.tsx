@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 
+import { appTitleClass } from "@/components/critic/styles";
 import GenerationList from "@/components/generator/GenerationList";
 import GeneratorForm from "@/components/generator/GeneratorForm";
 import AddKeyNotice from "@/components/billing/AddKeyNotice";
@@ -40,10 +41,12 @@ export default async function GeneratorPage({
   return (
     <section>
       <OpenItemWorkspace teamId={workspace.teamId} />
-      <h1 className="text-3xl font-medium md:text-4xl">{generator.title}</h1>
-      <p className="mt-3 max-w-2xl text-slate-300">{generator.body}</p>
+      <h1 className={appTitleClass}>{generator.title}</h1>
+      <p className="mt-4 max-w-2xl text-pretty text-lg text-slate-300">
+        {generator.body}
+      </p>
 
-      <div className="mt-8 max-w-3xl">
+      <div className="mt-8 md:mt-10">
         {payment?.needsKey ? (
           <AddKeyNotice />
         ) : payment ? (
@@ -71,11 +74,14 @@ export default async function GeneratorPage({
       </div>
 
       {recent.length > 0 && (
-        <div className="mt-12 max-w-3xl">
-          <h2 className="text-xl font-medium">Recent Generations</h2>
-          <div className="mt-4">
+        <div className="mt-14">
+          <h2 className="text-2xl font-medium tracking-[-0.02em]">
+            Recent Generations
+          </h2>
+          <div className="mt-5">
             <GenerationList
               items={recent}
+              className="lg:grid-cols-2"
               showAuthor={workspace.teamId !== null}
             />
           </div>

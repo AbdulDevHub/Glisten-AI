@@ -28,7 +28,7 @@ export default function CodeView({
         const { scrollHeight, scrollTop, clientHeight } = event.currentTarget;
         following.current = scrollHeight - scrollTop - clientHeight < 48;
       }}
-      className="size-full overflow-auto p-4 font-mono text-[0.8125rem] leading-relaxed text-slate-200 outline-none ring-inset ring-yellow-300 focus-visible:ring-2"
+      className="size-full overflow-auto p-5 font-mono text-sm leading-relaxed text-slate-200 outline-none ring-inset ring-yellow-300 [scrollbar-color:rgba(191,219,254,0.35)_transparent] focus-visible:ring-2"
     >
       <code>
         {code ||
