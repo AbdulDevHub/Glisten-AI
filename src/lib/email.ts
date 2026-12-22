@@ -6,6 +6,22 @@ export function isEmailConfigured() {
   return Boolean(process.env.RESEND_API_KEY);
 }
 
+const TEST_SENDER = "Glisten AI <onboarding@resend.dev>";
+
+function sender() {
+  return (
+    process.env.AUTH_FROM_EMAIL || process.env.CONTACT_FROM_EMAIL || TEST_SENDER
+  );
+}
+
+/**
+ * Whether email reaches people other than us. Resend's own test address only
+ * delivers to the account's owner, so it takes a sender on our own domain.
+ */
+export function canEmailAnyone() {
+  return isEmailConfigured() && !/@resend\.dev\b/i.test(sender());
+}
+
 export async function sendEmail({
   to,
   subject,
@@ -26,10 +42,7 @@ export async function sendEmail({
       "Content-Type": "application/json",
     },
     body: JSON.stringify({
-      from:
-        process.env.AUTH_FROM_EMAIL ??
-        process.env.CONTACT_FROM_EMAIL ??
-        "Glisten AI <onboarding@resend.dev>",
+      from: sender(),
       to: [to],
       subject,
       text,
